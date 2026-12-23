@@ -18,5 +18,4 @@
 
 - 素の ES モジュール。ビルドはありません。このフォルダをそのまま配信すれば動きます。
 - `js/duel.js` が一合の計算、`js/dm.js` がどのブラウザでも同じ数になる計算、`js/online.js` が対戦の取り決め、`js/net.js` が通信。
-- 曲と効果音は、このゲームのために書いたもの。鳴らしている楽器の録音は [VCSL](https://github.com/sgossner/VCSL) と [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)（どちらも CC0）。
 - 使っている部品とライセンスは `vendor/LICENSES.txt`。書体は Google Fonts の Shippori Mincho と Yuji Syuku（SIL OFL 1.1）。

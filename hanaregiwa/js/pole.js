@@ -87,7 +87,7 @@ function ishizuki(c) {
 // 出せる手（duel.js の moves と同じ約束：上=斬る 右=突く・押す 下=弾く 左=横へかわす 真ん中=技）。長いぶん、近いと押すしかない間合いが広い
 export function movesP(c) {
   const z = c.zone, d = c.D, hi = z === 'H', S = ['g', ...GUARD, ...techs(c)]; if (abs(c.off) > 70) return [z === 'L' ? 'u' : c.W.hook ? 'm' : 'k', ...GUARD]; if (c.bound) return ['m', 'o', ...S];
-  const U = hi ? (d < 1.70 ? (c.W.hook ? 'm' : 'k') : 'j') : z === 'L' ? 'u' : c.W.hook || c.qzone === 'H' || d > 1.75 ? 'm' : 'k'; return [U, d < 1.45 ? 'o' : 't', ...S];
+  const U = hi ? (c.W.hook ? 'm' : 'k') : z === 'L' ? 'u' : c.W.hook || c.qzone === 'H' || d > 1.75 ? 'm' : 'k'; return [U, d < 1.45 ? 'o' : 't', ...S];
 }
 // 一歩で届く間合い（それより遠ければ、走り込んでから出す）
 export const ONEP = c => { const R = reach(c), T = .95 + c.W.len - .10; return { k: R + .60, u: R + .77, m: R + .54, j: c.W.back ? R + .82 : T + .34, t: T + (c.W.back ? .26 : .32) }; };
