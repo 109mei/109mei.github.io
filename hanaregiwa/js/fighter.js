@@ -1,20 +1,19 @@
-// 剣士：造形データの読み込み、骨の計算（手足は目標位置から逆算）、刀
+// キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240253';
-import { KEYS, K } from './keys.js?v=12240253';
-import { makeSword, makeSaya, STEEL, BLADE, sori } from './sword.js?v=12240253';
-import { ARMS } from './arms.js?v=12240253';
-export { shared, BLADE, sori, KEYS, K };
+import { shared } from './shared.js?v=12240318';
+import { KEYS, K } from './keys.js?v=12240318';
+import { makeSword, BLADE } from './blades.js?v=12240318';
+import { ARMS } from './arms.js?v=12240318';
+export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
-export const BODY_BYTES = 2907482;
+export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const r = await fetch(new URL('../assets/body.json?v=12240253', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const r = await fetch(new URL('../assets/body.json?v=12240318', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); prepare();
 }
-const waitHair = {}; export async function loadLook(id) { // あとから加えた剣士の髪は、選ばれたときに読む
-  const n = LOOKS[id].hair; if (PARTS?.[n]) return; await (waitHair[n] ||= fetch(new URL(`../assets/${n}.json?v=12240253`, import.meta.url)).then(r => { if (!r.ok) throw new Error('髪の造形を読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waitHair[n]; throw e; }));
-}
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12240318`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array };
 const cache = {};
@@ -31,20 +30,24 @@ function geo(name) {
   if (meta.f) { g.setAttribute('aFlow', new THREE.BufferAttribute(a('f'), 1, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(a('si'), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(a('sw'), 4, true)); }
   g.setIndex(new THREE.BufferAttribute(a('i'), 1)); return cache[name] = g;
 }
-// 素材：0肌 1着物 2袴 3帯 4髪 5鞘 6白 7手甲 8足袋 9わらじ 10襟 11脇差 12元結 13鉢巻 14墨の線 15たすき
-// pal=日なた、shd=影。アニメの塗りとして影の色も手で決める
+// 素材：0肌 1上着 2ズボン・スカート 3ベルト 4髪 5金具 6シャツ 7手袋 8靴 9靴底 10差し色 11裏地 12髪どめ・レンズ 13首や頭の飾り 14線 15明るいふち
+// pal=日なた。影は、夜の紫へ寄せて作る（肌の影だけは手で決める）
+const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), dim = c => { const [r, g, b] = hx(c), l = r * .3 + g * .59 + b * .11, m = (a, z) => a + (z - a) * Math.min(1, Math.max(0, (l - .25) / .6)); return '#' + [r * m(.54, .69), g * m(.48, .64), b * m(.74, .88)].map(v => Math.round(Math.min(1, v) * 255).toString(16).padStart(2, '0')).join(''); };
+const look = o => ({ ...o, shd: o.pal.map((c, i) => i ? i === 14 ? c : dim(c) : o.skin) });
 export const LOOKS = {
-  kuro: { pat: 0, hair: 'hairA', knot: [-.088, 1.688, 0], axis: [-.760, .650, 0], hn: 17, mon: '#e6dbc2', pal: ['#ffdcc2', '#3a4160', '#262a3d', '#b3202c', '#2b2f45', '#1c1a26', '#fbf7ee', '#30344a', '#3a3e55', '#cdb586', '#c22a34', '#241d2a', '#d8323c', '#c22a34', '#0e0b18', '#f3ecdc'], shd: ['#e09c88', '#22253f', '#161827', '#74122a', '#14162a', '#0d0b18', '#b9b9d6', '#1b1d32', '#22243a', '#8d7260', '#7d1530', '#120e1b', '#8d1730', '#7d1530', '#0e0b18', '#a9a3c4'], iris: ['#5a0d1c', '#f0503c'], brow: '#15172a', shine: '#7f8ec4', line: '#120f1c', crest: '#c23a4c', ghost: ['#2a1524', '#c2263a'] },
-  shiro: { pat: 1, hair: 'hairB', knot: [-.035, 1.722, .006], axis: [-.148, .989, 0], hn: 15, mon: '#3a4e8d', pal: ['#ffe6d2', '#fbfaf6', '#5f78b4', '#27345e', '#e3e8f2', '#7c1b2a', '#fdfcf8', '#8fa3cf', '#fbfaf6', '#d9c394', '#cfdaf0', '#3a1420', '#2f4690', '#2f4690', '#2a3158', '#2f4690'], shd: ['#e8ac9c', '#b4bcdc', '#3b4c86', '#151d3f', '#9aa5cc', '#480d22', '#bcc3e0', '#5f70a4', '#b4bcdc', '#97806c', '#8e9cc8', '#200914', '#1b2a62', '#1b2a62', '#232a50', '#1b2a62'], iris: ['#12305e', '#5fc4ee'], brow: '#8a94b8', shine: '#ffffff', line: '#1c1f38', crest: '#e8eefb', ghost: ['#5d74ac', '#f2f7ff'] },
-  sui: { pat: 2, hair: 'hairC', knot: [-.104, 1.585, 0], axis: [-.974, -.226, 0], hn: 17, mon: '#f0e3bd', pal: ['#ffdfc6', '#2f8068', '#e9ecdd', '#c8912f', '#31463f', '#16231f', '#fbf8ee', '#27453d', '#f4f1e4', '#cdb586', '#f1e6c8', '#1d3a33', '#e0a63a', '#e0a63a', '#0d1714', '#e7c46a'], shd: ['#dd9c86', '#17483f', '#a3b3ab', '#7d5320', '#18272a', '#0a1213', '#b9bfcb', '#14282a', '#b1b8bf', '#8d7260', '#b9a684', '#0d1f1f', '#8c5f1e', '#8c5f1e', '#0d1714', '#a07b3a'], iris: ['#4a2c05', '#f0b545'], brow: '#1d2c28', shine: '#8fc2ad', line: '#0f1a18', crest: '#3f9a74', ghost: ['#1f5a4a', '#e6efd6'] },
-  fuji: { pat: 3, hair: 'hairD', knot: [-.022, 1.724, 0], axis: [-.050, .9987, 0], hn: 19, mon: '#8a6cc8', pal: ['#ffe9dc', '#fbf8fd', '#6f56a8', '#3c2a63', '#e6dcf3', '#3a2450', '#fdfbff', '#4b3a78', '#fbfaf6', '#d9c394', '#d8c6ef', '#4a2350', '#b06ad0', '#b06ad0', '#2b2048', '#b18ae0'], shd: ['#ecae9f', '#bdb4dc', '#453177', '#221640', '#ab9bd0', '#1d1230', '#c3bfe0', '#2e2352', '#b9b2dc', '#97806c', '#a08cc8', '#25102c', '#713a96', '#713a96', '#2b2048', '#7a58ac'], iris: ['#3b1266', '#c98cf4'], brow: '#9d8cc0', shine: '#ffffff', line: '#241a3c', crest: '#e6d6fa', ghost: ['#7a5bb5', '#f5ecff'] },
+  kuro: look({ pat: 0, wear: 'wear_kuro', hair: 'hairK', knot: [-.052, 1.715, .004], axis: [-.406, .914, 0], hn: 17, mon: '#ff3a4e', skin: '#dd8f86', pal: ['#ffd9c2', '#3b425f', '#2a2e42', '#191622', '#2b3050', '#d5dcef', '#f4f6fc', '#231f30', '#c9243f', '#f4f5fa', '#ff3a4e', '#a51c3a', '#ff3a4e', '#ff3a4e', '#0c0916', '#e8ecf8'], iris: ['#5a0d1c', '#ff5a48'], brow: '#15172a', shine: '#8ea0e6', line: '#0f0c1b', ghost: ['#2a1524', '#ff3a4e'] }),
+  shiro: look({ pat: 1, legs: [.092, .076, .078, .060], wear: 'wear_shiro', hair: 'hairS', knot: [-.035, 1.722, .006], axis: [-.148, .989, 0], hn: 15, mon: '#39b4ff', skin: '#e6a09c', pal: ['#ffe6d6', '#f7f9ff', '#41507f', '#232f5c', '#e6ecf8', '#dfe6f7', '#2a3664', '#2c3868', '#2c3868', '#dfe6f7', '#39b4ff', '#3a76d4', '#ff9d3c', '#232f5c', '#161a33', '#ffffff'], iris: ['#12305e', '#5fd0ff'], brow: '#8a94b8', shine: '#ffffff', line: '#171a33', ghost: ['#3a76d4', '#f2f7ff'] }),
+  sui: look({ pat: 2, wear: 'wear_sui', hair: 'hairC', knot: [-.104, 1.585, 0], axis: [-.974, -.226, 0], hn: 17, mon: '#ffd23e', skin: '#d98f7c', pal: ['#ffdcc2', '#1fa57c', '#2f393c', '#161b1e', '#2c5046', '#e8c45c', '#f2f5ea', '#1d282b', '#f2f5f2', '#2fd39a', '#ffd23e', '#0f5040', '#ffd23e', '#ffd23e', '#08110f', '#f2f5ea'], iris: ['#4a2c05', '#ffc24a'], brow: '#1d2c28', shine: '#8fe0c0', line: '#0b1614', ghost: ['#0f5040', '#3dffae'] }),
+  fuji: look({ pat: 3, legs: [.088, .072, .076, .056], wear: 'wear_fuji', hair: 'hairD', knot: [-.022, 1.724, 0], axis: [-.050, .9987, 0], hn: 19, mon: '#ffffff', skin: '#e8a2a2', pal: ['#ffe6dc', '#7d62e2', '#3b3068', '#1d1838', '#e8ddf8', '#e9e2fb', '#fbf9ff', '#2c254b', '#2c254b', '#e4d8ff', '#ee6cf2', '#241d42', '#ee6cf2', '#ee6cf2', '#130e26', '#f4eeff'], iris: ['#4b1a86', '#e08cff'], brow: '#9d8cc0', shine: '#ffffff', line: '#1b1432', ghost: ['#5a3fc0', '#f0a8ff'] }),
+  rin: look({ pat: 4, wear: 'wear_rin', hair: 'hairR', knot: [-.030, 1.724, -.010], axis: [-.0995, .995, 0], hn: 19, mon: '#ff8a2a', skin: '#dc9180', pal: ['#ffdcc6', '#34415a', '#232b3f', '#8a4a1c', '#a8472c', '#c3c9d8', '#1c2436', '#4b5974', '#2b3449', '#ff8a2a', '#ff8a2a', '#1a2032', '#ffd27a', '#ff8a2a', '#0a0d18', '#ffc88a'], iris: ['#0c4a4a', '#4ae8d8'], brow: '#5a2418', shine: '#ffb48a', line: '#0e1120', ghost: ['#34415a', '#ff8a2a'] }),
 };
-// 同じ剣士どうしの、二人目。明るい所と暗い所を入れ替えた色違いを着る（id + '2'）
-const twin = (id, o) => { const b = LOOKS[id], put = (a, q) => a.map((v, i) => q[i]?.[a === b.shd ? 1 : 0] ?? v); LOOKS[id + '2'] = { ...b, ...o, pal: put(b.pal, o.c), shd: put(b.shd, o.c) }; };
-twin('kuro', { mon: '#f3e3c4', crest: '#c23a4c', ghost: ['#8a2230', '#f3dcb8'], c: { 1: ['#b23a3c', '#74202f'], 2: ['#ece2cf', '#b3a7b2'], 3: ['#2b2440', '#181429'], 7: ['#3a2a3c', '#211826'], 8: ['#fbf7ee', '#b9b9d6'], 10: ['#fbf3e2', '#bdb3c4'], 12: ['#e9b84a', '#9a6a20'], 13: ['#e9b84a', '#9a6a20'], 15: ['#2b2440', '#181429'] } });
-twin('shiro', { mon: '#e8eefb', crest: '#5f78b4', ghost: ['#39415c', '#e3e9f4'], c: { 1: ['#424b69', '#242a45'], 2: ['#e2e8f3', '#9ba6c8'], 3: ['#9a2f39', '#5a1b2a'], 7: ['#262c46', '#161b30'], 10: ['#f4f6fb', '#b4bcdc'], 12: ['#c23a34', '#7c1f28'], 13: ['#c23a34', '#7c1f28'], 15: ['#c23a34', '#7c1f28'] } });
-twin('sui', { mon: '#2b3c2e', crest: '#9fd3a6', ghost: ['#8a5a1c', '#f3e2b0'], c: { 1: ['#d29a36', '#8a5a22'], 2: ['#2f4a40', '#192c2a'], 3: ['#f0e3bd', '#a99a84'], 7: ['#5a3a1c', '#37220f'], 10: ['#fbf3dc', '#b9a684'], 12: ['#2f8068', '#17483f'], 13: ['#2f8068', '#17483f'], 15: ['#2f4a40', '#192c2a'] } });
-twin('fuji', { mon: '#e6d6fa', crest: '#8a6cc8', ghost: ['#4a3a7c', '#f3ecfb'], c: { 1: ['#54438a', '#2f235a'], 2: ['#f1ebf9', '#aca0d0'], 3: ['#c9a24e', '#80601f'], 7: ['#33265c', '#1d1538'], 10: ['#fbf8fd', '#bdb4dc'], 12: ['#e7c46a', '#a07b3a'], 13: ['#e7c46a', '#a07b3a'], 15: ['#e7c46a', '#a07b3a'] } });
+// 同じキャラどうしの、二人目。上着と差し色を入れ替えた色違いを着る（id + '2'）
+const twin = (id, c, o = {}) => { const b = LOOKS[id]; LOOKS[id + '2'] = look({ ...b, ...o, pal: b.pal.map((v, i) => c[i] || v) }); };
+twin('kuro', { 1: '#d9a22a', 2: '#3a3140', 8: '#2a2433', 10: '#1d1a28', 11: '#5a3a10', 12: '#ffd23e', 15: '#fff3cf', 4: '#4a3a34' }, { mon: '#1d1a28' });
+twin('shiro', { 1: '#3a3f58', 2: '#c9cfe0', 3: '#8a1f33', 6: '#e8ecf6', 7: '#1c1f30', 8: '#1c1f30', 10: '#ff4a5e', 11: '#8a1f33', 13: '#1c1f30' }, { mon: '#ff4a5e' });
+twin('sui', { 1: '#e07a2c', 2: '#3a3a44', 10: '#2fd39a', 11: '#6a2f12', 12: '#2fd39a', 9: '#ffb04a', 4: '#4a3a30' }, { mon: '#fff1d8' });
+twin('fuji', { 1: '#f3eefc', 2: '#6a3fb0', 10: '#ffb43a', 11: '#4a2c86', 12: '#ffb43a', 13: '#ffb43a' }, { mon: '#7d62e2' });
+twin('rin', { 1: '#5a2a3a', 2: '#2c1f2c', 3: '#1a2032', 7: '#7a4a58', 8: '#3a2430', 9: '#4ae8d8', 10: '#4ae8d8', 13: '#4ae8d8', 4: '#3a3f58' }, { mon: '#4ae8d8' });
 const LEGS = u => `sg(w,${u}[0],${u}[3],.115,.075);sg(w,${u}[3],${u}[4],.070,.050);sg(w,${u}[0],${u}[6],.115,.075);sg(w,${u}[6],${u}[7],.070,.050);`; // 0腰 1胸 2頭 3右ひざ 4右足首 5右つま先 6左ひざ 7左足首 8左つま先 9右肩 10右ひじ 11右手首 12左肩 13左ひじ 14左手首
 const NEAR = (f, u) => `void ${f}(vec3 w){nD=9.;${LEGS(u)}sg(w,${u}[4],${u}[5],.045,.040);sg(w,${u}[7],${u}[8],.045,.040);sg(w,${u}[0],${u}[1],.135,.125);sg(w,${u}[1],${u}[2],.125,.075);sg(w,${u}[9],${u}[10],.050,.045);sg(w,${u}[10],${u}[11],.045,.035);sg(w,${u}[12],${u}[13],.050,.045);sg(w,${u}[13],${u}[14],.045,.035);}`;
 const VERT = `
@@ -54,18 +57,19 @@ attribute float aMat,aAO; attribute vec3 aTint;
 #ifdef USE_SKINNING
 attribute float aFlow; uniform vec3 uLag,uWind; uniform float uTime;
 #endif
-varying vec3 vN,vW,vBind,vBN; varying float vAO; flat varying int vMat; uniform float uW,uHide; uniform vec3 uKey; uniform vec3 uOwn[15],uFoe[15],uCap[8];
+varying vec3 vN,vW,vBind,vBN; varying float vAO; flat varying int vMat; uniform float uW; uniform vec3 uKey; uniform vec3 uOwn[15],uFoe[15],uCap[8],uHip[2]; uniform vec4 uLegR;
 float gIn=.018; // 布の表と裏（裏は少し内側へ）
 // 布のめり込みを防ぐ。骨を太さのある線とみなし、いちばん近い線（表面までの距離・軸の上の点・向き・太さ）を求める
 float nD,nR; vec3 nQ,nE; void sg(vec3 p,vec3 a,vec3 b,float r,float s){vec3 e=b-a;float l=max(dot(e,e),1e-6),t=clamp(dot(p-a,e)/l,0.,1.);vec3 c=a+e*t;float R=mix(r,s,t),d=distance(p,c)-R;if(d<nD){nD=d;nQ=c;nE=e/sqrt(l);nR=R;}}
 ${NEAR('nearOwn', 'uOwn')}${NEAR('nearFoe', 'uFoe')}
 float hang(vec3 w,vec3 a,vec3 b,float r,float s){ nD=9.; sg(w,a,b,r,s); float k=smoothstep(.70,.96,length(nE.xz)),R=nR+gIn,up=w.y-nQ.y; return up>R?nQ.y+R+(up-R)*mix(1.,.16,k):w.y; }
+void off(inout vec3 w,vec3 a,vec3 b,float r,float s,float m){ vec3 e=b-a; float t=clamp(dot(w-a,e)/max(dot(e,e),1e-6),0.,1.); vec3 c=a+e*t,d=w-c; float R=mix(r,s,t)+m,l=length(d); if(l<R) w=c+d*(R/max(l,1e-4)); } // 脚の中へ入った布を、外へ押し出す
 void cloth(inout vec3 w,float arm,float leg,float sh,float rt){
  if(leg>.05){ int i=rt>.5?3:6; w.y=mix(w.y,mix(hang(w,uOwn[0],uOwn[i],.115,.075),hang(w,uOwn[i],uOwn[i+1],.070,.050),smoothstep(.25,.65,sh)),smoothstep(.05,.5,leg)); } // 布は重さで垂れる：脚が寝た所では、上へ立った布が脚の上に落ちる
  if(distance(w,uFoe[0])<1.3) for(int i=0;i<2;i++){ nearFoe(w); float d1=nD; vec3 b=nQ; if(d1>.34) break; nearOwn(w); float f=nD-d1+.008; if(f<=0.) break; vec3 g=normalize(w-nQ)-normalize(w-b); w-=g*f/max(dot(g,g),.5); } // 相手の側へ入った布は、二人の境目まで押し戻す
- if(leg>.3||arm>.5){ nearOwn(w); vec3 a=nQ; for(int k=0;k<8;k+=2){ vec3 e=uCap[k+1]-uCap[k],c=uCap[k]+e*clamp(dot(w-uCap[k],e)/max(dot(e,e),1e-6),0.,1.); float l=distance(w,c),d0=distance(w,a),rb=distance(c,a)-(k<4?.014:.030); if(l<.090&&rb<d0) w=a+(w-a)*mix(1.,max(rb,.045)/d0,smoothstep(.090,.034,l)); } } // 刀や鞘が当たった所は、布がへこむ
+ if(leg>.3||arm>.5){ nearOwn(w); vec3 a=nQ; for(int k=0;k<4;k+=2){ vec3 e=uCap[k+1]-uCap[k],c=uCap[k]+e*clamp(dot(w-uCap[k],e)/max(dot(e,e),1e-6),0.,1.); float l=distance(w,c),d0=distance(w,a),rb=distance(c,a)-.014; if(l<.090&&rb<d0) w=a+(w-a)*mix(1.,max(rb,.045)/d0,smoothstep(.090,.034,l)); } } // 刀や鞘が当たった所は、布がへこむ
 }
-void main(){ vMat=int(aMat+.5); vAO=aAO; vBind=position; vBN=normal; vec3 objectNormal=normal,transformed=position; if(uHide>.5&&vMat==5) transformed=vec3(0.,.95,0.);
+void main(){ vMat=int(aMat+.5); vAO=aAO; vBind=position; vBN=normal; vec3 objectNormal=normal,transformed=position;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
@@ -75,19 +79,19 @@ float fl=aFlow*aFlow; vec3 wv=vec3(sin(uTime*2.1+transformed.x*5.+transformed.y*
 vec4 w=modelMatrix*vec4(transformed,1.); vN=normalize(mat3(modelMatrix)*objectNormal); vW=w.xyz;
 float fall=0.;
 #ifdef USE_SKINNING
-if(vMat==1||vMat==2||vMat==3||vMat==10||vMat>13){ vec4 I=skinIndex; float arm=dot(step(4.5,I)*step(I,vec4(8.5)),skinWeight),leg=dot(step(8.5,I)*step(I,vec4(14.5)),skinWeight),rt=dot(step(11.5,I)*step(I,vec4(14.5)),skinWeight),th=dot(step(8.5,I)*step(I,vec4(9.5))+step(11.5,I)*step(I,vec4(12.5)),skinWeight); if(vMat==2&&position.y<.42&&(normal.y<-.42||dot(normal.xz,position.xz-vec2(-.012,position.z<0.?-.165:.165))<0.)) gIn=.002; float y0=w.y; cloth(w.xyz,arm,leg,1.-th/max(leg,1e-3),rt/max(leg,1e-3)); fall=smoothstep(.004,.05,abs(w.y-y0)); }
+if(vMat==1||vMat==2||vMat==3||vMat==6||vMat==10||vMat==11||vMat>13){ vec4 I=skinIndex; float arm=dot(step(4.5,I)*step(I,vec4(8.5)),skinWeight),leg=dot(step(8.5,I)*step(I,vec4(14.5)),skinWeight),rt=dot(step(11.5,I)*step(I,vec4(14.5)),skinWeight),th=dot(step(8.5,I)*step(I,vec4(9.5))+step(11.5,I)*step(I,vec4(12.5)),skinWeight); if(vMat==11||vMat==6) gIn=.004; float y0=w.y; cloth(w.xyz,arm,leg,1.-th/max(leg,1e-3),rt/max(leg,1e-3)); if(aFlow>.002&&uLegR.x>0.){ float m=(vMat==11?.002:vMat==14?.015:vMat==15||vMat==10?.013:.010)*smoothstep(0.,.10,aFlow); for(int i=0;i<2;i++){ off(w.xyz,uHip[0],uOwn[3],uLegR.x,uLegR.y,m); off(w.xyz,uOwn[3],uOwn[4],uLegR.z,uLegR.w,m); off(w.xyz,uHip[1],uOwn[6],uLegR.x,uLegR.y,m); off(w.xyz,uOwn[6],uOwn[7],uLegR.z,uLegR.w,m); } } fall=smoothstep(.004,.05,abs(w.y-y0)); }
 #endif
 vW=w.xyz;
-float near=vMat==14?.0075:vMat==10||vMat==15?.0050:vMat==6?.0030:0.; w.xyz+=normalize(cameraPosition-w.xyz)*near; // 布に貼った帯と線は、わずかに手前へ（埋もれないように。見える位置は変わらない）
+float near=vMat==14?.0060:vMat==15?.0040:vMat==10?.0030:0.; w.xyz+=normalize(cameraPosition-w.xyz)*near; // 布に貼った帯と線は、わずかに手前へ（埋もれないように。見える位置は変わらない）
 #ifdef OUTLINE
-float d=distance(cameraPosition,w.xyz); float k=vMat==14?0.:vMat==0?.50:vMat==4?.72:vMat==15||vMat==10||vMat==6?.6:1.; float br=.5+.5*sin(position.x*29.+sin(position.y*19.)*2.2+position.z*23.); br=.50+.95*br*br+.55*smoothstep(.25,-.5,dot(vN,uKey)); w.xyz+=vN*uW*clamp(d,1.6,14.)*k*br*(.55+.60*aAO); w.xyz-=normalize(cameraPosition-w.xyz)*.020*fall; // 筆で引いたように、線の太さに強弱をつける。つぶれた布では奥へ下げる
+float d=distance(cameraPosition,w.xyz); float k=vMat==14||vMat==11?0.:vMat==0?.50:vMat==4?.72:vMat==15||vMat==10||vMat==6?.6:1.; float br=.5+.5*sin(position.x*29.+sin(position.y*19.)*2.2+position.z*23.); br=.50+.95*br*br+.55*smoothstep(.25,-.5,dot(vN,uKey)); w.xyz+=vN*uW*clamp(d,1.6,14.)*k*br*(.55+.60*aAO); w.xyz-=normalize(cameraPosition-w.xyz)*.020*fall; // 筆で引いたように、線の太さに強弱をつける。つぶれた布では奥へ下げる
 #endif
 if(w.y<.014) w.y=.014*exp((w.y-.014)/.014); // 地面では折れて止まる
 gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const FRAG = `
 #include <common>
-varying vec3 vN,vW,vBind,vBN; varying float vAO; flat varying int vMat; uniform sampler2D uDep; uniform vec4 uScr; uniform vec2 uCam; uniform vec3 uPal[16],uShd[16],uKey,uSun,uHaze,uIris[2],uBrow,uShine,uLine,uCrest; uniform vec4 uFog,uCut; uniform vec3 uFwd,uRgt; uniform float uBlood,uImp,uPat,uHN; uniform vec3 uInk,uMon,uHT,uHA;
+varying vec3 vN,vW,vBind,vBN; varying float vAO; flat varying int vMat; uniform sampler2D uDep; uniform vec4 uScr; uniform vec2 uCam; uniform vec3 uPal[16],uShd[16],uKey,uHaze,uHaze2,uIris[2],uBrow,uShine,uLine; uniform vec4 uFog,uCut; uniform vec3 uFwd,uRgt; uniform float uBlood,uImp,uPat,uHN; uniform vec3 uInk,uMon,uHT,uHA;
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);} float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float eye(float d){return 2.*uCam.x*uCam.y/(uCam.y+uCam.x-(d*2.-1.)*(uCam.y-uCam.x));} float zAt(vec2 p){return eye(texture2D(uDep,p).r);} float over(vec2 p,float z,float a,float b){float d=z-zAt(p);return step(a,d)*step(d,b);}
 float aa(float v){float w=max(fwidth(v),1e-5);return clamp(.5-v/w,0.,1.);} // v<0 で 1
@@ -100,27 +104,28 @@ float fc=0.; if(vMat==0&&vBind.y>1.47){ vec3 h=(vBind-vec3(-.004,1.608,0.))/1.07
 float s=smoothstep(-.012,.012,t-.555); bool face=vMat==0&&vBind.y>1.45;
 float Z=eye(gl_FragCoord.z),px=uScr.z/Z; vec2 at=gl_FragCoord.xy*uScr.xy; // 奥行きの絵（二人だけを先に描いたもの）から、落ち影と縁の光を同じ幅で作る
 if(uScr.w>.5){ vec2 l=normalize((viewMatrix*vec4(uKey,0.)).xy)*uScr.xy*px*(face?.0125:vMat==4?.012:.034); float a=face?mix(.030,.0185,fc):vMat==4?.02:.030,b=face?.16:.42; float k=max(max(over(at+l*.34,Z,a,b),over(at+l*.66,Z,a,b)),(over(at+l*.92,Z,a,b)+over(at+l*1.04,Z,a,b))*.5); s*=1.-k; }
-// 袴のひだ：折り返しの下側を影にし、折り目に線を引く
-float fold=0.;
-if(vMat==2){ float y=vBind.y,sp=y<.5?mix(1.,.80,(y-.1)/.4):mix(.80,.42,(y-.5)/.45),zz=vBind.z/sp,f=step(0.,vBind.x),ph=f>.5?(zz*62.+.6*sin(y*6.))/6.28318+.25:(zz*40.+1.+.8*sin(y*5.+1.))/6.28318+.25,e=f>.5?.80:.78,w=max(fwidth(zz)*(f>.5?9.9:6.4),1e-4),fz=fract(ph); float on=step(abs(zz),f>.5?.262:.30)*smoothstep(.985,.94,y); s*=1.-smoothstep(e-w,e+w,fz)*(1.-smoothstep(1.-w*1.5,1.,fz))*on; float wd=(f>.5?.0044:.0026)*(.55+.75*n3(vec3(floor(ph)*7.,y*9.,1.)))*(.75+.6*smoothstep(.9,.2,y))/sp*(f>.5?9.87:6.37)*.5; fold=clamp(.5+(wd-abs(fz-e))/w,0.,1.)*on; }
-vec3 c=mix(mix(shd,lit,s),shd*.40,fold*.92);
-float deep=1.-smoothstep(.22,.26,vAO+(t-.4)*.25); if(vMat>1&&vMat!=4&&vMat!=14) c=mix(c,shd*.66,deep*.85);
-// 裏地：裾と袖の内側
-bool back=false; { float sg=vBind.z<0.?-1.:1.; if(vMat==2&&vBind.y<.42) back=vBN.y<-.42||dot(vBN.xz,vBind.xz-vec2(-.012,.165*sg))<0.; if(vMat==1&&abs(vBind.z)>.22){ vec3 d=vec3(.0452,-.7154,.6972*sg),q=vBind-vec3(0.,1.365,.170*sg); back=dot(vBN,q-dot(q,d)*d)<0.; } if(back) c=mix(uShd[uPat<.5?3:10]*.80,uPal[uPat<.5?3:10]*.86,s*.7); }
-// 家紋（丸に菱：自作）
-if(vMat==1&&!back){ vec2 q=vBind.x<0.?vec2(vBind.z,vBind.y-1.335):vec2(abs(vBind.z)-.094,vBind.y-1.300); float R=vBind.x<0.?.034:.0165; float r=length(q)/R; float ring=min(aa(r-1.),1.-aa(r-.80)); vec2 z=abs(q)/R; float dm=aa(z.x*.95+z.y*1.55-.62)*(1.-aa(z.x*.95+z.y*1.55-.20)); if(uPat>1.5){ float n=uPat<2.5?2.0944:1.2566,an=mod(atan(q.x,q.y)+n*.5,n)-n*.5; vec2 p=length(q)/R*vec2(cos(an),sin(an)); dm=uPat<2.5?aa(length(vec2((p.x-.42)/.34,p.y/.16))-1.):aa(length(vec2((p.x-.42)/.27,p.y/.21))-1.)*(1.-aa(length(vec2((p.x-.36)/.13,p.y/.05))-1.)); } c=mix(c,uMon*mix(.70,1.,s),max(ring,dm)); } // 黒・白＝菱、翠＝三つ笹、藤＝五弁
-// 裾の柄（黒＝七宝つなぎ、白＝立涌、翠＝笹、藤＝藤の房。どれも古くからある文様）
-if(vMat==2&&uPat>1.5&&vBind.y<.52&&!back){ float zs=vBind.z<0.?-1.:1.; vec2 g=vec2(atan(vBind.z-zs*.15,vBind.x+.01)*.186+zs*.3,vBind.y); float pat=0.,vein=0.; vec2 cs=uPat<2.5?vec2(.150,.130):vec2(.080,.165);
- for(int k=0;k<2;k++){ vec2 q=g/cs; q.x+=float(k)*.5; q.y+=float(k)*.5; vec2 id=floor(q),f=(fract(q)-.5)*cs; float h=h31(vec3(id,3.+float(k))),h2=h31(vec3(id,9.+float(k))),up=(id.y+.5-float(k)*.5)*cs.y; if(h2>(uPat<2.5?.95:.86)-2.0*max(0.,up-.12)) continue;
-  if(uPat<2.5){ float ro=(h-.5)*1.1; f=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*(f-vec2((h2-.4)*.030,.026)); for(int j=-1;j<2;j++){ float a=float(j)*(.62+.20*h2),L=j==0?.074:.060; vec2 p=mat2(cos(a),-sin(a),sin(a),cos(a))*f; p.y=-p.y; float u=p.y/L,w=.0098*pow(max(0.,sin(3.1416*pow(clamp(u,0.,1.),.58))),.9)*(1.-.30*u); float on=step(.0,u)*step(u,1.); pat=max(pat,aa(abs(p.x)-w)*on); vein=max(vein,aa(abs(p.x)-.0008)*on*step(u,.86)); } }
-  else { float t=(.062-f.y)/.118; if(t>-.12&&t<1.){ float w=.024*(1.-t*t)*smoothstep(-.12,.10,t)+.002; vec2 b=vec2(f.x+.004*sin(t*7.+h*6.),t*.118)/.0098; b.x+=.5*mod(floor(b.y),2.); vec2 bi=floor(b),bf=fract(b)-.5; pat=max(pat,aa(length(bf*vec2(1.,1.12))-.46)*step(abs((bi.x+.5-.5*mod(bi.y,2.))*.0098),w)); vein=max(vein,aa(length(bf-vec2(.10,.12))-.15)*step(abs((bi.x+.5-.5*mod(bi.y,2.))*.0098),w)); } } }
- c=mix(c,mix(uCrest*.55,uCrest,s),pat*.94); c=mix(c,uPat<2.5?mix(uShd[2],uPal[2],s):mix(uCrest,vec3(1.),.75)*mix(.7,1.,s),vein*pat*.8); }
-if(vMat==2&&uPat<1.5&&vBind.y<.40&&!back){ float hy=vBind.y-.10; float zs=vBind.z<0.?-1.:1.; vec2 g=vec2(atan(vBind.z-zs*.15,vBind.x+.01)*.186+zs*.3,vBind.y); float pat; if(uPat<.5){ vec2 q=g/.062; vec2 a=fract(q)-.5,b=fract(q+.5)-.5; pat=max(aa(abs(length(a)-.5)-.055),aa(abs(length(b)-.5)-.055)); } else { float wv=.30*sin(g.y*58.); float x=g.x/.052; pat=max(aa(abs(fract(x*.5+wv*.5)-.5)-.055),aa(abs(fract(x*.5-wv*.5+.5)-.5)-.055)); } float lim=.30+.02*sin(g.x*26.); c=mix(c,mix(uCrest*.52,uCrest,s),pat*aa(vBind.y-lim)*.92); c=mix(c,mix(uShd[3],uPal[3],s),aa(abs(vBind.y-lim-.010)-.0045)); }
+vec3 c=mix(shd,lit,s);
+float deep=1.-smoothstep(.22,.26,vAO+(t-.4)*.25); if(vMat>0&&vMat!=4&&vMat!=14) c=mix(c,shd*.66,deep*.85);
+bool back=vMat==11; if(back) c*=.92;
+if(vMat==1&&vBind.x<-.03&&vBind.y>1.13&&uPat<3.5){ // 背中の印：クロウ＝翼、ブラン＝十字の輪、ジェイド＝六角、ヴィオラ＝三日月
+ vec2 q=vec2(vBind.z,vBind.y-(uPat<.5||uPat>2.5?1.285:1.255))/.066; float r=length(q),m=0.;
+ if(uPat<.5){ float v=q.y-abs(q.x)*.80; m=max(aa(abs(v-.34)-.13),aa(abs(v+.16)-.11)*step(abs(q.x),.82))*step(abs(q.x),1.10); m=max(m,aa(abs(q.x)*1.5+abs(q.y+.62)-.24)); }
+ else if(uPat<1.5){ m=max(aa(abs(r-.80)-.085),aa(min(abs(q.x),abs(q.y))-.045)*aa(r-1.12)*(1.-aa(r-.30))); m=max(m,aa(abs(q.x)+abs(q.y)-.20)); }
+ else if(uPat<2.5){ vec2 a=abs(q); float h=max(a.x*.866+a.y*.5,a.y); m=max(aa(abs(h-.88)-.080),aa(max(a.x*.866+q.y*.5,-q.y)-.34)); }
+ else { m=aa(r-.88)*(1.-aa(length(q-vec2(.34,.20))-.72)); vec2 p=abs(q-vec2(.36,.22)); m=max(m,aa(p.x*.5+p.y*.5+2.2*sqrt(p.x*p.y)-.17)); }
+ c=mix(c,uMon*mix(.66,1.,s),m); }
+if(vMat==8){ // 靴：つま先の当て革、ひも、わきの線
+ float sg=vBind.z<0.?-1.:1.,cy=.98723,sy=.15932*sg; vec2 q=vec2(vBind.x+.015,vBind.z-.155*sg),f=vec2(q.x*cy+q.y*sy,-q.x*sy+q.y*cy); float ft=step(vBind.y,.30),up=smoothstep(.15,.35,vBN.y+vBN.x*.35);
+ if(uPat<.5||(uPat>1.5&&uPat<2.5)){ vec3 w=mix(uShd[9],uPal[9],s); c=mix(c,uPat<.5?w:mix(uShd[1],uPal[1],s),aa(.118-f.x)*step(vBind.y,.075)); float lx=f.x*.80-vBind.y*.60; c=mix(c,mix(uShd[15],uPal[15],s),aa(abs(fract(lx*62.)-.5)-.17)*aa(abs(f.y)-.021)*aa(abs(f.x-.050)-.042)*up*step(vBind.y,.115)); c=mix(c,mix(uShd[uPat<.5?14:10],uPal[uPat<.5?14:10],s),aa(abs(vBind.y-.052-f.x*.32)-.0075)*step(.026,abs(f.y))*aa(abs(f.x-.02)-.052)); }
+ else c=mix(c,mix(uShd[10],uPal[10],s),aa(abs(vBind.y-.062-f.x*.20)-.0045)*step(.020,abs(f.y))*ft*.9); }
+if(vMat==6&&uPat>2.5&&uPat<3.5&&vBind.x>.0){ float b=aa(abs(vBind.z)-.0011)*step(vBind.y,1.40); c=mix(c,shd*.80,b); c=mix(c,uPal[14],aa(length(vec2(vBind.z,(fract(vBind.y*17.)-.5)/17.))-.0042)*step(vBind.y,1.39)); } // シャツのボタン
+if(vMat==9&&vBind.y>.004) c=mix(c,shd*.8,aa(abs(vBind.y-.012)-.0016));
+if(vMat==12&&uPat>.5&&uPat<1.5&&vBind.x>.0){ c=mix(c,vec3(1.),aa(abs(vBind.z*.5+vBind.y-1.685)-.0055)*.75); } // ゴーグルの照り
 if(vMat==4){ float y=vBind.y-(vBind.x*.10); float z=vBind.z; float band=y-1.6920-.0075*sin(atan(z,vBind.x+.01)*13.)+.35*abs(z)*0.; float hl=aa(abs(band+.004)-.0062-.0022*sin(atan(z,vBind.x+.01)*29.)); hl*=step(vBind.y,1.73)*step(-.115,vBind.x); float tail=vBind.x<-.150?aa(abs(sin(vBind.y*22.+vBind.z*30.))-.10)*smoothstep(.35,.6,s):0.; c=mix(c,uShine,(hl*.85*max(s,.35)+tail*.55));
  // 髪の筋：結び目・つむじへ集まる
  if(vBind.x>-.130&&vBind.y>1.50){ vec3 HC=vec3(-.004,1.608,0.),p=(vBind-HC)/1.07+HC,T=uHT,A=uHA,U=vec3(A.y,-A.x,0.),W=cross(A,U),q=p-T; float a=atan(dot(q,W),dot(q,U)),r=length(q),u=(a+.10*sin(r*40.+a*3.))*uHN/6.28318*2.,id=floor(u),h1=h31(vec3(id,3.,uPat+1.)),h2=h31(vec3(id,7.,uPat+2.)),fw=max(fwidth(u),1e-4),r0=.028+.05*h1,r1=r0+.035+.075*h2,wd=.17*smoothstep(r0,r0+.02,r)*smoothstep(r1,r1-.045,r)*(.5+.7*h2),ln=clamp(.5+(wd-abs(fract(u)-.5))/fw,0.,1.)*step(.02,wd)*smoothstep(1.2,.5,fw); c=mix(c,h1>.52?mix(lit,uShine,.42)*mix(.62,1.,s):shd*.55,ln*(h1>.52?.75:.85)); }
- if(uPat>1.5&&(vBind.x<-.080||abs(vBind.z)>.080)&&vBind.y<1.60){ float u=(uPat>2.5?atan(vBind.z,-vBind.x-.02)*15.:vBind.z*150.)+.9*sin(vBind.y*8.+vBind.z*22.),id=floor(u),h1=h31(vec3(id,5.,uPat)),h2=h31(vec3(id,floor(vBind.y*4.+h1*3.),uPat)),fw=max(fwidth(u),1e-4),wd=.05+.16*h2*(.5+.5*sin(vBind.y*13.+h1*20.)),ln=clamp(.5+(wd-abs(fract(u)-.5))/fw,0.,1.)*smoothstep(1.2,.5,fw); c=mix(c,h1>.55?mix(lit,uShine,.5)*mix(.62,1.,s):shd*.62,ln*.7); } } // 長い髪の流れ
-if(vMat==5||vMat==11){ float g=aa(abs(dot(N,normalize(uKey+V))-.90)-.05); c=mix(c,vec3(.95,.90,.92),g*.55); }
+ if(uPat>1.5&&uPat<3.5&&(vBind.x<-.080||abs(vBind.z)>.080)&&vBind.y<1.60){ float u=(uPat>2.5?atan(vBind.z,-vBind.x-.02)*15.:vBind.z*150.)+.9*sin(vBind.y*8.+vBind.z*22.),id=floor(u),h1=h31(vec3(id,5.,uPat)),h2=h31(vec3(id,floor(vBind.y*4.+h1*3.),uPat)),fw=max(fwidth(u),1e-4),wd=.05+.16*h2*(.5+.5*sin(vBind.y*13.+h1*20.)),ln=clamp(.5+(wd-abs(fract(u)-.5))/fw,0.,1.)*smoothstep(1.2,.5,fw); c=mix(c,h1>.55?mix(lit,uShine,.5)*mix(.62,1.,s):shd*.62,ln*.7); } } // 長い髪の流れ
+if(vMat==5){ vec3 R=reflect(-V,N); c=mix(c,vec3(1.),smoothstep(.46,.52,R.y)*.75); c=mix(c,shd*.6,smoothstep(-.10,-.18,R.y)*.8); }
 if(vMat==0&&vBind.y>1.47&&vBind.x>.03){ vec3 HC=vec3(-.004,1.608,0.); vec3 p=(vBind-HC)/1.07+HC; float az=abs(p.z),sg=sign(p.z);
  float e=(az-.0362)/.0212,ay=p.y-1.5735-(az-.0362)*.17; float ae=abs(e),fm=step(2.5,uPat); float up=(.0140+.0014*fm)*(1.-pow(min(ae,1.),2.6))*(e<0.?.90:1.),lo=-.0086*(1.-pow(min(ae,1.),2.2));
  float inside=min(aa(ay-up),aa(lo-ay))*step(ae,1.); vec3 eye=mix(vec3(.80,.80,.90),vec3(1.),smoothstep(.0065,.0045,ay)); vec2 ip=vec2(az-.0335,ay-.0008); float ir=length(ip/vec2(.0098,.0132)); vec3 ic=mix(uIris[1],uIris[0],smoothstep(-.0080,.0060,ay)); ic=mix(ic,uIris[0]*.45,1.-aa(ir-.83)); ic=mix(ic,vec3(.03,.01,.03),aa(length(ip/vec2(.0036,.0056))-1.)); ic=mix(ic,mix(uIris[1],vec3(1.),.35),aa(length((ip-vec2(0.,-.0072))/vec2(.0056,.0026))-1.)*.8); eye=mix(eye,ic,aa(ir-1.)); vec2 hp=vec2(ip.x*sg+.0035,ip.y-.0052); eye=mix(eye,vec3(1.),aa(length(hp/vec2(.0029,.0036))-1.));
@@ -128,11 +133,11 @@ if(vMat==0&&vBind.y>1.47&&vBind.x>.03){ vec3 HC=vec3(-.004,1.608,0.); vec3 p=(vB
  float bx=(az-.0360)/.0245,bc=1.6030+(az-.036)*.34-.0030*bx*bx*step(0.,bx); float bt=.0040*(1.-.75*smoothstep(-.1,1.,bx))*(1.-.38*fm); c=mix(c,uBrow,aa(abs(p.y-bc)-bt)*step(abs(bx),1.)*(bt>0.?1.:0.));
  float my=1.5190-p.z*p.z*3.2; float mw=.0145-.0040*fm; c=mix(c,mix(uShd[0]*.42,vec3(.70,.24,.32),fm*.75),aa(abs(p.y-my)-(.00085+.0005*fm)*(1.-pow(abs(p.z)/mw,2.)*.7))*step(abs(p.z),mw)*step(.058,p.x)); c=mix(c,shd,aa(length(vec2(p.z*1.1,(p.y-1.5105)*2.1))-.0060)*step(.055,p.x)*.55); c=mix(c,uShd[0]*.80,aa(max(abs(p.z)-.0050,abs(p.y-1.5402+abs(p.z)*.25)-.0011))*step(.09,p.x)); }
 if(uBlood>0.&&vMat>0&&vMat<4){ vec2 bq=vec2(vBind.y-uCut.y,vBind.z-uCut.z);float d=abs(uCut.x)+abs(uCut.w)<.01?length(bq)-.006:dot(bq,vec2(uCut.w,uCut.x)); float e=(n3(vBind*46.)-.5)*.03; float k=aa(abs(d+e*.6)-.004-.034*uBlood*(.4+n3(vBind*vec3(9.,5.,30.))))*step(-.01,vBind.x); float drip=aa(-(d+.0)-.0)*0.; c=mix(c,mix(vec3(.30,.01,.05),vec3(.62,.04,.08),s),k); }
-// 逆光の縁：輪郭の内側に、いつも同じ幅で
-vec3 sh=normalize(vec3(uSun.x*2.2,.55,uSun.z)); float side=smoothstep(-.12,-.04,dot(N,sh)-.10),rim;
-if(uScr.w>.5){ vec2 n2=(viewMatrix*vec4(N,0.)).xy; n2/=max(length(n2),1e-3); vec2 o=n2*uScr.xy*max(px*(vMat==4?.0062:.0088),1.6); rim=(step(.10,zAt(at+o*.78)-Z)+step(.10,zAt(at+o)-Z)+step(.10,zAt(at+o*1.22)-Z))/3.; rim*=side; }
-else { float fr=1.-max(dot(N,V),0.); rim=smoothstep(.62,.65,fr)*side*step(vMat==2?.80:.45,vAO)*smoothstep(.30,.10,fwidth(fr)); }
-if(vMat==14||back) rim=0.; c=mix(c,mix(lit,uHaze,.72)+.06,rim*(vMat==0?.55:.66));
+// 看板の明かり：輪郭の内側に、いつも同じ幅で。画面の左の縁は桃、右の縁は水色
+float sx=(viewMatrix*vec4(N,0.)).x,side=smoothstep(.16,.42,abs(sx)),rim; vec3 neon=mix(uHaze,uHaze2,step(0.,sx));
+if(uScr.w>.5){ vec2 n2=(viewMatrix*vec4(N,0.)).xy; n2/=max(length(n2),1e-3); vec2 o=n2*uScr.xy*max(px*(vMat==4?.0064:vMat==0?.0060:.0092),1.5); rim=(step(.10,zAt(at+o*.78)-Z)+step(.10,zAt(at+o)-Z)+step(.10,zAt(at+o*1.22)-Z))/3.; }
+else rim=smoothstep(.62,.65,1.-max(dot(N,V),0.));
+if(vMat==14||back) rim=0.; c=mix(c,mix(lit,neon,.80)+.05,rim*side*(vMat==0?.55:.78));
 #endif
 float dd=distance(cameraPosition,vW)*uFog.w; c=mix(uFog.rgb,c,exp(-dd*dd)); c=mix(c,uInk,uImp);
 gl_FragColor=vec4(c,1.);
@@ -140,7 +145,7 @@ gl_FragColor=vec4(c,1.);
 }`;
 const col = a => a.map(c => new THREE.Color(c));
 export function toonMaterials(look) { // 本体と輪郭線の2枚で1組。値は共有する
-  const u = { uPal: { value: col(look.pal) }, uShd: { value: col(look.shd) }, uIris: { value: col(look.iris) }, uBrow: { value: new THREE.Color(look.brow) }, uShine: { value: new THREE.Color(look.shine) }, uLine: { value: new THREE.Color(look.line) }, uCrest: { value: new THREE.Color(look.crest) }, uMon: { value: new THREE.Color(look.mon) }, uHT: { value: V(...look.knot) }, uHA: { value: V(...look.axis) }, uHN: { value: look.hn }, uLag: { value: V() }, uBlood: { value: 0 }, uCut: { value: new THREE.Vector4(0, 1.2, 0, 1) }, uW: { value: .00165 }, uOwn: { value: Array.from({ length: 15 }, (_, i) => V(0, -9 - i * .1, 0)) }, uFoe: { value: Array.from({ length: 15 }, (_, i) => V(0, -99 - i * .1, 0)) }, uCap: { value: Array.from({ length: 8 }, (_, i) => V(0, -99 - i, 0)) }, uFwd: { value: V(1, 0, 0) }, uRgt: { value: V(0, 0, 1) }, uPat: { value: look.pat }, uHide: { value: 0 }, ...shared, uDep: shared.uDep, uScr: shared.uScr, uCam: shared.uCam };
+  const u = { uPal: { value: col(look.pal) }, uShd: { value: col(look.shd) }, uIris: { value: col(look.iris) }, uBrow: { value: new THREE.Color(look.brow) }, uShine: { value: new THREE.Color(look.shine) }, uLine: { value: new THREE.Color(look.line) }, uMon: { value: new THREE.Color(look.mon) }, uHT: { value: V(...look.knot) }, uHA: { value: V(...look.axis) }, uHN: { value: look.hn }, uLag: { value: V() }, uBlood: { value: 0 }, uCut: { value: new THREE.Vector4(0, 1.2, 0, 1) }, uW: { value: .00165 }, uOwn: { value: Array.from({ length: 15 }, (_, i) => V(0, -9 - i * .1, 0)) }, uFoe: { value: Array.from({ length: 15 }, (_, i) => V(0, -99 - i * .1, 0)) }, uCap: { value: Array.from({ length: 8 }, (_, i) => V(0, -99 - i, 0)) }, uHip: { value: [V(), V()] }, uLegR: { value: new THREE.Vector4(...(look.legs || [0, 0, 0, 0])) }, uFwd: { value: V(1, 0, 0) }, uRgt: { value: V(0, 0, 1) }, uPat: { value: look.pat }, ...shared, uDep: shared.uDep, uScr: shared.uScr, uCam: shared.uCam };
   const mk = o => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, toneMapped: false, ...o }); return { u, body: mk({ side: THREE.DoubleSide }), line: mk({ side: THREE.BackSide, defines: { OUTLINE: 1 } }), depth: mk({ colorWrite: false, side: THREE.DoubleSide, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}' }) };
 }
 /* ---------- 骨 ---------- */
@@ -162,7 +167,7 @@ const lp = V(), TURN = { R: 1.15, L: 1.75 }; function torso(p, CI, HI, B, m, out
   let top = true, y; lp.copy(p).applyMatrix4(CI); y = lp.y + PIV.chest.y; if (y < 1.10) { top = false; lp.copy(p).applyMatrix4(HI); y = lp.y + PIV.hips.y; } if (y > 1.48 || y < .80) return 0;
   const a = lerpT(TA, y) + m, b = lerpT(TB, y) + m, r = Math.hypot(lp.x / a, lp.z / b); if (r >= 1) return 0; if (!out) return (1 - r) * a; out.set(lp.x / (a * a) + (r < .15 ? 6 : 0), 0, lp.z / (b * b)).normalize(); const d = (1 - r) / Math.max(1e-3, Math.hypot(out.x / a, out.z / b)); out.transformDirection(top ? B.chest : B.hips); return Math.min(d, .30);
 }
-const SAYA = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, Math.PI, 0)).premultiply(new THREE.Matrix4().makeRotationX(-2.52)).setPosition(-.160, .270, .175); // 背の鞘：右肩から左の腰へ
+const BIG = 1.09; // 頭の大きさ（体に対して）
 const poleArm = s => V(-.35, -1, .55 * s), WRIST = { R: V(-.078, -.082, .034), L: V(-.078, -.229, -.034) }, GRIP = { R: -.058, L: -.205 }; // 手の造形は、打刀の柄を握った場所で作ってある
 class Ghost {
   constructor(scene, geos, invs, look) {
@@ -185,12 +190,12 @@ export class Fighter {
     this.bones = BONES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.B = Object.fromEntries(BONES.map((n, i) => [n, this.bones[i].matrixWorld]));
     this.elbow = { R: V(), L: V() }; this.wrist = { R: V(), L: V() }; this.knee = { R: V(), L: V() }; this.ankle = { R: V(), L: V() }; this.shoulder = { R: V(), L: V() }; this.reach = { R: 0, L: 0 };
     this.bind(); const inv = this.bones.map(b => b.matrixWorld.clone().invert()); this.skel = new THREE.Skeleton(this.bones, inv);
-    this.meshes = ['body', look.hair].flatMap(n => [tm.body, tm.line].map((mt, i) => { const m = new THREE.SkinnedMesh(geo(n), mt); m.frustumCulled = false; m.castShadow = !i; m.bind(this.skel, new THREE.Matrix4()); scene.add(m); return m; }));
-    if (back) for (const n of ['body', look.hair]) { const m = new THREE.SkinnedMesh(geo(n), tm.depth); m.frustumCulled = false; m.bind(this.skel, new THREE.Matrix4()); back.add(m); (this.depths ||= []).push(m); }
-    this.ghost = new Ghost(scene, ['body', look.hair].map(geo), inv, look);
-    const steel = lookName.replace('2', ''); this.sword = makeSword(steel, W); scene.add(this.sword); this.sword.matrixAutoUpdate = false; if (W.len > .85) this.u.uHide.value = 1; if (W.len > .85 && !W.pole) { this.saya = makeSaya(STEEL[steel], W.len); this.saya.matrixAutoUpdate = false; scene.add(this.saya); }
+    this.meshes = ['base', look.wear, look.hair].flatMap(n => [tm.body, tm.line].map((mt, i) => { const m = new THREE.SkinnedMesh(geo(n), mt); m.frustumCulled = false; m.castShadow = !i; m.bind(this.skel, new THREE.Matrix4()); scene.add(m); return m; }));
+    if (back) for (const n of ['base', look.wear, look.hair]) { const m = new THREE.SkinnedMesh(geo(n), tm.depth); m.frustumCulled = false; m.bind(this.skel, new THREE.Matrix4()); back.add(m); (this.depths ||= []).push(m); }
+    this.ghost = new Ghost(scene, ['base', look.wear, look.hair].map(geo), inv, look);
+    this.sword = makeSword(lookName.replace('2', ''), W); scene.add(this.sword); this.sword.matrixAutoUpdate = false;
     this.hands = {}; for (const k of 'RL') { const q = this.hands[k] = new THREE.Mesh(geo('hand' + k), tm.body), l = new THREE.Mesh(geo('hand' + k), tm.line); q.add(l); this.hands[k].castShadow = true; this.hands[k].matrixAutoUpdate = false; scene.add(this.hands[k]); if (back) { const b = new THREE.Mesh(geo('hand' + k), tm.depth); b.matrixAutoUpdate = false; b.matrix = q.matrix; b.frustumCulled = false; back.add(b); (this.depths ||= []).push(b); } }
-    this.parts = [...this.meshes, this.sword, this.hands.R, this.hands.L, ...(this.saya ? [this.saya] : []), ...(this.depths || [])]; this.lag = V(); this.lagV = V(); this.prev = V(); this.tip = V(); this.base = V(); this.headPos = V(); this.chestPos = V(); this.first = true; this.M = new THREE.Matrix4(); this.rootQ = new THREE.Quaternion();
+    this.parts = [...this.meshes, this.sword, this.hands.R, this.hands.L, ...(this.depths || [])]; this.lag = V(); this.lagV = V(); this.prev = V(); this.tip = V(); this.base = V(); this.headPos = V(); this.chestPos = V(); this.first = true; this.M = new THREE.Matrix4(); this.rootQ = new THREE.Quaternion();
   }
   // 剣士を入れ替えるときの出し入れ。side=左右（割り込みの絵で、どちらかだけを写すための層）
   put(on, side) { if (!on) this.ghost.off(); for (const o of this.parts) { o.visible = on; if (on) o.traverse(q => { q.layers.disable(1); q.layers.disable(2); q.layers.enable(1 + side); }); } this.first = true; this.hit = 0; this.u.uBlood.value = 0; }
@@ -234,7 +239,7 @@ export class Fighter {
     const chain = (par, a, b, w, pi, r) => { rot(tm, w, pi, r).setPosition(t3.subVectors(PIV[b], PIV[a])); B[b].multiplyMatrices(B[par], tm); };
     chain('hips', 'hips', 'spine', g('sw') * .45, g('sp') * .5, g('sr') * .5); chain('spine', 'spine', 'chest', g('sw') * .55, g('sp') * .5, g('sr') * .5);
     { const hp = g('hp'), k = hp > 25 ? THREE.MathUtils.smoothstep(hp, 25, 80) * 62 : hp < -25 ? -THREE.MathUtils.smoothstep(-hp, 25, 75) * 40 : 0; chain('hips', 'hips', 'saya', 7 + (hp > 25 ? k * .3 : 0), -k - 2, 0); for (const [x, y, z] of [[-.53, .682, -.222], [-.26, .93, -.205], [.27, 1.08, -.14]]) { const m = B.saya, o = t3.setFromMatrixPosition(m), v = t1.set(x, y, z).sub(PIV.saya).transformDirection(m).multiplyScalar(t2.set(x, y, z).sub(PIV.saya).length()), l = v.length(); if (o.y + v.y < .035) { const e0 = Math.asin(v.y / l), e2 = Math.asin(Math.max(-1, Math.min(1, (.035 - o.y) / l))), a = t2.set(v.z, 0, -v.x).normalize(), q = tm.makeRotationAxis(a, -(e2 - e0)), ox = o.x, oy = o.y, oz = o.z; m.setPosition(0, 0, 0); m.premultiply(q); m.setPosition(ox, oy, oz); } } }
-    chain('chest', 'chest', 'neck', g('nw') * .4, g('np') * .45, g('nr') * .4); chain('neck', 'neck', 'head', g('nw') * .6, g('np') * .55, g('nr') * .6);
+    chain('chest', 'chest', 'neck', g('nw') * .4, g('np') * .45, g('nr') * .4); chain('neck', 'neck', 'head', g('nw') * .6, g('np') * .55, g('nr') * .6); B.head.scale(t1.set(BIG, BIG, BIG));
     if (this.W.pole) { const f = this.W.mir ? 'L' : 'R'; this.yc[f] = this.W[f] - g('gs'); } // 長柄は、前の手の中を滑る
     // 刀と手。柄や手が胴に入りそうなら、刀ごと体の外へ逃がす
     const CI = (this._ci ||= new THREE.Matrix4()).copy(B.chest).invert(), HI = (this._hi ||= new THREE.Matrix4()).copy(B.hips).invert(), DI = (this._di ||= new THREE.Matrix4()).copy(B.head).invert(), free = 1 - g('gl'), freeR = 1 - g('gr');
@@ -258,7 +263,7 @@ export class Fighter {
     // 足：つま先を軸にかかとが上がる
     for (const s of ['R', 'L']) { const sg = s === 'R' ? 1 : -1, fw = g('f' + s + 'w'), fp = g('f' + s + 'p') * D, x = g('f' + s + 'x'), z = g('f' + s + 'z'), y = g('f' + s + 'y');
       tm.makeRotationY(-fw * D); const F = B['ft' + s]; F.makeRotationY(-(fw * D) - 0).multiply((this._m3 ||= new THREE.Matrix4()).makeRotationZ(-fp)); t1.set(.115, 0, 0).applyMatrix4(tm); t4.copy(t1); t2.set(-.115, .085, 0).applyMatrix4(F); const A = this.ankle[s]; A.set(x + t1.x + t2.x, y + t1.y + t2.y, z + t1.z + t2.z);
-      const H = t3.copy(J[s].H).sub(PIV.hips).applyMatrix4(B.hips).clone(); const pole = V(1, 0, .22 * sg).transformDirection(B.hips).multiplyScalar(.55).add(t1.set(1, 0, 0).applyMatrix4(tm).multiplyScalar(.6)); pole.y *= .3; { const u = THREE.MathUtils.smoothstep(g('hp'), 40, 76); if (u > 0) pole.lerp(t1.set(.10, -.26, sg).transformDirection(root), u); } // うつ伏せでは、ひざは地面に沿って外へ開く
+      const H = t3.copy(J[s].H).sub(PIV.hips).applyMatrix4(B.hips).clone(); this.u.uHip.value[s === 'R' ? 0 : 1].copy(H); const pole = V(1, 0, .22 * sg).transformDirection(B.hips).multiplyScalar(.55).add(t1.set(1, 0, 0).applyMatrix4(tm).multiplyScalar(.6)); pole.y *= .3; { const u = THREE.MathUtils.smoothstep(g('hp'), 40, 76); if (u > 0) pole.lerp(t1.set(.10, -.26, sg).transformDirection(root), u); } // うつ伏せでは、ひざは地面に沿って外へ開く
       { const J = 'j' + s, x = g(J + 'x'), y = g(J + 'y'), z = g(J + 'z'); if (x || y || z) pole.set(x, y, z).transformDirection(root); } // 物理で倒れるときは、ひざの向く方が決まっている
       ik(H, A.clone(), LT, LS, pole, this.knee[s], A); const kd = (this._kd ||= V()).copy(t2); limb(B['th' + s], H, this.knee[s], kd); limb(B['sh' + s], this.knee[s], A, kd); // ひざの向く方を前として、ももとすねの回りをそろえる
       F.setPosition(A); F.multiply(tm.makeRotationY(-.16 * sg));
@@ -269,8 +274,8 @@ export class Fighter {
     if (this.first || dt <= 0) { this.prev.copy(t1); this.first = false; this.lag.set(0, 0, 0); this.lagV.set(0, 0, 0); }
     else { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; t2.subVectors(t1, this.prev).multiplyScalar(1 / dt); for (let i = 0; i < n; i++) { t3.copy(t2).multiplyScalar(-9).addScaledVector(this.lag, -90).addScaledVector(this.lagV, -11); this.lagV.addScaledVector(t3, h); this.lag.addScaledVector(this.lagV, h); } this.lag.clampLength(0, .16); this.prev.copy(t1); }
     this.u.uLag.value.copy(this.lag);
-    this.tip.set(this.W.pole ? (this.W.back ? -.079 : 0) : sori(1) * (this.W.len > .85 ? 1.12 : 1), this.W.len, 0).applyMatrix4(this.sword.matrix); this.base.set(0, this.W.pole ? this.W.len - this.W.blade * 1.05 : .10, 0).applyMatrix4(this.sword.matrix); this.headPos.set(.08, .05, 0).applyMatrix4(B.head); this.u.uFwd.value.set(1, 0, 0).transformDirection(B.head); this.u.uRgt.value.set(0, 0, 1).transformDirection(B.head); this.chestPos.setFromMatrixPosition(B.chest);
+    this.tip.set(this.W.tipx || 0, this.W.len, 0).applyMatrix4(this.sword.matrix); this.base.set(0, this.W.pole ? this.W.len - this.W.blade * 1.05 : .10, 0).applyMatrix4(this.sword.matrix); this.headPos.set(.08, .05, 0).applyMatrix4(B.head); this.u.uFwd.value.set(1, 0, 0).transformDirection(B.head); this.u.uRgt.value.set(0, 0, 1).transformDirection(B.head); this.chestPos.setFromMatrixPosition(B.chest);
     { const o = this.u.uOwn.value, c = this.u.uCap.value; o[0].setFromMatrixPosition(B.hips); o[1].copy(this.chestPos); o[2].set(0, .10, 0).applyMatrix4(B.head); [['R', 3, 9], ['L', 6, 12]].forEach(([s, i, j]) => { o[i].copy(this.knee[s]); o[i + 1].copy(this.ankle[s]); o[i + 2].set(.045, .025, 0).applyMatrix4(B['to' + s]); o[j].copy(this.shoulder[s]); o[j + 1].copy(this.elbow[s]); o[j + 2].copy(this.wrist[s]); });
-      c[0].copy(this.base); if (this.W.pole) c[0].set(0, this.W.butt, 0).applyMatrix4(this.sword.matrix); c[1].copy(this.tip); c[4].set(-.13, -.095, .003).applyMatrix4(B.saya); c[5].set(-.58, -.328, -.037).applyMatrix4(B.saya); c[6].set(-.10, -.02, -.005).applyMatrix4(B.saya); c[7].set(-.31, -.08, -.02).applyMatrix4(B.saya); if (this.saya) { c[4].set(0, -99, 0); c[5].set(0, -99, .1); this.saya.matrix.multiplyMatrices(B.chest, SAYA); } } // 刀・鞘・脇差の線
+      c[0].copy(this.base); if (this.W.pole) c[0].set(0, this.W.butt, 0).applyMatrix4(this.sword.matrix); c[1].copy(this.tip); } // 武器の線
   }
 }

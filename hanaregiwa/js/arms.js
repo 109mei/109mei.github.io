@@ -3,7 +3,7 @@
 // R・L=手を置く場所 m=重さ com=重心 I=重心まわりの回りにくさ grd=弾き返しやすさ（長い柄は受け止めるのは得意だが、弾き返すには取り回しが利かない）
 // 武器ごとの違い：cost=振るだけで、自分の体勢がどれだけ崩れるか（g=剛撃は、だれでも三つ） push=押したとき（ki=削る体勢 far=下がらせる長さ lead=先手）dodge=かわし方（in=斜め前へ入る up=担ぐ back=斜め後ろへ引く round=回り込む）verb=この武器だけの手の名 hook=払いで、刀を引っ掛ける deep=この武器だけの深さ
 // 重さと持ち方から、振りの速さ・当たり負けのしにくさ・立て直しの早さが決まる（数字を直に書かない）
-import { p2_, pow_ } from './dm.js?v=12240253';
+import { p2_, pow_ } from './dm.js?v=12240318';
 const ARM = 3.2, { abs, sqrt } = Math; // 腕二本ぶんの、手先で感じる重さ
 const make = o => {
   const yh = (o.R + o.L) / 2, h = abs(o.R - o.L) / 2, M = o.m + ARM, c = (o.m * o.com + ARM * yh) / M, I = o.I + o.m * p2_(o.com - c) + ARM * (p2_(yh - c) + h * h * .6) + .02; // 腕と武器をひとつの棒とみなしたときの、重さ・重心・回りにくさ
@@ -12,12 +12,12 @@ const make = o => {
 };
 const A = { kata: make({ name: '打刀', skill: 'kaeshi', len: .715, butt: -.262, R: -.058, L: -.205, m: 1.15, com: .10, I: .060, dodge: 'in',
     cost: { g: 3, j: 1, h: 1, s: 1 }, push: { ki: 2, far: 1, lead: .18 } }),
-  odachi: make({ name: '大太刀', skill: 'otoshi', len: .95, butt: -.355, tight: [.10, 1.62, .40], R: -.060, L: -.290, m: 1.95, com: .17, I: .165, might: 1.58, dodge: 'up',
+  odachi: make({ name: '大太刀', skill: 'otoshi', len: .95, tipx: -.036, butt: -.355, tight: [.10, 1.62, .40], R: -.060, L: -.290, m: 1.95, com: .17, I: .165, might: 1.58, dodge: 'up',
     cost: { g: 3, u: 1, m: 1, j: 1, h: 1, s: 1 }, push: { ki: 3, far: .9, lead: .18 }, verb: { u: '薙ぐ', m: '薙ぐ', o: '押し潰す' } }),
   // 長柄。左手と左足が前（mir）。刃（blade）より手前は木の柄なので斬れないが、両手の間でも刀を受けられる（lo）
   yari: make({ name: '槍', skill: 'nidan', pole: true, mir: true, len: 1.35, tight: [.16, 1.90, .50], butt: -.80, L: -.06, R: -.58, blade: .28, m: 1.75, com: .26, I: .62, might: 1.64, grd: .58, dodge: 'back', hook: true, deep: { t: 2 },
     cost: { g: 3, j: 1, h: 1, s: 1 }, push: { ki: 1, far: 1.5, lead: .18 }, verb: { u: '掛ける', m: '掛ける', j: '突き下ろす', o: '突き放す' } }),
-  nagi: make({ name: '薙刀', skill: 'suso', pole: true, mir: true, back: true, len: 1.25, tight: [.07, 1.80, .50], butt: -.85, L: -.06, R: -.56, blade: .46, m: 1.95, com: .26, I: .72, might: 2.18, grd: .62, dodge: 'round',
+  nagi: make({ name: '薙刀', skill: 'suso', pole: true, mir: true, back: true, len: 1.25, tipx: -.079, tight: [.07, 1.80, .50], butt: -.85, L: -.06, R: -.56, blade: .46, m: 1.95, com: .26, I: .72, might: 2.18, grd: .62, dodge: 'round',
     cost: { g: 3, j: 1, h: 1 }, push: { ki: 2, far: .7, lead: .22, butt: .74 }, verb: { o: '石突' } }) };
 for (const k in A) { const a = A[k], b = A.kata; a.id = k; a.ex = a.len - b.len; a.slow = sqrt((a.Ic / a.tq) / (b.Ic / b.tq)); a.bs = sqrt(a.M / b.M); } // 振りにかかる時間（打刀を 1 とする）
 export const ARMS = A;

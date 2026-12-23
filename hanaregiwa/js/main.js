@@ -1,22 +1,22 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240253';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240253';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240253';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240253';
-import { wrap, kin, pts } from './duel.js?v=12240253';
-import { finale } from './scene.js?v=12240253';
-import { ARMS as WPN } from './arms.js?v=12240253';
-import { makeStage } from './stage.js?v=12240253';
-import { FX } from './fx.js?v=12240253';
-import { Sound } from './audio.js?v=12240253';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240253';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240253';
-import { Cutin } from './cutin.js?v=12240253';
-import { lessons, dummy } from './keiko.js?v=12240253';
-import { Online } from './online.js?v=12240253';
-import { canNet, newRoom, tidy } from './net.js?v=12240253';
+import { helpHTML } from './help.js?v=12240318';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240318';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240318';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240318';
+import { wrap, kin, pts } from './duel.js?v=12240318';
+import { finale } from './scene.js?v=12240318';
+import { ARMS as WPN } from './arms.js?v=12240318';
+import { makeStage } from './stage.js?v=12240318';
+import { FX } from './fx.js?v=12240318';
+import { Sound } from './audio.js?v=12240318';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240318';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240318';
+import { Cutin } from './cutin.js?v=12240318';
+import { lessons, dummy } from './keiko.js?v=12240318';
+import { Online } from './online.js?v=12240318';
+import { canNet, newRoom, tidy } from './net.js?v=12240318';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -30,7 +30,7 @@ let W = 1, H = 1, ui = 0, F, world, fx, cut, ratio = Math.min(devicePixelRatio |
 // 二人の奥行きだけを先に描いておく。縁の光と落ち影を、画面の上で同じ幅にするため（HoYoverse などのアニメ調の描き方）
 const back = new THREE.Scene(), dep = new THREE.WebGLRenderTarget(4, 4, { depthTexture: new THREE.DepthTexture(4, 4), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); shared.uDep.value = dep.depthTexture;
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(ratio); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
-function draw() { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); R.setRenderTarget(dep); R.render(back, cam); R.setRenderTarget(null); R.render(scene, cam); cut?.draw(cam); }
+function draw() { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); R.info.render.frame++; /* 影を描いたあとは、骨の更新が飛ばされて一コマ遅れるため、番号を進めておく */ R.setRenderTarget(dep); R.render(back, cam); R.setRenderTarget(null); R.render(scene, cam); cut?.draw(cam); }
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { half = .2; shot(shots.title()); } else if (F && playing()) measure(); });
 /* ---------- 状態 ---------- */
 const S = { phase: 'load', who: (w => Array.isArray(w) && w.length === 2 && w.every(x => CAST[x]) ? w : ['kuro', 'shiro'])(store.get('who', null)), st: null, pick: [null, null], buf: [null, null], won: [0, 0], pace: 1, think: 0, first: null, mode: 'solo', level: store.get('level', 0), clip: null, t: 0, press: [0, 0], pp: [0, 0], pv: [0, 0], str: 0, c: 0, foe: null, blood: store.get('blood', true), n: 0, turns: 0, bl: 1, blT: .2, from: null, next: null, tail: null, show: null, tech: [0, 0], alt: 1 };
