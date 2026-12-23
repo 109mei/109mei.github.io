@@ -1,11 +1,11 @@
 // 音の出し方。波形は forge.js が計算で作り、録音から作った音と曲（assets/snd/。書き出しは snd/）を重ねる。ここでは重ね方・大きさ・場所・響き・静けさを決める
-import { VOICE, TAKES, SR } from './forge.js?v=12240352';
+import { VOICE, TAKES, SR } from './forge.js?v=12240402';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const REC = { clang: 3, ping: 1, smash: 1, body2: 1, glint: 1, ooh: 2, open: 1, brink: 1, ougi: 1, kime: 1, cheer: 2, win: 1, lose: 1 }, SONG = { title: [64 * 60 / 92, ['title']], fight: [24 * 4 * 60 / 140, ['fight1', 'fight2', 'fight3']] }, MURMUR = 9 /* ここまで長さ（秒） */, MUSIC = 1.2;
 // 曲。同じ長さの層を、同じ頭からいっせいに鳴らし、場面の熱さ（0〜1）で重ねる。1=探り合い（いつも） 2=斬り合い 3=山場
 class Band {
   constructor(c, out) { this.c = c; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.g = c.createGain(); this.lp.connect(this.g).connect(out); this.b = {}; this.v = []; this.id = 0; this.heat = 0; this.now = ''; }
-  get(n) { return this.b[n] ||= fetch(new URL(`../assets/snd/${n}.mp3?v=12240352`, import.meta.url)).then(r => { if (!r.ok) throw new Error(n + r.status); return r.arrayBuffer(); }).then(d => new Promise((y, z) => { this.c.decodeAudioData(d, y, z)?.catch?.(() => { }); })); }
+  get(n) { return this.b[n] ||= fetch(new URL(`../assets/snd/${n}.mp3?v=12240402`, import.meta.url)).then(r => { if (!r.ok) throw new Error(n + r.status); return r.arrayBuffer(); }).then(d => new Promise((y, z) => { this.c.decodeAudioData(d, y, z)?.catch?.(() => { }); })); }
   stop(f = .8) { const t = this.c.currentTime; for (const v of this.v) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, f / 3); try { v.s.stop(t + f * 2); } catch { } } this.v = []; }
   async go(k, f = .8) { const id = ++this.id; this.now = k; this.stop(f); if (!k) return; const [L, N] = SONG[k], B = await Promise.all(N.map(n => this.get(n))); if (id !== this.id) return; const t = this.c.currentTime + .03; this.v = B.map((b, i) => { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + L; g.gain.value = this.level(i); s.connect(g).connect(this.lp); s.start(t, .25); return { s, g }; }); }
   level(i) { const u = [1, (this.heat - .22) / .26, (this.heat - .62) / .22][i], x = clamp(u, 0, 1); return x * x * (3 - 2 * x); }
@@ -15,7 +15,7 @@ export class Sound {
   constructor() { this.vol = .85; this.on = true; this.raw = {}; this.last = {}; this.gu = 0; this.beatT = 0; this.tk = 0; this.tune = ''; this.music = true;
     const order = ['tap', 'snap', 'swish', 'drop', 'cloth', 'step', 'clash', 'parry', 'body', 'cut', 'stab', 'bang', 'clank', 'hum', 'fall', 'kneel', 'chime'], q = order.flatMap((k, i) => Array.from({ length: TAKES[k] }, (_, v) => [k, v, i])).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a.slice(0, 2)); // 読み込みのあいだに打ち出しておく
     const here = () => { const n = q.find(([k, v]) => !this.raw[k]?.[v]); if (!n) return; this.wave(...n); setTimeout(here, 30); };
-    try { const w = new Worker(new URL('./forge.js?v=12240352', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [k, v, b] }) => { (this.raw[k] ||= [])[v] ||= b; if (!--this.left) w.terminate(); }; w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); }; this.left = q.length; for (const n of q) w.postMessage(n); } catch { setTimeout(here, 50); } } // 裏で作れない環境では、手の空いたときに少しずつ
+    try { const w = new Worker(new URL('./forge.js?v=12240402', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [k, v, b] }) => { (this.raw[k] ||= [])[v] ||= b; if (!--this.left) w.terminate(); }; w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); }; this.left = q.length; for (const n of q) w.postMessage(n); } catch { setTimeout(here, 50); } } // 裏で作れない環境では、手の空いたときに少しずつ
   wave(k, v) { return (this.raw[k] ||= [])[v] ||= VOICE[k](v); }
   start() { // 用意に失敗したら、音なしで遊べるようにする（二度は試さない）
     if (this.c) { if (this.c.state !== 'running') this.c.resume().catch(() => { }); return; } if (this.off) return; try { this.build(); } catch (e) { this.off = true; try { this.c?.close(); } catch { } this.c = null; console.warn('音を用意できませんでした', e); }

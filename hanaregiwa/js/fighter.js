@@ -1,18 +1,18 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240352';
-import { KEYS, K } from './keys.js?v=12240352';
-import { makeSword, BLADE } from './blades.js?v=12240352';
-import { ARMS } from './arms.js?v=12240352';
+import { shared } from './shared.js?v=12240402';
+import { KEYS, K } from './keys.js?v=12240402';
+import { makeSword, BLADE } from './blades.js?v=12240402';
+import { ARMS } from './arms.js?v=12240402';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const r = await fetch(new URL('../assets/body.json?v=12240352', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const r = await fetch(new URL('../assets/body.json?v=12240402', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); prepare();
 }
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12240352`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12240402`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array };

@@ -1,23 +1,23 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240352';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240352';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240352';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240352';
-import { wrap, kin, pts } from './duel.js?v=12240352';
-import { finale } from './scene.js?v=12240352';
-import { ARMS as WPN } from './arms.js?v=12240352';
-import { makeStage } from './stage.js?v=12240352';
-import { FX } from './fx.js?v=12240352';
-import { Sound } from './audio.js?v=12240352';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240352';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240352';
-import { Knives } from './knife.js?v=12240352';
-import { Cutin } from './cutin.js?v=12240352';
-import { lessons, dummy } from './keiko.js?v=12240352';
-import { Online } from './online.js?v=12240352';
-import { canNet, newRoom, tidy } from './net.js?v=12240352';
+import { helpHTML } from './help.js?v=12240402';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240402';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240402';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240402';
+import { wrap, kin, pts } from './duel.js?v=12240402';
+import { finale } from './scene.js?v=12240402';
+import { ARMS as WPN } from './arms.js?v=12240402';
+import { makeStage } from './stage.js?v=12240402';
+import { FX } from './fx.js?v=12240402';
+import { Sound } from './audio.js?v=12240402';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240402';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240402';
+import { Knives } from './knife.js?v=12240402';
+import { Cutin } from './cutin.js?v=12240402';
+import { lessons, dummy } from './keiko.js?v=12240402';
+import { Online } from './online.js?v=12240402';
+import { canNet, newRoom, tidy } from './net.js?v=12240402';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -202,7 +202,7 @@ const NAME = { k: '斬る', t: '突く', f: '崩す', h: '弾く', x: 'かわす
 const named = (m, i) => m === 't' && WPN[arms()[i]].toss ? '投げる' : NAME[m];
 const hand = i => menu(S.st, i).map(o => ({ ...o, ic: o.m, name: named(o.m, i), ef: effect(o.m, i), tag: tagOf(o.m, i) })), slotOf = (st, i, s) => menu(st, i).find(o => o.s === s && o.ok)?.m;
 const say = t => { $('#say').textContent = t; }; // 読み上げ用。画面には出さない
-const show = (id, on = true) => { const e = $(id); e.hidden = !on; }, playing = () => S.phase === 'pick' || S.phase === 'exec', measure = () => { const h = $('#hand'), on = playing(), wide = H <= 520 && !portrait(), v = document.documentElement.style, g = on ? Math.round($('#g0').getBoundingClientRect().bottom) : 0; v.setProperty('--ht', g + 'px'); v.setProperty('--hh', (wide ? 0 : h.offsetHeight) + 'px'); top = on ? g - (portrait() ? 4 : 12) : 0; if (S.ke) { const e = $('#ke'); if (portrait() || H > 520) top = e.offsetTop + e.offsetHeight * (portrait() ? .72 : 1); } ui = on && !wide ? h.offsetHeight - 12 : 0; { const l = on && wide ? h.querySelector('.def')?.getBoundingClientRect().right + 8 : 0, q = on && wide ? W - h.querySelector('.tec')?.getBoundingClientRect().left + 8 : 0; narrow = Math.round(2 * l) || 0; side_ = Math.round(q - l) || 0; } }; // 上=ゲージ 下=手札 横に持ったスマホでは、左右の札のあいだへ寄せる
+const show = (id, on = true) => { const e = $(id); e.hidden = !on; }, playing = () => S.phase === 'pick' || S.phase === 'exec', measure = () => { deck.refit(); const h = $('#hand'), on = playing(), wide = H <= 520 && !portrait(), v = document.documentElement.style, g = on ? Math.round($('#g0').getBoundingClientRect().bottom) : 0; v.setProperty('--ht', g + 'px'); v.setProperty('--hh', (wide ? 0 : h.offsetHeight) + 'px'); top = on ? g - (portrait() ? 4 : 12) : 0; if (S.ke) { const e = $('#ke'); if (portrait() || H > 520) top = e.offsetTop + e.offsetHeight * (portrait() ? .72 : 1); } ui = on && !wide ? h.offsetHeight - 12 : 0; { const l = on && wide ? h.querySelector('.def')?.getBoundingClientRect().right + 8 : 0, q = on && wide ? W - h.querySelector('.tec')?.getBoundingClientRect().left + 8 : 0; narrow = Math.round(2 * l) || 0; side_ = Math.round(q - l) || 0; } }; // 上=ゲージ 下=手札 横に持ったスマホでは、左右の札のあいだへ寄せる
 // 場面：open=相手が崩れた down=自分が崩れた
 const scene_ = i => S.st.fall?.[i] ? ready(S.st, i) ? '' : 'down' : S.st.fall?.[1 - i] ? 'open' : '';
 // 追い込まれて、超必殺を出せるか。傷が見えてから灯り、出した瞬間に消える

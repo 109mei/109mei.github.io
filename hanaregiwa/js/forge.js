@@ -1,5 +1,5 @@
 // 音を打ち出す所。録音は使わず、鋼・靴・上着・舗装・電子の太鼓の鳴り方を計算して波形にする。画面も Web Audio も知らない（波形の配列を返すだけ）
-import { STEEL } from './steel.js?v=12240352';
+import { STEEL } from './steel.js?v=12240402';
 export const SR = 44100; const TAU = Math.PI * 2, { sin, cos, exp, sqrt, abs, min, max, tanh } = Math;
 let seed = 1; const srand = s => { seed = (s * 2654435761) >>> 0 || 1; }, rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; }, rn = () => rnd() * 2 - 1;
 const buf = s => new Float32Array(Math.ceil(s * SR)), phi = (m, x) => { const u = max(0, min(10.999, (x - .04) / .06)), i = u | 0; return m[4 + i] + (m[5 + i] - m[4 + i]) * (u - i); };

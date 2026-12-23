@@ -1,6 +1,6 @@
 // 遊び方。数は、決まり（fight.js の RULE）から書き出す
-import { RULE, LIFE } from './fight.js?v=12240352';
-import { icon, hearts, chips } from './ui.js?v=12240352';
+import { RULE, LIFE } from './fight.js?v=12240402';
+import { icon, hearts, chips } from './ui.js?v=12240402';
 const D = RULE.dmg;
 export function helpHTML(arm) {
   const mv = (r, m, name, ef, a, b) => `<li class="${r}">${icon(m, '', arm)}<div><b>${name}</b>${ef}<p>${a}</p><p class="ng">${b}</p></div></li>`, down = '<i class="ef fall"><em>崩す</em></i>', ga = `<i class="ef ga"><q>＋</q>${chips(1, 'ga')}</i>`, use = `<i class="ef use">${chips(1, 'ga')}<q>使う</q></i>`;
