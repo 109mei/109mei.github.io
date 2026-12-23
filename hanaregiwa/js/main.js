@@ -1,23 +1,23 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240336';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240336';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240336';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240336';
-import { wrap, kin, pts } from './duel.js?v=12240336';
-import { finale } from './scene.js?v=12240336';
-import { ARMS as WPN } from './arms.js?v=12240336';
-import { makeStage } from './stage.js?v=12240336';
-import { FX } from './fx.js?v=12240336';
-import { Sound } from './audio.js?v=12240336';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240336';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240336';
-import { Knives } from './knife.js?v=12240336';
-import { Cutin } from './cutin.js?v=12240336';
-import { lessons, dummy } from './keiko.js?v=12240336';
-import { Online } from './online.js?v=12240336';
-import { canNet, newRoom, tidy } from './net.js?v=12240336';
+import { helpHTML } from './help.js?v=12240352';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240352';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240352';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240352';
+import { wrap, kin, pts } from './duel.js?v=12240352';
+import { finale } from './scene.js?v=12240352';
+import { ARMS as WPN } from './arms.js?v=12240352';
+import { makeStage } from './stage.js?v=12240352';
+import { FX } from './fx.js?v=12240352';
+import { Sound } from './audio.js?v=12240352';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240352';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240352';
+import { Knives } from './knife.js?v=12240352';
+import { Cutin } from './cutin.js?v=12240352';
+import { lessons, dummy } from './keiko.js?v=12240352';
+import { Online } from './online.js?v=12240352';
+import { canNet, newRoom, tidy } from './net.js?v=12240352';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -101,7 +101,7 @@ const grand = (c, w, z) => (({ g: 1.3, s: 1.15, z: 1.75 })[c?.ids?.[w]] * z || z
 const burst = (c, w, p, dir) => { const id = c?.ids?.[w]; if (calm || !isTech(id || '')) return; const o = F[w].chestPos.clone(), g = ground(p); if (id === 'z') { fx.boom(1, p, 2.1, w, .60); fx.boom(4, o, 1.9, w, .60); fx.boom(3, g, 2.2, 3, .95, true); fx.boom(2, p, 2.6, w, .60); fx.boom(5, p, 3.4, w, .34, false, side(w) * -.85); fx.petals(w, p, 40, 2.1, dir); shake.a = Math.max(shake.a, 1.4); }
   else if (id === 'g') { fx.boom(3, g, 1.7, 3, .8, true); fx.boom(1, g, 2.0, w, .55, true); fx.boom(1, p, 1.4, w, .5); fx.dust(g, dir, 5, 1.4); fx.petals(w, p, 22, 1.6, dir); shake.a = Math.max(shake.a, 1.1); }
   else { fx.boom(1, p, 1.5, w, .5); fx.boom(4, p, 1.3, w, .44); fx.boom(5, p, 2.4, w, .32, false, .1 * side(w)); shake.a = Math.max(shake.a, .9); } };
-const thump = (p, w, k) => { snd.hit?.(k, pan(p)); snd.knock(.8 * k, pan(p)); fx.boom(0, p, .62 * k, 2, .22); fx.boom(1, p, 1.0 * k, w > 1 ? 3 : w, .34); fx.dust(p, 0, 3, .7); fx.streaks(p, 14, loc(w > 1 ? 0 : side(w), .25, .1), { v: 3.4 * k, sp: .6, life: .24, w: .011, len: 1.5, c: [1, .95, .8] }); shake.a = Math.max(shake.a, .7 * k); buzz([18, 14, 30]); }; // 素手や足の当たり
+const thump = (p, w, k) => { snd.kick(k, pan(p)); fx.boom(0, p, .62 * k, 2, .22); fx.boom(1, p, 1.0 * k, w > 1 ? 3 : w, .34); fx.dust(p, 0, 3, .7); fx.streaks(p, 14, loc(w > 1 ? 0 : side(w), .25, .1), { v: 3.4 * k, sp: .6, life: .24, w: .011, len: 1.5, c: [1, .95, .8] }); shake.a = Math.max(shake.a, .7 * k); buzz([18, 14, 30]); }; // 素手や足の当たり
 const FIRE = {
   swing(e, c) { const i = e.who, big = c.win === i && S.t > c.hit - .45 && S.t < c.hit; if (e.x === 't') { wait(90).then(() => fx.spin(i, F[i].sword)); swing[i] = 0; } else { swing[i] = big || e.x === 'g' ? .34 : .26; tech[i] = big ? 1 : e.v * .45; } snd.whoosh(gusts(c, i, e.t), 1 / 60, { groove: i === 1, pan: pan(F[i].tip), g: big || e.x === 'g' ? 1.25 : .9 }); if (big) { fx.petals(i, F[i].tip, 10, .7); gust = side(i) * .5; } },
   step(e) { const f = F[e.who], p = f.ankle.R.y < f.ankle.L.y ? f.ankle.R : f.ankle.L; snd.step(e.v, pan(p)); if (p.y < .3) fx.dust(p, 0, e.v > .75 ? 2 : 1, .8 * e.v); },
@@ -109,18 +109,18 @@ const FIRE = {
   charge(e) { const i = e.who, p = F[i].chestPos.clone(); snd.sting('glint', .5); fx.boom(4, p, 1.3, i, .55); fx.boom(1, ground(p), 1.3, i, .5, true); fx.streaks(ground(p), 12, loc(0, 1, 0), { v: 2.8, sp: .4, life: .4, w: .010, len: 2.2, j: .3, c: HUE[skin(i)].glow }); glint(i); }, // 剛撃・超必殺の振りかぶり：武器と足もとが光る
   jump(e) { const i = e.who, p = F[i].chestPos.clone(); snd.dodge(pan(p)); snd.step(1, pan(p)); fx.dust(ground(p), loc(-side(i) * .5), 4, 1.1); fx.boom(1, ground(p), .9, 4, .4, true); fx.streaks(ground(p), 9, loc(0, 1, 0), { v: 2.6, sp: .3, life: .3, w: .008, len: 2, j: .25, c: HUE[skin(i)].glow }); },
   land(e) { const i = e.who, p = F[i].chestPos.clone(); snd.step(1.2, pan(p)); fx.dust(ground(p), 0, 4, 1); kick(0, -.5, .2); shake.a = Math.max(shake.a, .35); },
-  wall(e) { const i = e.who, p = V().fromArray(e.pos), b = e.big ? 1 : 0; snd.knock(1, pan(p)); snd.step(1.3, pan(p)); fx.boom(1, p, .9 + b * 1.1, 3, .36 + b * .2); fx.dust(p, loc(side(i) * .6), 5 + b * 5, 1 + b * .6); fx.sparks(p, 12 + b * 26, .5 + b * .5, loc(side(i) * .5, .2, 0)); shake.a = Math.max(shake.a, .7 + b * .8); kick(-side(i) * (.6 + b * 1.6), 0, .4 + b * .6); buzz(b ? [60, 20, 40] : 26); if (b) { snd.smash(pan(p)); fx.boom(0, p, .9, 2, .24); fx.boom(2, p, 1.8, i ? 0 : 1, .5); fx.boom(3, ground(p), 1.3, 3, .8, true); hold(.09, .4, .16); lines.go(p, .2, .9); } }, // 壁に当たる。big=端まで飛ばされて、叩きつけられた
+  wall(e) { const i = e.who, p = V().fromArray(e.pos), b = e.big ? 1 : 0; snd.bang(b ? 1 : .5, pan(p), p.x > 0); fx.boom(1, p, .9 + b * 1.1, 3, .36 + b * .2); fx.dust(p, loc(side(i) * .6), 5 + b * 5, 1 + b * .6); fx.sparks(p, 12 + b * 26, .5 + b * .5, loc(side(i) * .5, .2, 0)); shake.a = Math.max(shake.a, .7 + b * .8); kick(-side(i) * (.6 + b * 1.6), 0, .4 + b * .6); buzz(b ? [60, 20, 40] : 26); if (b) { snd.smash(pan(p)); fx.boom(0, p, .9, 2, .24); fx.boom(2, p, 1.8, i ? 0 : 1, .5); fx.boom(3, ground(p), 1.3, 3, .8, true); hold(.09, .4, .16); lines.go(p, .2, .9); } }, // 壁に当たる。big=端まで飛ばされて、叩きつけられた
   fly(e) { const i = e.who, p = F[i].chestPos.clone(); snd.whoosh([10, 26, 34, 30, 22, 14, 8], 1 / 60, { pan: pan(p), g: 1.2 }); fx.streaks(p, 18, loc(-side(i), .05, 0), { v: 5.5, sp: .25, life: .4, w: .012, len: 3, j: .4, c: [1, .97, .92] }); fx.dust(ground(p), loc(-side(i) * .8), 6, 1.3); gust = -side(i) * 2; }, // 端まで飛ばされる
-  armor(e) { const i = e.who, p = at(e); snd.clash(.6, pan(p), 0); fx.sparks(p, 26, .8, loc(-side(i) * .5, .3, 0)); fx.boom(4, F[i].chestPos.clone(), 1.3, i, .3); fx.boom(1, p, .7, i, .26); shake.a = Math.max(shake.a, .4); buzz(16); shock(i, .004, 1.6); }, // 剛撃は、打たれても止まらない
+  armor(e) { const i = e.who, p = at(e); snd.clash(.6, pan(p)); fx.sparks(p, 26, .8, loc(-side(i) * .5, .3, 0)); fx.boom(4, F[i].chestPos.clone(), 1.3, i, .3); fx.boom(1, p, .7, i, .26); shake.a = Math.max(shake.a, .4); buzz(16); shock(i, .004, 1.6); }, // 剛撃は、打たれても止まらない
   kick(e) { const i = e.who, p = V().fromArray(e.pos); thump(p, i, 1.1); fx.boom(2, p, 1.3, i, .42); hold(.12, .32, .20); lines.go(p, .2, .9); }, // 蹴りが、構えを崩した
-  gain(e) { const i = e.who, p = F[i].chestPos.clone(); snd.tick(); fx.boom(4, p, 1.0, i, .4); fx.streaks(ground(p), 8, loc(0, 1, 0), { v: 2.2, sp: .3, life: .45, w: .008, len: 2, j: .28, c: [1, .45, .85] }); tally(S.clip, 1); }, // 必殺ゲージがたまった
+  gain(e) { const i = e.who, p = F[i].chestPos.clone(); snd.gauge(S.clip?.sp?.[i] || 1); fx.boom(4, p, 1.0, i, .4); fx.streaks(ground(p), 8, loc(0, 1, 0), { v: 2.2, sp: .3, life: .45, w: .008, len: 2, j: .28, c: [1, .45, .85] }); tally(S.clip, 1); }, // 必殺ゲージがたまった
   fade(e) { const i = e.who; F[i].ghost.go(F[i]); snd.dodge(pan(F[i].chestPos)); gust = side(i) * .7; },
-  clash(e, c) { const p = at(e); if (e.foot) { thump(p, 2, .9); shock(0, .009, 2); shock(1, .009, 2); return; } snd.clash(e.v, pan(p), e.wd); snd.parry(.6, pan(p), e.wd); buzz(24); fx.sparks(p, 60, 1.1); fx.boom(0, p, .66, 2, .28); fx.boom(1, p, .95, 3, .38); fx.boom(2, p, .9, 2, .36); fx.boom(1, ground(p), .8, 4, .42, true); shake.a = 1; kick(0, -.3, .8); shock(0, .009, 3.8); shock(1, .009, 3.8); hold(.12, .45, .12); lines.go(p, .18, .8); },
-  parry(e) { const p = at(e), w = e.who, k = e.v; if (e.foot) { thump(p, w, .8); hold(.10, .3, .2); return; } snd.parry(k, pan(p), e.wd); buzz([12, 22, 26, 30, 14]); fx.sparks(p, Math.round(80 * k), .6 + .75 * k, loc(w ? .3 : -.3, 0, .25)); fx.boom(0, p, .70 * k, 2, .30); fx.boom(1, p, 1.25 * k, w, .50); fx.boom(2, p, 1.6 * k, w, .46); fx.petals(w, p, 16, 1.1); impact('parry', w); lines.go(p, .24, 1); fx.streaks(p, 16, loc(side(w) * .7, 1, .1), { v: 4.4 * k, sp: .35, life: .3, w: .010, len: 1.6, c: [1, .95, .84] }); shake.a = 1.2 * k; kick(side(w) * .5, 1.1 * k, .9 * k); shock(1 - w, .012 * k, 5 * k); shock(w, .003, 2.6 * k); hold(.13 * k, .30, .26 * k); },
+  clash(e, c) { const p = at(e); if (e.foot) { thump(p, 2, .9); shock(0, .009, 2); shock(1, .009, 2); return; } snd.clash(e.v, pan(p)); snd.parry(.6, pan(p)); buzz(24); fx.sparks(p, 60, 1.1); fx.boom(0, p, .66, 2, .28); fx.boom(1, p, .95, 3, .38); fx.boom(2, p, .9, 2, .36); fx.boom(1, ground(p), .8, 4, .42, true); shake.a = 1; kick(0, -.3, .8); shock(0, .009, 3.8); shock(1, .009, 3.8); hold(.12, .45, .12); lines.go(p, .18, .8); },
+  parry(e) { const p = at(e), w = e.who, k = e.v; if (e.foot) { thump(p, w, .8); hold(.10, .3, .2); return; } snd.parry(k, pan(p)); buzz([12, 22, 26, 30, 14]); fx.sparks(p, Math.round(80 * k), .6 + .75 * k, loc(w ? .3 : -.3, 0, .25)); fx.boom(0, p, .70 * k, 2, .30); fx.boom(1, p, 1.25 * k, w, .50); fx.boom(2, p, 1.6 * k, w, .46); fx.petals(w, p, 16, 1.1); impact('parry', w); lines.go(p, .24, 1); fx.streaks(p, 16, loc(side(w) * .7, 1, .1), { v: 4.4 * k, sp: .35, life: .3, w: .010, len: 1.6, c: [1, .95, .84] }); shake.a = 1.2 * k; kick(side(w) * .5, 1.1 * k, .9 * k); shock(1 - w, .012 * k, 5 * k); shock(w, .003, 2.6 * k); hold(.13 * k, .30, .26 * k); },
   miss(e) { const i = e.who; snd.cloth(1.5); gust = side(i) * 1.1; fx.streaks(F[i].chestPos, 10, loc(side(i), 0, .1), { v: 2.4, sp: .25, life: .34, w: .006, len: 2.6, j: .3, c: [1, .97, .92, .7] }); },
   cut(e, c) {
     const w = e.who, l = 1 - w, vf = F[l], m = c.m[w]; if (e.foot) thump(V().fromArray(e.pos), w, 1.4); const stab = m.kind === 'thrust', heavy = m.heavy, dir = loc(side(w)), p = vf.chestPos.clone().addScaledVector(dir, -.12), flat = !!m.flat, way = stab ? 't' : flat ? 'f' : m.rise ? 'r' : 'd'; p.y = clamp(e.pos[1] - (flat ? .02 : 0), .85, 1.45);
-    if (!e.foot) fx.cut(p, V(dir.x * .55, .45, .35), cam, way, w, grand(c, w, 1.12)); burst(c, w, p, dir); fx.petals(w, p, 44, 1.5, dir); fx.boom(1, ground(p), 1.7, 4, .6, true); if (!e.foot) snd.cut(stab, pan(p)); buzz([30, 30, 70, 20, 24]); shake.a = .9; kick(side(w) * (flat ? 2.2 : 1.5), flat ? 0 : -1.2, 1.3); gust = side(w) * 2.2; hold(.17, .22, .34); impact('cut', w); lines.go(p, .30, 1.1); glint(w); vf.hit = 1; if (!calm) ramp([[heavy ? .30 : .22, .10], [.30, .24], [.25, .55]]); if (heavy) { fx.boom(2, ground(p), 2.0, 4, .5, true); fx.dust(ground(p), dir.clone().multiplyScalar(.5), 5, 1.4); kick(0, -2.2, .6); snd.taiko(1, .62); } swing[w] = .2; shock(l, .015, 3); shock(w, .002, 1);
+    if (!e.foot) fx.cut(p, V(dir.x * .55, .45, .35), cam, way, w, grand(c, w, 1.12)); burst(c, w, p, dir); fx.petals(w, p, 44, 1.5, dir); fx.boom(1, ground(p), 1.7, 4, .6, true); if (!e.foot) snd.cut(stab, pan(p)); buzz([30, 30, 70, 20, 24]); shake.a = .9; kick(side(w) * (flat ? 2.2 : 1.5), flat ? 0 : -1.2, 1.3); gust = side(w) * 2.2; hold(.17, .22, .34); impact('cut', w); lines.go(p, .30, 1.1); glint(w); vf.hit = 1; if (!calm) ramp([[heavy ? .30 : .22, .10], [.30, .24], [.25, .55]]); if (heavy) { fx.boom(2, ground(p), 2.0, 4, .5, true); fx.dust(ground(p), dir.clone().multiplyScalar(.5), 5, 1.4); kick(0, -2.2, .6); snd.drop(1, .86); } swing[w] = .2; shock(l, .015, 3); shock(w, .002, 1);
     if (S.blood && !e.foot) { const q = V().fromArray(e.pos).applyMatrix4(new THREE.Matrix4().copy(vf.B.chest).invert()), an = stab ? null : flat ? 0 : (m.rise ? -1 : 1) * 57 * D * (m.s || 1); vf.u.uCut.value.set(stab ? 0 : Math.sin(an) * .55, clamp(q.y + 1.2, 1.02, 1.36), clamp(q.z, -.08, .08), stab ? 0 : Math.cos(an)); }
   },
   graze(e, c) { // 当たった：止めは短く、次へつなぐ。大きな傷ほど、大きく揺れる
@@ -140,7 +140,7 @@ FIRE.smash = e => { const i = e.who, p = F[1 - i].chestPos.clone(); snd.smash(pa
 // 投げナイフ：手を離れて、相手へ飛ぶ
 FIRE.toss = (e, c) => { const i = e.who, p = V().fromArray(e.from); snd.whoosh([8, 24, 34, 26, 10], 1 / 60, { pan: pan(p), g: .8 }); fx.streaks(p, 8, loc(side(i), .02, 0), { v: 4.2, sp: .16, life: .2, w: .008, len: 2.4, c: HUE[skin(i)].glow }); knives.go(e, HUE[skin(i)], (k, q) => { snd.clank(.8, pan(q)); fx.sparks(q, 8, .4, loc(-side(i) * .6, .2, 0)); }); };
 // 崩れた：次の一太刀を待つ
-FIRE.broke = e => { const i = e.who, p = F[i].chestPos.clone(); snd.taiko(.9, .52); buzz([16, 40, 60]); fx.boom(2, p, 1.1, 3, .5); fx.boom(1, ground(p), 1.2, 4, .5, true); fx.dust(ground(p), 0, 4, 1.1); breathT[i] = .02; };
+FIRE.broke = e => { const i = e.who, p = F[i].chestPos.clone(); snd.drop(.9, .80); buzz([16, 40, 60]); fx.boom(2, p, 1.1, 3, .5); fx.boom(1, ground(p), 1.2, 4, .5, true); fx.dust(ground(p), 0, 4, 1.1); breathT[i] = .02; };
 // 追い込まれた：体から気が立ちのぼり、超必殺の札が灯る
 const aura = [0, 0]; FIRE.brink = e => { const i = e.who, p = F[i].chestPos.clone(); snd.sting('brink', .95); buzz([20, 60, 20, 60, 30, 50, 90]); fx.boom(4, p, 1.8, i, .8); fx.boom(1, ground(p), 1.8, i, .8, true); fx.boom(2, p, 1.6, i, .6); fx.petals(i, p, 30, 1.2); fx.streaks(p, 26, loc(0, 1, 0), { v: 3.4, sp: .5, life: .6, w: .012, len: 2.6, j: .3, c: HUE[skin(i)].glow }); };
 const techName = (i, m) => CAST[S.who[i]].tech[m];
@@ -179,7 +179,7 @@ function frame(dt) {
     flowStep(g, rdt); if (S.clip) { for (const i of [0, 1]) pose(S.clip, i, S.t, poseA[i]); } else idle(g);
   }
   if (S.st && S.phase !== 'title') { const c = S.clip, q = S.phase === 'exec' && S.show || S.st; for (const i of [0, 1]) { const was = gauges[i].ou; gauges[i].set(q.fall?.[i] && !(c?.win >= 0), q.sp?.[i] ?? 0, brink(i)); if (gauges[i].ou && !was) { const id = S.n; wait(S.phase === 'exec' ? 430 : 0).then(() => { if (gauges[i].ou && S.phase !== 'title') FIRE.brink({ who: i }); }); } if (gauges[i].ou && !calm && (aura[i] -= g) < 0) { aura[i] = .05; const f = F[i], p = f.chestPos.clone(); p.x += (Math.random() - .5) * .62; p.y += -.95 + Math.random() * 1.1; p.z += (Math.random() - .5) * .5; fx.streaks(p, 1, loc(0, 1, 0), { v: 1.3, sp: .14, life: .62, w: .010, len: 2.4, j: .05, c: HUE[skin(i)].glow }); if (Math.random() < .16) fx.petals(i, p, 1, .5); } } }
-  { const c = S.clip, k = c?.win >= 0 ? (S.t < c.hit ? .75 : .1) : S.phase === 'pick' ? .16 + .5 * (!!S.st.fall?.[0] || !!S.st.fall?.[1]) : S.phase === 'exec' ? .22 : 0; snd.tickle(rdt, gust, k, 0, !!flow.length && flow[0][1] < .5); heatUp(rdt); }
+  { const c = S.clip, k = c?.win >= 0 ? (S.t < c.hit ? .75 : .1) : S.phase === 'pick' ? .16 + .5 * (!!S.st.fall?.[0] || !!S.st.fall?.[1]) : S.phase === 'exec' ? .22 : 0; snd.tickle(rdt, gust, k, !!flow.length && flow[0][1] < .5); heatUp(rdt); }
   if (S.phase === 'title') { if (F) placePlates(); idle(g); }
   for (const i of [0, 1]) { const q = jolt[i]; if (q.a > .0005 || q.w > .05) { q.s = -q.s; const v = poseA[i]; v[K.hx] += q.s * q.a; v[K.kx] += q.s * q.a * 1.4; v[K.kp] += q.s * q.w; v[K.kt] -= q.s * q.w * .6; v[K.np] -= q.s * q.a * 160; q.a *= 2 ** (-rdt / .050); q.w *= 2 ** (-rdt / .070); } }
   if (S.bl < 1) { S.bl = Math.min(1, S.bl + g / S.blT); const k = S.bl * S.bl * (3 - 2 * S.bl); for (const i of [0, 1]) { const a = S.from[i], w = Math.round((poseA[i][K.ry] - a[K.ry]) / 360) * 360; if (w) for (const j of [K.ry, K.fLw, K.fRw]) a[j] += w; /* 近い回りでつなぐ */ } for (const i of [0, 1]) for (let j = 0; j < tmp.length; j++) poseA[i][j] = S.from[i][j] + (poseA[i][j] - S.from[i][j]) * k; } // 前の姿勢からなめらかにつなぐ
@@ -212,8 +212,8 @@ const sideName = i => i ? S.mode === 'net' ? '友達' : CAST[S.who[1]].name : '�
 function hud(first) { for (const i of [0, 1]) if (first) gauges[i].begin(sideName(i), crest(i), LIFE, S.won[i]); else gauges[i].won(S.won[i]); }
 // その人だけの技：出した瞬間に、顔の帯と技の名が割り込む。二人同時なら、上と下に分かれる
 function skillCut(sp, r) {
-  const big = sp.some(i => r.ids[i] === 'z'); r.shown = true; snd.hush(); snd.brush(1.2); if (big) snd.sting('ougi', 1); else { snd.sting('glint', .8); snd.taiko(1, .9); } buzz(big ? [30, 30, 80, 20, 40] : [20, 30, 40]); const two = sp.length > 1, T = calm ? .30 : big ? 1.02 : .50; for (const [k, i] of sp.entries()) { const y = two ? (k ? -.16 : .52) : portrait() ? .34 : .10, id = r.ids[i]; cut.go(i, { T, half: two ? .26 : (portrait() ? .27 : .38) * (big ? 1.25 : 1), y, zoom: two ? 1.3 : (portrait() ? 1.3 : 1.42) * (big ? 1.14 : 1), x: portrait() ? -.30 : -.42, slot: k }); nameCut(k, i, techName(i, id), y, T, NAME[id]); if (big) fx.petals(i, F[i].chestPos, 34, 1.5); }
-  ramp([[T + .05, .03], [.22, .35], [.2, .7]]); wait(T * 1000).then(() => { snd.slash?.(); kick(0, 0, .9); });
+  const big = sp.some(i => r.ids[i] === 'z'); r.shown = true; snd.hush(); snd.swish(1.2); if (big) { snd.sting('ougi', 1); snd.voices('ooh', .5, .1); } else { snd.sting('glint', .8); snd.drop(1, 1.1); } buzz(big ? [30, 30, 80, 20, 40] : [20, 30, 40]); const two = sp.length > 1, T = calm ? .30 : big ? 1.02 : .50; for (const [k, i] of sp.entries()) { const y = two ? (k ? -.16 : .52) : portrait() ? .34 : .10, id = r.ids[i]; cut.go(i, { T, half: two ? .26 : (portrait() ? .27 : .38) * (big ? 1.25 : 1), y, zoom: two ? 1.3 : (portrait() ? 1.3 : 1.42) * (big ? 1.14 : 1), x: portrait() ? -.30 : -.42, slot: k }); nameCut(k, i, techName(i, id), y, T, NAME[id]); if (big) fx.petals(i, F[i].chestPos, 34, 1.5); }
+  ramp([[T + .05, .03], [.22, .35], [.2, .7]]); wait(T * 1000).then(() => { snd.slash(); kick(0, 0, .9); });
 }
 function nameCut(k, i, text, y, T, sub) { const e = $('#cn' + k); e.hidden = false; e.className = 'cn c' + i; e.dataset.c = crest(i); e.style.top = `${50 - y * 50}%`; e.innerHTML = [...text].map(c => `<span>${c}</span>`).join('') + (sub ? `<small>${sub}</small>` : ''); e.setAttribute('aria-label', text); if (calm) { wait(T * 1000 + 250).then(() => { e.hidden = true; }); return; } animate(e.children, { opacity: [0, 1], scale: [2.3, 1], translateX: [i ? -70 : 70, 0], delay: stagger(55, { start: 90 }), duration: 200, ease: 'outExpo' }); animate(e, { opacity: [1, 0], translateX: [0, i ? 90 : -90], delay: T * 1000, duration: 220, ease: 'inQuad' }).then(() => { e.hidden = true; e.style.opacity = 1; e.style.transform = ''; }); }
 /* ---------- 戦いの流れ ---------- 二人が同時に一手ずつ出す。決まると、続きの動きを見ながら次の手を選べる。動いている途中に押した手は、ためておいて続けて出る。選ぶ時間に限りはない */
@@ -234,13 +234,13 @@ function opening() {
 const plan = () => { if (S.foe) S.plan = S.foe.pick(S.st); };
 // i=0 自分（左） 1=相手 s=札の番号
 function press(i, s) {
-  if (i || S.skip || S.ke?.busy) return; if (S.phase === 'exec' && S.ke) return; if (S.phase === 'exec') { S.buf[i] = s; deck.mark(s, 'next'); buzz(8); snd.press?.(); return; }
+  if (i || S.skip || S.ke?.busy) return; if (S.phase === 'exec' && S.ke) return; if (S.phase === 'exec') { S.buf[i] = s; deck.mark(s, 'next'); buzz(8); snd.tick(.62); return; }
   if (S.phase !== 'pick' || S.pick[i]) return; const st = now(); if (st.fall?.[i] && !ready(st, i)) return; const m = slotOf(st, i, s); if (!m) { deny(st, i, s); return; } snd.start(); buzz(14); S.pick[i] = m; deck.mark(s, 'sel'); if (S.mode === 'net') { gauges[1].muse(true); net.pick(m, S.tail ? (S.tail.t - S.last.to) * 1000 : 99999); return; }
   S.pick[1] = S.plan; run(st, S.pick);
 }
 // 出せない手を押した：わけを、その札の上にひとこと
 const WHY = { none: '必殺ゲージが足りない', calm: `体力が${RULE.last}以下になると出せる`, used: 'このラウンドでは、もう使った', wall: '壁際では、下がれない', down: '崩れて動けない' };
-function deny(st, i, s) { deck.mark(null); deck.no(s); snd.press?.(); const o = menu(st, i)[s], e = deck.p[s]?.getBoundingClientRect(); if (e) words.pop(e.left + e.width / 2, Math.min(e.top - 6, H - (ui || 0) - 26), WHY[o?.why] || WHY.down, 3); }
+function deny(st, i, s) { deck.mark(null); deck.no(s); snd.tick(.62); const o = menu(st, i)[s], e = deck.p[s]?.getBoundingClientRect(); if (e) words.pop(e.left + e.width / 2, Math.min(e.top - 6, H - (ui || 0) - 26), WHY[o?.why] || WHY.down, 3); }
 const now = () => S.tail ? { ...S.st, p: resume(S.tail.c, S.tail.t).p } : S.st;
 // 一合を計算し、続きの体勢を用意する
 function begin(st, ids, made) { // made=もう計算の済んだ一合（オンライン）
@@ -262,12 +262,12 @@ const need2 = 2; // 2本先取
 const call = (text, T = .9, cls = '') => { const e = $('#call'); e.className = cls; e.innerHTML = [...text].map(c => c === ' ' ? '<i></i>' : `<b>${c}</b>`).join(''); e.setAttribute('aria-label', text); e.hidden = false; e.run?.cancel?.(); e.style.opacity = 1; const n = e.n = (e.n || 0) + 1; if (!calm) { animate(e.children, { scale: [2.6, 1], opacity: [0, 1], delay: stagger(28), duration: 190, ease: 'outExpo' }); } wait(T * 1000).then(() => { if (e.n !== n) return; if (calm) { e.hidden = true; return; } animate(e, { opacity: 0, scaleX: [1, 1.5], scaleY: [1, .2], duration: 170, ease: 'inQuad' }).then(() => { if (e.n === n) { e.hidden = true; e.style.transform = ''; } }); }); };
 async function finish(id, c, st) { // 命が尽きた
   const dbl = c.win === 2, w = dbl ? 0 : c.win, gone = () => S.n !== id, at = t => until(() => S.t >= t || gone() || S.skip); S.skip = false; $('#hint').hidden = true; S.tech = c.sp.slice(); deck.close();
-  await at(c.hit - .30); if (gone()) return; snd.song(''); await until(() => S.t >= c.hit + .02 || gone()); if (gone()) return; snd.sting('kime', .9); call('K.O.', 1.5, 'ko'); for (const i of [0, 1]) gauges[i].life(Math.max(0, c.life[i])); S.show = { fall: [0, 0], sp: c.sp.slice() }; c.told = true;
-  G.auto = true; S.skip = false; S.canSkip = true; await at(c.hit + .62); if (gone()) return; snd.bell(); if (!dbl) S.won[w]++; hud(); const over = S.won[w] >= need2;
+  await at(c.hit - .30); if (gone()) return; snd.song(''); await until(() => S.t >= c.hit + .02 || gone()); if (gone()) return; snd.sting('kime', .95); snd.voices('cheer', .85, .30); call('K.O.', 1.5, 'ko'); for (const i of [0, 1]) gauges[i].life(Math.max(0, c.life[i])); S.show = { fall: [0, 0], sp: c.sp.slice() }; c.told = true;
+  G.auto = true; S.skip = false; S.canSkip = true; await at(c.hit + .62); if (gone()) return; snd.chime(S.won[0] + S.won[1]); if (!dbl) S.won[w]++; hud(); const over = S.won[w] >= need2;
   if (!over) { await at(c.hit + 2.3); S.canSkip = false; if (gone()) return; bout_(id); return; }
   await at(c.hit + 1.9); S.canSkip = false; if (gone()) return;
   S.phase = 'end'; if (S.mode === 'net') net.done(); $('#again span').textContent = S.mode === 'net' ? 'ロビーへ' : 'もう一度'; words.clear(); show('#call', false); G.auto = false; const p = F[w].chestPos; half = .9; shot({ tx: clamp(p.x + (w ? -.25 : .25), -EDGE + 1, EDGE - 1), tz: p.z, ty: .56, w: portrait() ? 2.7 : 3.6, h: portrait() ? 2.9 : 2.75, az: w ? 7 : -7, el: 0 });
-  $('#kekka').classList.toggle('lost', w === 1); show('#end'); ui = $('#end .box').offsetHeight * .92; top = side_ = narrow = 0; write($('#kekka'), dbl ? 'DRAW' : w ? 'LOSE' : 'WIN', { gap: 70, dur: 200 }); snd.brush(1); snd.sting(w ? 'lose' : 'win', w ? .85 : .8); { const id2 = S.n; wait(w ? 6200 : 5600).then(() => { if (S.n === id2 && S.phase === 'end') snd.song('title'); }); }
+  $('#kekka').classList.toggle('lost', w === 1); show('#end'); ui = $('#end .box').offsetHeight * .92; top = side_ = narrow = 0; write($('#kekka'), dbl ? 'DRAW' : w ? 'LOSE' : 'WIN', { gap: 70, dur: 200 }); snd.swish(1); snd.sting(w ? 'lose' : 'win', w ? .85 : .8); if (!w) snd.voices('cheer', .5, .15); { const id2 = S.n; wait(w ? 6200 : 5600).then(() => { if (S.n === id2 && S.phase === 'end') snd.song('title'); }); }
   if (!calm) animate('#end .box > *', { opacity: [0, 1], translateY: [18, 0], delay: stagger(60, { start: 160 }), duration: 320, ease: 'outCubic' }); $('#again').focus({ preventScroll: true }); c.loop = 0;
 }
 // 決着の見せ直し：結果の後ろで、角度を変えながら、ゆっくりもう一度
@@ -276,19 +276,19 @@ function again(c) {
   if (++c.loop > 6) { c.loop = -1; return; } c.again = true; S.t = Math.max(.02, c.hit - .66); fx.clear(), knives.clear(); flow = []; stop = 0; swing[0] = swing[1] = 0; for (const f of F) { f.hit = 0; f.u.uBlood.value = 0; f.first = true; f.ghost.off(); } snd.soft(c.loop > 1 ? 0 : .34);
   const x = [0, 1].map(i => pose(c, i, c.hit, new Float64Array(KEYS.length))[K.rx]), a = { x: (x[0] + x[1]) / 2, z: 0 }, [az, el, w, dy] = ANG[(c.loop - 1) % ANG.length], q = portrait(); half = .2; G.auto = false; ui = $('#end .box').offsetHeight * .92; shot({ tx: a.x, tz: a.z, ty: .98 + dy, w: w * (q ? .86 : 1.15) + long() * .3, h: q ? w * .94 : w * .92, az, el, roll: 0 }, true); for (const f of F) f.first = true; animate('#veil', { opacity: [.55, 0], duration: 260, ease: 'outQuad' });
 }
-const sweep = (mid, dir) => window.HOLD ? (mid(), Promise.resolve()) : (snd.brush(1.2), wipe($('#wipe'), mid, dir)); let busy = false;
+const sweep = (mid, dir) => window.HOLD ? (mid(), Promise.resolve()) : (snd.swish(1.2), wipe($('#wipe'), mid, dir)); let busy = false;
 const fresh = () => { snd.soft(1); S.bl = 1; S.tail = null; for (const q of jolt) q.a = q.w = 0; for (const f of F) { f.hit = 0; f.u.uBlood.value = 0; f.ghost.off(); } fx.clear(), knives.clear(); words.clear(); cut?.clear(); flow = []; for (const k of [0, 1]) show('#cn' + k, false); show('#call', false); };
 async function duel(quick) { // 新しい勝負（2本先取）
-  if (busy) return; busy = true; snd.start(); snd.ki(1); ++S.n; const from = !!S.ke; if (from) ke.leave(); if ((from || S.phase === 'title') && !await seat().catch(() => false)) { busy = false; return; } S.won = [0, 0]; S.tech = [0, 0]; S.foe = S.mode === 'solo' ? new Foe(S.level) : null; bout_(S.n, quick === true ? 1 : 0, true);
+  if (busy) return; busy = true; snd.start(); snd.snap(1); ++S.n; const from = !!S.ke; if (from) ke.leave(); if ((from || S.phase === 'title') && !await seat().catch(() => false)) { busy = false; return; } S.won = [0, 0]; S.tech = [0, 0]; S.foe = S.mode === 'solo' ? new Foe(S.level) : null; bout_(S.n, quick === true ? 1 : 0, true);
 }
 // ラウンドの始まり。二人が前へ出て、合図で始まる
 function bout_(id, quick = 1, fromMenu) {
   sweep(() => { busy = false; id = ++S.n; for (const q of ['#title', '#end']) show(q, false); show('#hud'); show('#hand'); fresh(); $('#hint').hidden = true; S.st = S.mode === 'net' ? net.round() : start(arms(), S.tech); /* 必殺ゲージは、次のラウンドへ持ち越す */ S.show = null; S.turns = 0; S.foe?.new(); gauges[1].ket(false); Object.assign(S, { buf: [null, null], pick: [null, null], tail: null, skip: false, canSkip: false, phase: 'exec' }); hud(true); if (fromMenu) deck.build(arms()[0]); sync(); deck.enter(); measure();
-    const n = S.won[0] + S.won[1] + 1; S.t = 0; const st0 = S.st; S.clip = { ...S.intro, speed: 1, next: st0, to: calm ? 1.2 : 1.75, end: 1.75, intro: true }; for (const i of [0, 1]) { pose(S.clip, i, 0, poseA[i]); F[i].first = true; F[i].pose(poseA[i], 0); } G.auto = true; bearing(); follow(true); snd.song(''); snd.sting('open', .9); wait(120).then(() => { if (S.n === id) call(S.won[0] && S.won[1] ? 'FINAL ROUND' : 'ROUND ' + n, .82); }); wait(1180).then(() => { if (S.n !== id) return; call('FIGHT!', .62, 'go'); snd.taiko(1, 1); shake.a = .5; }); wait(1500).then(() => { if (S.n === id) snd.song('fight', true); }); });
+    const n = S.won[0] + S.won[1] + 1; S.t = 0; const st0 = S.st; S.clip = { ...S.intro, speed: 1, next: st0, to: calm ? 1.2 : 1.75, end: 1.75, intro: true }; for (const i of [0, 1]) { pose(S.clip, i, 0, poseA[i]); F[i].first = true; F[i].pose(poseA[i], 0); } G.auto = true; bearing(); follow(true); snd.song(''); snd.sting('open', .9); wait(120).then(() => { if (S.n === id) call(S.won[0] && S.won[1] ? 'FINAL ROUND' : 'ROUND ' + n, .82); }); wait(1180).then(() => { if (S.n !== id) return; call('FIGHT!', .62, 'go'); snd.drop(1, 1); snd.voices('cheer', .34, .05); shake.a = .5; }); wait(1500).then(() => { if (S.n === id) snd.song('fight', true); }); });
 }
 /* ---------- 稽古 ---------- 一つできたら、次の決まりへ */
 const ke = {
-  async begin() { if (busy) return; busy = true; snd.start(); snd.ki(1); ++S.n; const me = S.who[0]; S.keep = S.who.slice(); S.who = [me, me === 'kuro' ? 'sui' : 'kuro']; $('#start span').textContent = '読み込み中'; const ok = await seat().catch(() => false); $('#start span').textContent = '戦う'; if (!ok) { S.who = S.keep; busy = false; return; } loadIcons(arms()).catch(() => { }); S.mode = 'solo'; S.won = [0, 0];
+  async begin() { if (busy) return; busy = true; snd.start(); snd.snap(1); ++S.n; const me = S.who[0]; S.keep = S.who.slice(); S.who = [me, me === 'kuro' ? 'sui' : 'kuro']; $('#start span').textContent = '読み込み中'; const ok = await seat().catch(() => false); $('#start span').textContent = '戦う'; if (!ok) { S.who = S.keep; busy = false; return; } loadIcons(arms()).catch(() => { }); S.mode = 'solo'; S.won = [0, 0];
     sweep(() => { busy = false; ++S.n; for (const q of ['#title', '#end']) show(q, false); for (const q of ['#hud', '#hand', '#ke']) show(q); fresh(); document.body.classList.add('ke'); S.ke = { i: 0, L: lessons, busy: true }; S.foe = dummy(); S.st = start(arms()); hud(true); deck.build(arms()[0]); G.auto = true; this.set(0, true); deck.enter(); measure(); }); },
   // k番目を始める
   set(k, snap) {
@@ -320,7 +320,7 @@ const net = new Online({
 function lobby(no) { if (busy || S.phase !== 'title') return; snd.start(); S.mode = 'net'; net.enter(no, S.who[0]); history.replaceState(null, '', '#' + no); $('#room').value = no; document.body.classList.add('lob'); pickers(); room(); awake(); }
 let here = null; async function room() { // 部屋の様子を画面へ：待っているあいだは招待、友達が来たら「準備OK」
   if (S.mode !== 'net') return; chips(); const f = net.foe, me = net.me; show('#lobw', !f); show('#start', !!f); $('#start span').textContent = me.ready ? '相手を待っています' : '準備OK'; $('#start').classList.toggle('wait', me.ready); for (const [i, r] of [[0, me.ready], [1, f?.ready]]) $('#w' + i).classList.toggle('rdy', !!r);
-  const came = f && here !== f.w, who = [me.w, f ? f.w : net.next(me.w)]; if (!f && here) F[1].put(false); S.who = who; loadIcons(arms()).catch(() => { }); plates(); half = .3; shot(shots.title()); if (!await seat().catch(() => false) || S.mode !== 'net' || S.phase !== 'title') return; F[1].put(!!net.foe, 1); plates(); shot(shots.title()); if (came && net.foe) { here = f.w; fx.petals(1, F[1].chestPos, 22, 1); glint(1); snd.brush(.8); snd.tick(); } if (!net.foe) here = null;
+  const came = f && here !== f.w, who = [me.w, f ? f.w : net.next(me.w)]; if (!f && here) F[1].put(false); S.who = who; loadIcons(arms()).catch(() => { }); plates(); half = .3; shot(shots.title()); if (!await seat().catch(() => false) || S.mode !== 'net' || S.phase !== 'title') return; F[1].put(!!net.foe, 1); plates(); shot(shots.title()); if (came && net.foe) { here = f.w; fx.petals(1, F[1].chestPos, 22, 1); glint(1); snd.swish(.8); snd.tick(); } if (!net.foe) here = null;
 }
 async function invite() { const url = location.origin + location.pathname + '?openExternalBrowser=1#' + net.room /* LINE の中の画面ではなく、いつものブラウザで開いてもらう */, b = $('#invite span'); snd.start(); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'ヨミキリ', text: '対戦のお誘いが届きました。', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'リンクをコピーしました'; } catch (e) { if (e?.name === 'AbortError') return; b.textContent = '番号を伝えてください'; } setTimeout(() => { b.textContent = '招待を送る'; }, 1800); }
 $('#room').addEventListener('input', e => { const v = tidy(e.target.value); if (v !== e.target.value) e.target.value = v; if (v.length === 6 && v !== net.room) { net.enter(v, net.me.w); history.replaceState(null, '', '#' + v); e.target.blur(); room(); snd.tick(); } });
@@ -332,7 +332,7 @@ async function seat() {
   for (const f of F) f.put(false); F = L.map(actor); meet(F[0], F[1]); S.intro = intro(arms()); fx.dress(L); S.st = start(arms()); S.tail = null; for (const j of [0, 1]) { poseA[j].set(S.st.p[j]); F[j].first = true; F[j].pose(poseA[j], 0); } return true;
 }
 async function swap(i, d) {
-  if (S.phase !== 'title' || busy) return; if (S.mode === 'net') { if (i || net.me.ready) return; snd.start(); snd.brush(.8); net.who(net.next(net.me.w, d)); store.set('who', [net.me.w, net.next(net.me.w)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); return; } const id = IDS[(IDS.indexOf(S.who[i]) + d + IDS.length) % IDS.length], n = ++swapN; /* 同じ剣士どうしでもよい */ S.who[i] = id; store.set('who', S.who); snd.start(); snd.brush(.8); plates(i); loadIcons(arms()).catch(() => { }); const late = setTimeout(() => { if (n === swapN) $('#w' + i).querySelector(':scope > small').textContent = '読み込み中'; }, 160);
+  if (S.phase !== 'title' || busy) return; if (S.mode === 'net') { if (i || net.me.ready) return; snd.start(); snd.swish(.8); net.who(net.next(net.me.w, d)); store.set('who', [net.me.w, net.next(net.me.w)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); return; } const id = IDS[(IDS.indexOf(S.who[i]) + d + IDS.length) % IDS.length], n = ++swapN; /* 同じ剣士どうしでもよい */ S.who[i] = id; store.set('who', S.who); snd.start(); snd.swish(.8); plates(i); loadIcons(arms()).catch(() => { }); const late = setTimeout(() => { if (n === swapN) $('#w' + i).querySelector(':scope > small').textContent = '読み込み中'; }, 160);
   const ok = await seat().catch(() => false); clearTimeout(late); if (!ok || n !== swapN || S.phase !== 'title') return; plates(); half = .34; shot(shots.title()); fx.petals(i, F[i].chestPos, 18, .9); glint(i); snd.tick();
 }
 // 名札：読み（役）・名・武器。替えた直後は、その人の技を一行で添える
@@ -340,7 +340,7 @@ function plates(hot = -1) { for (const i of [0, 1]) { const c = CAST[S.who[i]], 
 function placePlates() { const L = stacked() ? W : Math.min(W, $('.menu').getBoundingClientRect().left); for (const i of [0, 1]) { const e = $('#w' + i), w = e.offsetWidth / 2, p = F[i].chestPos; a0.set(p.x, 0, p.z).project(cam); e.style.transform = `translate(${Math.round(clamp((a0.x * .5 + .5) * W, w + 6, L - w - 6) - w)}px,${Math.round((-a0.y * .5 + .5) * H + (stacked() ? 14 : 4))}px)`; } }
 // 剣士の札：押すだけで選べる（ロビー）
 function chips() { const e = $('#cast'); e.hidden = S.mode !== 'net'; if (e.hidden) return; e.innerHTML = IDS.map(id => `<button data-k="${id}" data-c="${CAST[id].crest}" class="${net.me?.w === id ? 'on' : ''}" aria-pressed="${net.me?.w === id}" ${net.me?.ready ? 'disabled' : ''}><b>${CAST[id].name}</b><small>${CAST[id].armName}</small></button>`).join(''); }
-async function choose(id) { if (S.phase !== 'title' || busy || S.mode !== 'net' || net.me.ready || net.me.w === id) return; snd.start(); snd.brush(.8); net.who(id); store.set('who', [id, net.next(id)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); }
+async function choose(id) { if (S.phase !== 'title' || busy || S.mode !== 'net' || net.me.ready || net.me.w === id) return; snd.start(); snd.swish(.8); net.who(id); store.set('who', [id, net.next(id)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); }
 function pickers() { document.body.classList.toggle('lob', S.mode === 'net'); show('#start'); show('#lobw', false); if (S.mode !== 'net') { $('#start span').textContent = '戦う'; $('#start').classList.remove('wait'); for (const i of [0, 1]) $('#w' + i).classList.remove('rdy'); } $('#levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${S.mode === 'solo' && S.level === i ? 'on' : ''}" aria-pressed="${S.mode === 'solo' && S.level === i}">${l.name}</button>`).join(''); $('#lnote').textContent = LEVELS[S.level].note; plates(); chips(); }
 function help() { $('#dlg .hp').innerHTML = helpHTML(arms()[0]); ink($('#dlg')); $('#dlg').showModal(); $('#dlg').scrollTop = 0; $('#close').focus({ preventScroll: true }); }
 /* ---------- 入力 ---------- 触れた瞬間に出る（指を離すのを待たない） */

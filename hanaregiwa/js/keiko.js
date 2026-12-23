@@ -1,6 +1,6 @@
 // 練習：決まりを一つずつ、やって覚える。相手は決まった手だけを出し、できたら次へ進む
 // say・sub=言葉 it=相手の手 want=押してほしい札（光る） ok=できたか go=前の一合の続きから sp=必殺ゲージ pos=場所（0〜4）
-import { SLOT } from './fight.js?v=12240336';
+import { SLOT } from './fight.js?v=12240352';
 export const lessons = [
   { say: '相手が蹴りにくる。<b>斬る</b>。', sub: '二人は、同時に動く。', it: 'f', want: SLOT.k, ok: r => r.ids[0] === 'k', done: '<em>攻める手</em>は、蹴りより先に当たる。' },
   { say: '斬ってくる。<b>弾く</b>。', sub: '斬る・突く・必殺は、弾くか、かわすで防げる。', it: 'k', want: SLOT.h, ok: r => r.fall[1], done: '弾かれた相手は、<em>崩れる</em>。' },

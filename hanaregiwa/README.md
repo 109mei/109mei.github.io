@@ -26,3 +26,7 @@
 - 素の ES モジュール。ビルドはありません。このフォルダをそのまま配信すれば動きます。
 - `js/fight.js` が決まりと一合の動き、`js/duel.js` が体と武器の動きの部品、`js/dm.js` がどのブラウザでも同じ数になる計算、`js/ai.js` が一人用の相手、`js/online.js` が対戦の取り決め、`js/net.js` が通信。
 - 使っている部品とライセンスは `vendor/LICENSES.txt`。
+
+## 音と曲
+
+曲・効果音・見物人の声は、このゲームのために計算で作ったものです。太鼓・手拍子・金属の音などの一部に、CC0（権利放棄）の録音素材 Versilian Community Sample Library（VCSL）と VSCO 2 Community Edition を重ねています。

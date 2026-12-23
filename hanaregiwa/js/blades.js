@@ -1,6 +1,6 @@
 // 武器：どれも刃物。剣・大剣・長剣・双刃剣・忍者刀。原点＝鍔のまん中、+Y＝切先、+X＝刃の向き、−X＝背
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240336';
+import { shared } from './shared.js?v=12240352';
 export const BLADE = .715, INK = '#0d0a1a';
 const { sin, cos, sqrt, min, max, abs, PI, hypot } = Math, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /* ---- 固い物のアニメ塗り ---- 左からは桃、右からは水色の看板の明かりが当たる */
