@@ -1,16 +1,14 @@
-// 遊び方。数は、計算側の決まり（duel.js の RULE と、武器ごとの cost・push）から書き出す。決まりを変えれば、ここも変わる
-import { RULE, TECHS } from './duel.js';
-import { CAST, IDS } from './cast.js';
-import { ARMS } from './arms.js';
-import { icon, flames } from './ui.js';
-const N = '〇一二三四五六七八九十'.split(''), P = '<svg viewBox="0 0 24 26" aria-hidden="true"><path class="pb" d="M12 25C5 20 1.500 14 3 8C4.200 3.500 8 1.200 11 3.200C11.600 3.600 12 4 12 4.600C12 4 12.400 3.600 13 3.200C16 1.200 19.800 3.500 21 8C22.500 14 19 20 12 25Z"/></svg>', petals = n => `<span class="ps" role="img" aria-label="命${n}">${P.repeat(n)}</span>`;
-export function helpHTML(arm, id = IDS.find(k => CAST[k].arm === arm)) {
-  const D = RULE.deep, W = ARMS[arm], me = CAST[id], n5 = x => N[Math.round(x * RULE.ki)], row = (r, m, name, a, b = '', dmg = '') => `<li class="r${r}">${icon(m, '', arm)}<div><b>${name}</b>${dmg}<p>${a}</p>${b ? `<p class="ng">${b}</p>` : ''}</div></li>`, lv = n => `<span role="img" aria-label="目盛り${n}">${flames(3, n, 3)}</span>`;
+// 遊び方。数は、決まり（fight.js の RULE）から書き出す
+import { RULE, LIFE } from './fight.js?v=12240253';
+import { icon, hearts, chips } from './ui.js?v=12240253';
+const D = RULE.dmg;
+export function helpHTML(arm) {
+  const mv = (r, m, name, ef, a, b) => `<li class="${r}">${icon(m, '', arm)}<div><b>${name}</b>${ef}<p>${a}</p><p class="ng">${b}</p></div></li>`, down = '<i class="ef fall"><em>崩す</em></i>', ga = `<i class="ef ga"><q>＋</q>${chips(1, 'ga')}</i>`, use = `<i class="ef use">${chips(1, 'ga')}<q>使う</q></i>`;
   return `<h2 id="dh">遊び方</h2>
-<section class="h1"><p class="ld"><em>体勢を崩して、斬る。</em><br>二人同時に、一手ずつ出す。考える時間は、いくらでもある。<br>命は${N[RULE.life]}つ。先に二本取れば勝ち。</p>
-<h3 class="ha">攻める</h3><ul class="mv5">${row('a', 'k', '斬る', '横へ<em>かわす</em>相手も、追って斬る。', '弾かれると、自分が崩れる。下がる相手には、届かない。', petals(D.k))}${row('a', 't', '突く', '<em>弾く</em>相手にも、<em>下がる</em>相手にも入る。', 'かわされる。', petals(D.t))}${row('a', 'o', '押す', `近づくと、突くが押すに変わる。相手の体勢を${N[W.push.ki]}つ削る。<em>弾く</em>相手に効く。`, 'かわされる。下がる相手には、届かない。')}${row('a', 'G', '剛撃', `体勢を${N[Math.round(W.cost.g)]}つ使う。斬られても止まらず、弾きも打ち砕いて<em>崩す</em>。`, 'かわされる。')}</ul></section>
-<section class="h2"><h3 class="hd2">守る</h3><ul class="mv5">${row('d', 'h', '弾く', '<em>斬る</em>を弾くと、相手は一気に崩れる。', '突く・押すには負ける。')}${row('d', 'd', 'かわす', '<em>突く・押す・剛撃</em>を外す。相手は次、守るだけ。', '斬るは、追ってくる。続けて二度はできない。')}${row('d', 'b', '下がる', `<em>斬る・押す・奥義</em>を空振りさせる。当たらなければ、体勢が${n5(RULE.rest)}つ戻る。`, '突く・剛撃は、届く。')}</ul></section>
-<section class="h3"><h3>体勢と間合い</h3><ul class="li"><li>体勢は五つ。なくなると<em>崩れて</em>、次の一合は何もできない。</li><li>体勢を戻せるのは、<em>下がる</em>だけ。</li><li>札の<s class="kt">勝</s>は、その手が勝つ、相手の手。</li><li>崩れた相手への一太刀は、必ず入る。傷も一つ深い。</li><li>足もとの扇が、一歩で刃の届く広さ。<em>赤い扇</em>が相手、<i class="me">明るい扇</i>が自分。</li></ul></section>
-<section class="h4"><h3 class="ht">技（${me.name}）</h3><p class="ld" style="text-align:left"><em>弾く・かわす</em>が決まると一つ、斬られても一つ、目盛りがたまる。たまった分の中から、出す技を選ぶ。</p><ul class="tcs"><li>${lv(1)}<div><b>${me.skill}</b>　${me.does}。</div></li><li>${lv(TECHS.y)}<div><b>${me.skill2}</b>　${me.does2}。</div></li><li><span class="ps" role="img" aria-label="命が残り${N[RULE.last]}つ">${P.repeat(RULE.last)}</span><div><b>奥義</b>　<em>命が残り${N[RULE.last]}つ以下になった、次の一手だけ</em>出せる。崩されていても出せる。目盛りは使わない。命を${N[RULE.ougi]}つ奪う。防ぐには、<em>下がる</em>だけ。</div></li></ul></section>
-<section class="h5"><h3>剣士</h3><ul class="wp">${IDS.map(id => { const c = CAST[id]; return `<li data-c="${c.crest}"><b>${c.name}<small>${c.armName}</small></b><span>${c.strong}</span></li>`; }).join('')}</ul></section>`;
+<section class="top"><p>二人が<em>同時に</em>、一手ずつ出す。考える時間は、いくらでもある。<br>体力（${LIFE}）がなくなったら負け。先に2本取れば勝ち。</p>
+<div class="tri" role="img" aria-label="攻めるは崩すに勝つ。崩すは守るに勝つ。守るは攻めるに勝つ"><span class="atk"><b>攻める</b>斬る・突く</span><i></i><span class="brk"><b>崩す</b>蹴る</span><i></i><span class="def"><b>守る</b>弾く・かわす</span><i></i><span class="atk"><b>攻める</b>斬る・突く</span></div><p class="cp">矢印の先に勝つ</p></section>
+<section><h3>攻める</h3><ul class="mv">${mv('atk', 'k', '斬る', hearts(D.k), '崩す・下がるに勝つ。', '弾かれると、自分が崩れる。')}${mv('atk', 't', '突く', hearts(D.t), `いちばん速い。斬る・崩すより先に当たり、下がる相手には${RULE.chase}。`, '軽いので、弾かれても崩れない。')}${mv('atk', 'f', '崩す', down, `弾く相手を崩す。かわす相手には、傷${D.f}。`, '遅い。斬る・突くには負ける。')}</ul>
+<h3>守る</h3><ul class="mv">${mv('def', 'h', '弾く', down, '崩す以外の攻めを弾いて、相手を崩す。', '崩すには負ける。')}${mv('def', 'x', 'かわす', ga, '崩す以外の攻めをかわす。壁際なら、跳び越えて抜ける。', '崩すには負ける。')}${mv('def', 'b', '下がる', ga, '一歩下がる。攻められなければ、ゲージがたまる。', '斬る・突く・剛撃は当たる。')}</ul></section>
+<section><h3>必殺</h3><ul class="mv">${mv('tec', 'g', '剛撃', use, `斬られても止まらず、<em>端まで飛ばして崩す</em>。傷${D.g}。`, '弾く・かわすには負ける。')}${mv('tec', 's', 'カウンター', use, `どの攻めも受け止めて、傷${D.s}で返す。`, '攻めてこなければ、ゲージのむだ。')}${mv('tec', 'z', '超必殺', hearts(D.z), `体力${RULE.last}以下で、1ラウンドに1回。端まで飛ばす。崩れていても出せる。`, '弾く・かわすには負ける。')}</ul>
+<h3>覚えること</h3><ul class="li"><li><em>崩れた相手</em>は、次の一手は動けない。必ず当たる。</li><li><em>壁際</em>では下がれず、受ける傷も1つ増える。</li><li>必殺ゲージは3つまで。次のラウンドへ持ち越せる。</li><li>キャラの速さと強さは、全員同じ。</li></ul></section>`;
 }

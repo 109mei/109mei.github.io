@@ -1,8 +1,8 @@
 // 倒れる体の物理。関節でつながった 20 個の点に、重さ・重力・地面のまさつをかけて動かし、1/120秒ごとの姿勢として書き出す
 // 立っている間は脚と背の筋力が支え、力が抜けるにつれて崩れる。刀は手がゆるむと離れ、地面で跳ねて止まる
-import { KEYS, K } from './keys.js';
-import { eul, mul, RZ, wrap } from './duel.js';
-import { ARMS } from './arms.js';
+import { KEYS, K } from './keys.js?v=12240253';
+import { eul, mul, RZ, wrap } from './duel.js?v=12240253';
+import { ARMS } from './arms.js?v=12240253';
 const N = KEYS.length, D = Math.PI / 180, { hypot, max, min, abs, sin, cos, atan2, asin, acos, sqrt, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // 0腰 1右股 2左股 3胸 4右肩 5左肩 6首 7頭 8右ひざ 9右足首 10右の指の付け根 11左ひざ 12左足首 13左の指の付け根 14右ひじ 15右手首 16左ひじ 17左手首 18鍔 19切先
 const W = [11, 5, 5, 15, 4, 4, 3, 5, 5, 2.4, 1, 5, 2.4, 1, 1.8, 1.2, 1.8, 1.2, .5, .22].map(m => 1 / m), RAD = [.120, .095, .095, .120, .078, .078, .060, .108, .060, .058, .014, .060, .058, .014, .044, .036, .044, .036, .014, .006];
@@ -45,6 +45,7 @@ export function tumble(q0, q1, dt, T, o = {}) {
       if (foe) for (let i = 0; i < 18; i++) for (const [a, b, r] of foe) { const e0 = b[0] - a[0], e1 = b[1] - a[1], e2 = b[2] - a[2], v0 = X[i * 3] - a[0], v1 = X[i * 3 + 1] - a[1], v2 = X[i * 3 + 2] - a[2], u = clamp((v0 * e0 + v1 * e1 + v2 * e2) / (e0 * e0 + e1 * e1 + e2 * e2 || 1), 0, 1), x = v0 - e0 * u, y = v1 - e1 * u, z = v2 - e2 * u, l = sqrt(x * x + y * y + z * z), R = r + RAD[i]; if (l < R && l > 1e-4) { const g = (R - l) / l * .6; X[i * 3] += x * g; X[i * 3 + 1] += y * g; X[i * 3 + 2] += z * g; } } // 立っている相手の脚
       { const e = X[1] - X[22] - .06; if (e > 0 && t > .3) { X[22] += e * .16; X[19] += e * .10; X[1] -= e * .10; X[4] -= e * .10; X[7] -= e * .10; X[25] -= e * .05; X[34] -= e * .05; } } // 頭が腰より低くなったら、腰が落ちて伏せる（でんぐり返しにならない）
       for (let i = 0; i < M; i++) { const y = X[i * 3 + 1] - RAD[i]; if (y < 0) { X[i * 3 + 1] -= y; const dx = X[i * 3] - Q[i * 3], dz = X[i * 3 + 2] - Q[i * 3 + 2], l = sqrt(dx * dx + dz * dz), f = l > 1e-7 ? min(1, fric[i] * (i === 10 || i === 13 || i === 9 || i === 12 ? limp : 1) * -y * 2.2 / l) : 0; X[i * 3] -= dx * f; X[i * 3 + 2] -= dz * f; } } // 地面。まさつで止まる
+      if (o.wall) for (let i = 0; i < M; i++) { const L = o.wall - RAD[i]; if (X[i * 3] > L) X[i * 3] = L; else if (X[i * 3] < -L) X[i * 3] = -L; } // 左右の壁
     }
     for (let i = 0; i < M; i++) { const a = i * 3, vy = V[a + 1]; for (let j = 0; j < 3; j++) V[a + j] = (X[a + j] - Q[a + j]) / h; const l = sqrt(V[a] * V[a] + V[a + 1] * V[a + 1] + V[a + 2] * V[a + 2]); if (l > 9) for (let j = 0; j < 3; j++) V[a + j] *= 9 / l; if (X[a + 1] <= RAD[i] + 1e-4 && vy < -.35) { if (i > 17) { V[a + 1] = max(V[a + 1], -vy * .34); if (!held && t - (seen['c' + i] || -1) > .07 && vy < -.6) { seen['c' + i] = t; ev.push([t, 'clank', clamp(-vy / 3.2, .15, 1)]); } } else V[a + 1] = max(V[a + 1], -vy * .04); if (i === 8 || i === 11) bump('k' + i, t, 'kneel', clamp(-vy / 2, .4, 1)); if (i === 3 || i === 7 || i === 4 || i === 5) bump('f', t, 'fall', clamp(-vy / 2.2, .5, 1)); } }
     for (let q = 0; q < JO.length; q += 2) { const a = JO[q], b = JO[q + 1], k = 5.5 * h / (w[a] + w[b]); for (let j = 0; j < 3; j++) { const d = (V[b * 3 + j] - V[a * 3 + j]) * k; V[a * 3 + j] += d * w[a]; V[b * 3 + j] -= d * w[b]; } } // 関節のかたさ

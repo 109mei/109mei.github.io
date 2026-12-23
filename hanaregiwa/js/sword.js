@@ -1,8 +1,8 @@
 // 日本刀：鎬造りの刀身（棟・鎬・平地・横手・切先）、刃文と帽子、鎺・切羽・透かし鐔・縁頭・鮫皮に諸捻りの柄巻き・目貫
 // 座標：原点＝鐔、+Y＝切先、+X＝刃、−X＝棟
 import * as THREE from 'three';
-import { shared } from './shared.js';
-import { makePole } from './polearm.js';
+import { shared } from './shared.js?v=12240253';
+import { makePole } from './polearm.js?v=12240253';
 export const BLADE = .715;
 // 反り：柄の線から見て、元は少し前へ、先は棟の側へ。弦からの深さは約2.2cm
 export const sori = t => .040 * t - .088 * t * t;

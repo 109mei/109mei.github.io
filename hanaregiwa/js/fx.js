@@ -1,7 +1,7 @@
 // 火花・刀の軌跡・土ぼこり・白い息・血
 import * as THREE from 'three';
-import { HUE } from './cast.js';
-import { shared } from './fighter.js';
+import { HUE } from './cast.js?v=12240253';
+import { shared } from './fighter.js?v=12240253';
 const V = () => new THREE.Vector3(), R = (a = 1, b = 0) => b + Math.random() * a;
 export class FX {
   constructor(scene, puffT) {

@@ -1,17 +1,13 @@
-// 稽古：決まりを一つずつ、やって覚える。相手は決まった手だけを出し、できたら次へ進む
-// say・sub=言葉（{0}〜{9}は、その札にいま書いてある手の名） it=相手の手 first=相手から動き出す（時が止まって待つ） want=押してほしい札（光る） ok=できたか go=前の一合の続きから
-// d=間合い（なければ、自分の斬りがちょうど届く所） bind=鍔ぜり合いから foe=相手の構え k=体勢 lv=技の目盛り
-const hit = r => r.dmg[1] > 0, parry = r => r.log.includes('parry0');
-const BASE = [
-  { say: '<b>{0}</b>で、斬りかかる。', sub: '二人は、同時に動く。', it: '_', want: 0, ok: hit, done: '命が散った。五つ散ると一本。' },
-  { say: '斬りが来る。<b>{4}</b>。', sub: '墨色の筋は、弾ける。', it: 'k', first: 1, want: 4, ok: parry, done: '弾くと、相手は<em>崩れる</em>。' },
-  { say: '相手が<em>崩れた</em>。<b>{0}</b>。', sub: '崩れた相手には、必ず当たる。傷も深い。', it: '_', go: 1, want: 0, ok: hit, done: '<em>崩して、斬る</em>。これが基本。' },
-  { say: '突きが来る。<b>{5}</b>。', sub: '朱色の筋は、弾けない。横へ逃げる。', it: 't', first: 1, want: 5, ok: r => r.log.includes('evade0'), done: 'かわされた相手は、次、守ることしかできない。' },
-  { say: '相手は、弾く気。<b>{1}</b>。', sub: '突きは、弾けない。', it: 'h', want: 1, ok: hit, done: '弾く相手には<em>突く</em>。かわす相手には<em>斬る</em>。' },
-  { say: '相手は、弾く気。<b>{2}</b>。', sub: '体勢を三つ使う。弾きも、斬りも、打ち砕く。', it: 'h', want: 2, ok: r => r.fall[1], done: '防げるのは、<em>かわす</em>だけ。' },
-  { say: '体勢が減った。斬りが来る。<b>{6}</b>。', sub: '斬りを空振りさせて、体勢を二つ戻す。', it: 'k', first: 1, k: [.4, 1], want: 6, ok: r => r.ids[0] === 'b' && !r.dmg[0], done: '体勢を戻せるのは、<em>下がる</em>だけ。突きは、下がっても届く。' },
+// 練習：決まりを一つずつ、やって覚える。相手は決まった手だけを出し、できたら次へ進む
+// say・sub=言葉 it=相手の手 want=押してほしい札（光る） ok=できたか go=前の一合の続きから sp=必殺ゲージ pos=場所（0〜4）
+import { SLOT } from './fight.js?v=12240253';
+export const lessons = [
+  { say: '相手が蹴りにくる。<b>斬る</b>。', sub: '二人は、同時に動く。', it: 'f', want: SLOT.k, ok: r => r.ids[0] === 'k', done: '<em>攻める手</em>は、蹴りより先に当たる。' },
+  { say: '斬ってくる。<b>弾く</b>。', sub: '斬る・突く・必殺は、弾くか、かわすで防げる。', it: 'k', want: SLOT.h, ok: r => r.fall[1], done: '弾かれた相手は、<em>崩れる</em>。' },
+  { say: '相手が<em>崩れた</em>。<b>斬る</b>。', sub: '崩れた相手には、必ず当たる。', it: '_', go: 1, want: SLOT.k, ok: r => r.dmg[1] >= 3, done: '<em>崩して、斬る</em>。' },
+  { say: '相手は、弾こうと待っている。<b>崩す</b>。', sub: '弾く・かわすには、蹴りが当たる。', it: 'h', want: SLOT.f, ok: r => r.fall[1], done: '攻める＜守る＜<em>崩す</em>＜攻める。' },
+  { say: '相手は、様子見。<b>下がる</b>。', sub: '当たらなければ、必殺ゲージが1つたまる。', it: 'h', want: SLOT.b, ok: r => r.ids[0] === 'b', done: 'ゲージは、<em>かわす</em>でもたまる。' },
+  { say: 'ゲージを使って、<b>剛撃</b>。', sub: '斬られても、止まらない。', it: 'k', sp: 1, want: SLOT.g, ok: r => r.fly === 1, done: '<em>端まで</em>飛ばして、崩す。' },
 ];
-const LAST = { kata: { sub: '斬りも突きも弾いて、そのまま返す。', it: 'k', first: 1 }, odachi: { sub: '受けた刀ごと、上から斬る。', it: 'h' }, yari: { sub: 'かわした相手を、二の突きが追う。', it: 'x' }, nagi: { sub: '足もとを払う。弾けず、かわせない。', it: 'x' } };
-export const lessons = arm => [...BASE, { say: '技がたまった。<b>{7}</b>。', lv: 1, want: 7, ok: hit, done: '三つたまると、もっと強い技を選べる。', ...LAST[arm] }];
 // 決まった手だけを出す相手（ai.js の Foe と同じ形）
-export const dummy = () => ({ guide: 1, move: '_', pick() { return this.move; }, show(st, m) { return m; }, think() { }, plot() { }, step() { }, watch() { }, strike() { return null; } });
+export const dummy = () => ({ move: '_', pick() { return this.move; }, new() { }, watch() { } });

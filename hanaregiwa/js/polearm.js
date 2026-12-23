@@ -1,6 +1,6 @@
 // 長柄：十文字槍と薙刀。原点＝前の手のすぐ上、+Y＝穂先、+X＝刃の向き（刀と同じ約束）
 import * as THREE from 'three';
-import { solid, bladeMat, kd0, INK } from './sword.js';
+import { solid, bladeMat, kd0, INK } from './sword.js?v=12240253';
 const { sin, cos, sqrt, min, max, abs, PI, hypot, atan2 } = Math, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = min(1, max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const geom = (P, I, U, K) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); if (K) g.setAttribute('kd', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); return kd0(g); };
 /* ---- 刃 ---- 中心の線 C(t)＝[x,y]、幅の両端 e（刃先の側）・m（反対の側）、厚み h。

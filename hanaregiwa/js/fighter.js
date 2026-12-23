@@ -1,19 +1,19 @@
 // 剣士：造形データの読み込み、骨の計算（手足は目標位置から逆算）、刀
 import * as THREE from 'three';
-import { shared } from './shared.js';
-import { KEYS, K } from './keys.js';
-import { makeSword, makeSaya, STEEL, BLADE, sori } from './sword.js';
-import { ARMS } from './arms.js';
+import { shared } from './shared.js?v=12240253';
+import { KEYS, K } from './keys.js?v=12240253';
+import { makeSword, makeSaya, STEEL, BLADE, sori } from './sword.js?v=12240253';
+import { ARMS } from './arms.js?v=12240253';
 export { shared, BLADE, sori, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 2907482;
 export async function loadBody(progress = () => { }) {
-  const r = await fetch(new URL('../assets/body.json', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const r = await fetch(new URL('../assets/body.json?v=12240253', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); prepare();
 }
 const waitHair = {}; export async function loadLook(id) { // あとから加えた剣士の髪は、選ばれたときに読む
-  const n = LOOKS[id].hair; if (PARTS?.[n]) return; await (waitHair[n] ||= fetch(new URL(`../assets/${n}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error('髪の造形を読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waitHair[n]; throw e; }));
+  const n = LOOKS[id].hair; if (PARTS?.[n]) return; await (waitHair[n] ||= fetch(new URL(`../assets/${n}.json?v=12240253`, import.meta.url)).then(r => { if (!r.ok) throw new Error('髪の造形を読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waitHair[n]; throw e; }));
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array };
