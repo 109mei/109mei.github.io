@@ -285,7 +285,7 @@ async function finish(id, c, st) { // 命が尽きた
   half = .5; G.auto = true; S.skip = false; S.canSkip = true; await at(c.hit + .62); if (gone()) return show('#waza', false); snd.bell(); if (!dbl) { waza.cut(z); S.won[w]++; } hud(); const over = S.won[w] >= need2;
   if (!over) { await at(c.hit + 1.05); if (gone()) return; if (!S.skip) { nameCut(0, w, dbl ? '相打ち' : '一本', portrait() ? .30 : .16, 1.05, dbl ? '取り直し' : `${S.won[0]}－${S.won[1]}`); snd.taiko(1, .9); } await at(c.hit + 2.45); S.canSkip = false; if (gone()) return; bout_(id); return; }
   await at(c.hit + 1.9); S.canSkip = false; if (gone()) return;
-  S.phase = 'end'; words.clear(); show('#waza', false); G.auto = false; const p = F[w].chestPos; half = .9; shot({ tx: p.x + (w ? -.25 : .25), tz: p.z, ty: .56, w: portrait() ? 2.7 : 3.6, h: portrait() ? 2.9 : 2.75, az: G.az + (w ? 9 : -9), el: 0 });
+  S.phase = 'end'; if (S.mode === 'net') net.done(); $('#again span').textContent = S.mode === 'net' ? 'ロビーへ' : 'もう一勝負'; words.clear(); show('#waza', false); G.auto = false; const p = F[w].chestPos; half = .9; shot({ tx: p.x + (w ? -.25 : .25), tz: p.z, ty: .56, w: portrait() ? 2.7 : 3.6, h: portrait() ? 2.9 : 2.75, az: G.az + (w ? 9 : -9), el: 0 });
   $('#kekka').classList.toggle('lost', w === 1); $('#kekka').classList.toggle('lf', w === 1); /* 倒れた側の、空いた所に書く */ show('#end'); ui = $('#end .box').offsetHeight * .92; top = side_ = 0; write($('#kekka'), w ? '負け' : '勝ち', { gap: 120, dur: 340 }); snd.brush(1); snd.taiko(1, .84);
   if (!calm) animate('#end .box > *', { opacity: [0, 1], translateY: [18, 0], delay: stagger(60, { start: 160 }), duration: 320, ease: 'outCubic' }); $('#again').focus({ preventScroll: true }); c.loop = 0;
 }

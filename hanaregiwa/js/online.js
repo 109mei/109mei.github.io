@@ -5,7 +5,7 @@ import { Link, digest } from './net.js';
 import { start, bout, after, resume, settled } from './duel.js';
 import { turnState, turnClip } from './turn.js';
 import { CAST, IDS } from './cast.js';
-export const VER = '3'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
+export const VER = '4'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'kumjtovhxbgsyz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [s.bound ? 1 : 0, ...s.life, ...s.k.map(f), ...s.out.map(Number), ...s.lag.map(f), ...(s.sp || [0, 0]), ...(s.fall || [0, 0]), ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
 export class Online {
@@ -19,6 +19,8 @@ export class Online {
   next(w, d = 1) { return IDS[(IDS.indexOf(w) + d + IDS.length) % IDS.length]; }
   who(w) { this.me.w = w; this.me.ready = false; if (this.foe) { this.foe.ready = false; this.send({ t: 'w', w }); } }
   ready(b) { if (!this.foe || this.play) return; this.me.ready = b; this.send({ t: 'go', b }); this.on.lobby(); this.both(); }
+  // 勝負が終わった：ロビーへ戻って、剣士を選び直せるようにする。先に戻った友達の「よし」や剣士の変更は、消さずに残しておく
+  done() { if (!this.play) return; this.play = false; this.me.ready = false; this.mine = null; this.on.lobby(); this.both(); }
   both() { if (!this.first || !this.me.ready || !this.foe?.ready || this.play) return; const p = [this.me.w, this.foe.w]; this.send({ t: 'start', g: this.g + 1, p }); this.begin(this.g + 1, p); }
   begin(g, p) { const i = this.first ? 0 : 1; Object.assign(this, { g, n: 0, play: true, sp: [0, 0], arms: p.map(w => CAST[w].arm) }); this.me = { w: p[i], ready: false }; this.foe = { w: p[1 - i], ready: false }; for (const k in this.box) if (+k.split('.')[0] < g) delete this.box[k]; this.on.start([this.me.w, this.foe.w]); }
   /* ---- 一合 ---- */
@@ -36,7 +38,7 @@ export class Online {
   async recv(d) { // 届いたものは、形を確かめてから使う
     if (!d || typeof d !== 'object') return; const w = CAST[d.w] ? d.w : null;
     if (d.t === 'hi' && w) { this.foe = { w, ready: false }; this.on.lobby(); }
-    else if (!this.foe) return; else if (d.t === 'w' && w && !this.play) { this.foe = { w, ready: false }; this.me.ready = false; this.on.lobby(); }
+    else if (!this.foe) return; else if (d.t === 'w' && w) { this.foe = { w, ready: false }; if (!this.play) { this.me.ready = false; this.on.lobby(); } }
     else if (d.t === 'go') { this.foe.ready = !!d.b; if (!this.play) { this.on.lobby(); this.both(); } }
     else if (d.t === 'start' && !this.first && int(d.g) && d.g > this.g && Array.isArray(d.p) && d.p.length === 2 && d.p.every(x => CAST[x])) this.begin(d.g, d.p);
     else if (d.t === 'c' && /^\d+\.\d+$/.test(d.k) && /^[0-9a-f]{64}$/.test(d.h)) { const b = this.box[d.k] ||= {}; if (b.h) return; b.h = d.h; b.x = d.x; if (d.k === this.key && this.play) { this.on.chosen(); this.step(); } }
