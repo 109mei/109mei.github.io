@@ -28,7 +28,7 @@ export class Foe {
     const plain = B.map((_, b) => Math.exp(-A.reduce((s, _, a) => s + M[a][b], 0) / A.length / this.hot)); // 相手が何を出すか分からないとして、損の少ない手
     if (this.wise) add(read(M.map(r => [...r]), this.sharp, 80, A, B)[1], this.wise); add(plain, 1 - this.wise);
     if (this.level === 2) { const h = this.seen[this.kind(st)], n = h ? Object.values(h).reduce((a, b) => a + b, 0) : 0; if (n >= 3) add(B.map((_, b) => Math.exp(-A.reduce((s, a0, a) => s + M[a][b] * ((h[a0] || 0) + .25), 0) / (n + .25 * A.length) / .07)), .45 * Math.min(1, n / 8)); } // 癖を読む
-    if (this.level < 2 && this.rn > 2) { const i = A.findIndex(m => SLOT[m] === this.rs); if (i >= 0) add(B.map((_, b) => Math.exp(-M[i][b] / .06)), this.rn > 3 ? 1.6 : .9); } // 同じ向きが三度続いたら、門下生でも読む
+    if (this.rn > 2) { const i = A.findIndex(m => SLOT[m] === this.rs); if (i >= 0) add(B.map((_, b) => Math.exp(-M[i][b] / .06)), (this.rn > 3 ? 1.6 : .9) * (this.level ? 1.5 : 1)); } // 同じ向きが三度続いたら、誰でも読む
     if (!this.level && st.life[1] > LIFE - 2 && B.length > 1) { const i = B.indexOf('s'); if (i >= 0) w[i] = 0; } // 門下生は、斬られて慌てるまで技を出さない
     let s = w.reduce((a, b) => a + b, 0) * Math.random(); for (let i = 0; i < B.length; i++) if (w[i] && (s -= w[i]) <= 0) return B[i]; return B[w.findLastIndex(v => v > 0)];
   }
