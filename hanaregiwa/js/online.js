@@ -5,7 +5,7 @@ import { Link, digest } from './net.js';
 import { start, bout, after, resume, settled } from './duel.js';
 import { turnState, turnClip } from './turn.js';
 import { CAST, IDS } from './cast.js';
-export const VER = '6'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
+export const VER = '7'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'kumjtovhxbgsyz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [s.bound ? 1 : 0, ...s.life, ...s.k.map(f), ...s.out.map(Number), ...s.lag.map(f), ...(s.sp || [0, 0]), ...(s.og || [0, 0]), ...(s.fall || [0, 0]), ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
 export class Online {
