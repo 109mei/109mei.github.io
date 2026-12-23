@@ -9,7 +9,7 @@ export const newRoom = () => String(100000 + crypto.getRandomValues(new Uint32Ar
 export const tidy = s => String(s || '').normalize('NFKC').replace(/\D/g, '').slice(0, 6);
 // on: open(first) つながった（first=先の人か）／msg(d) 届いた／quiet(bool) 相手から届かない・戻った／road('p2p'|'relay')
 export class Link {
-  constructor(room, ver, on) { Object.assign(this, { on, me: rnd(6), you: null, met: false, out: [], seq: 0, got: 0, last: 0, sent: 0, dead: false, still: false, road: '' }); this.boot(room, ver); this.iv = setInterval(() => this.tick(), 700); this.wake = () => { if (!document.hidden) { this.p2p?.kick(); this.relay?.kick(); this.tick(true); } }; document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); }
+  constructor(room, ver, on) { Object.assign(this, { on, me: rnd(6), you: null, met: false, out: [], seq: 0, got: 0, last: 0, sent: 0, dead: false, still: false, road: '' }); this.boot(room, ver); this.iv = setInterval(() => this.tick(), 700); this.wake = e => { if (document.hidden) { this.hid = Date.now(); return; } const long = e?.type === 'online' || Date.now() - (this.hid || Infinity) > 3000; this.hid = 0; if (long) { if (now() - this.last > 2500 || !this.p2p?.up) this.p2p?.kick(); this.relay?.redial(); } this.tick(true); }; document.addEventListener('visibilitychange', this.wake); addEventListener('online', this.wake); }
   async boot(room, ver) { const k = await digest(`hanaregiwa|${ver}|${room}`), raw = new TextEncoder().encode(await digest('鍵' + k)).slice(0, 16), key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); if (this.dead) return; const got = (s, road) => this.recv(s, road); this.born = now(); if (Q.get('road') !== 'relay') this.p2p = new Direct('hanaregiwa-' + k.slice(0, 24), got, () => this.tick(true)); if (Q.get('road') !== 'p2p') this.relay = new Relay('hanaregiwa/' + k.slice(24, 48), key, got, () => this.tick(true)); }
   pack(d) { return JSON.stringify({ i: this.me, y: this.you, a: this.got, ...d }); }
   put(s, both) { this.sent = now(); const up = this.p2p?.up; if (up) this.p2p.send(s); if (!up || both) this.relay?.send(s); }
@@ -18,7 +18,7 @@ export class Link {
     if (this.dead || !this.born) return; const t = now(), quiet = t - this.last, old = this.out[0] && t - this.out[0].t > 1500, up = !!this.p2p?.up; if (!this.you) { if (force || t - this.sent > (t - this.born < 30000 ? 1200 : 3000)) this.put(this.pack({}), true); return; }
     if (old) for (const m of this.out.slice(0, 12)) { m.t = t; this.put(this.pack({ s: m.s, d: m.d }), true); } else if (force || t - this.sent > 2000) this.put(this.pack({}), quiet > 5000);
     if (this.met && quiet > 7000 !== this.still) { this.still = !this.still; this.on.quiet?.(this.still); } const road = up ? 'p2p' : 'relay'; if (this.met && road !== this.road) { this.road = road; this.on.road?.(road); }
-    if (up && quiet < 5000) { if (!this.upT) this.upT = t; if (t - this.upT > 15000) this.relay?.rest(); } else { this.upT = 0; if (quiet > 3000 || !up) this.relay?.start(); }
+    if (up && quiet < 5000) { if (!this.upT) this.upT = t; if (t - this.upT > 15000) this.relay?.rest(); } else { this.upT = 0; this.relay?.start(); if (up && quiet > 9000) this.p2p.drop(); /* つながって見えても届いていない */ }
   }
   recv(str, road) {
     let p; try { p = JSON.parse(str); } catch { return; } if (this.dead || !p || typeof p.i !== 'string' || p.i === this.me || p.y && p.y !== this.me) return; const t = now();
@@ -34,7 +34,7 @@ class Direct {
   constructor(id, got, change) { Object.assign(this, { id, got, change, up: false, dead: false, conn: null, peer: null, gen: 0, n: 0 }); const dev = Q.get('peer'); this.cfg = { debug: 0, ...(dev ? { host: dev.split(':')[0], port: +dev.split(':')[1], path: '/', secure: false } : {}), config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }; this.run(true); }
   send(s) { try { this.conn?.send(s); } catch { this.drop(); } }
   later(ms, host) { clearTimeout(this.tm); if (!this.dead) this.tm = setTimeout(() => this.run(host), ms); }
-  kick() { if (!this.up && now() - (this.t0 || 0) > 2500) this.run(true); }
+  kick() { if (this.up) this.drop(); else if (now() - (this.t0 || 0) > 2500) this.run(true); }
   drop() { if (this.up) { this.up = false; this.change(); } try { this.conn?.close(); } catch { } this.conn = null; this.later(600 + Math.random() * 900, true); }
   async run(host) {
     clearTimeout(this.tm); if (this.dead || this.up) return; const g = ++this.gen, old = this.peer; this.peer = this.conn = null; try { old?.destroy(); } catch { } this.t0 = now(); let Peer; try { Peer = await load(); } catch { return this.later(5000, true); } if (g !== this.gen || this.dead) return;
@@ -51,7 +51,7 @@ class Relay {
   constructor(topic, key, got, change) { Object.assign(this, { topic, key, got, change, dead: false, on: false, hubs: HUBS().map(([url, u, p]) => ({ url, u, p, ws: null, ok: false, wait: 1000 })) }); this.start(); }
   start() { if (this.on || this.dead) return; this.on = true; for (const h of this.hubs) this.dial(h); this.iv = setInterval(() => { for (const h of this.hubs) if (h.ok) this.raw(h, new Uint8Array([0xc0, 0])); }, 25000); }
   rest() { if (!this.on) return; this.on = false; clearInterval(this.iv); for (const h of this.hubs) { clearTimeout(h.tm); const w = h.ws; h.ws = null; h.ok = false; try { w?.close(); } catch { } } } // 直接つながったら、中継は休む
-  kick() { if (this.on) for (const h of this.hubs) if (!h.ws) this.dial(h); }
+  redial() { if (!this.on) return; for (const h of this.hubs) { const w = h.ws; h.ws = null; h.ok = false; h.wait = 1000; try { w?.close(); } catch { } this.dial(h); } }
   raw(h, b) { try { h.ws.send(b); } catch { } }
   dial(h) {
     clearTimeout(h.tm); if (!this.on || this.dead) return; let w; try { w = new WebSocket(h.url, 'mqtt'); } catch { return; } h.ws = w; h.ok = false; w.binaryType = 'arraybuffer'; let buf = new Uint8Array(0);
