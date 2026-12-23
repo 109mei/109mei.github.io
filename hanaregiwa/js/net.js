@@ -4,7 +4,7 @@
 // どちらの道から届いても、順番どおりに一度だけ渡す。途中で切れても、部屋を出るまでつなぎ直す
 const Q = new URLSearchParams(location.search), hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(''), rnd = n => hex(crypto.getRandomValues(new Uint8Array(n))), now = () => performance.now();
 export const digest = async s => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
-export const canNet = () => !window.claude && !!window.RTCPeerConnection && !!window.WebSocket && !!window.crypto?.subtle;
+export const canNet = () => !window.claude && !/claude/.test(location.hostname) && !!window.RTCPeerConnection && !!window.WebSocket && !!window.crypto?.subtle;
 export const newRoom = () => String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
 export const tidy = s => String(s || '').normalize('NFKC').replace(/\D/g, '').slice(0, 6);
 // on: open(first) つながった（first=先の人か）／msg(d) 届いた／quiet(bool) 相手から届かない・戻った／road('p2p'|'relay')
@@ -45,7 +45,7 @@ class Direct {
   close() { this.dead = true; clearTimeout(this.tm); try { this.peer?.destroy(); } catch { } }
 }
 /* ---------- ②中継 ---------- MQTT の、いちばん小さな使い方（つなぐ・聞く・送る）だけを自分で書く */
-const HUBS = () => Q.get('hub') ? [[Q.get('hub')]] : [['wss://broker.emqx.io:8084/mqtt'], ['wss://public.cloud.shiftr.io/', 'public', 'public'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://mqtt.eclipseprojects.io/mqtt']];
+const HUBS = () => Q.get('hub') ? [[Q.get('hub')]] : [['wss://broker.emqx.io:8084/mqtt'], ['wss://public.cloud.shiftr.io/', 'public', 'public'], ['wss://broker.hivemq.com:8884/mqtt']];
 const TE = new TextEncoder(), str = s => { const b = TE.encode(s); return [b.length >> 8, b.length & 255, ...b]; }, frame = (h, b) => { const o = [h]; let n = b.length; do { o.push(n % 128 | (n > 127 ? 128 : 0)); n = n >> 7; } while (n); return new Uint8Array([...o, ...b]); };
 class Relay {
   constructor(topic, key, got, change) { Object.assign(this, { topic, key, got, change, dead: false, on: false, hubs: HUBS().map(([url, u, p]) => ({ url, u, p, ws: null, ok: false, wait: 1000 })) }); this.start(); }

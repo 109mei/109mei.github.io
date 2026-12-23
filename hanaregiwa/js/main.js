@@ -24,7 +24,8 @@ let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').match
 const arms = () => S.who.map(w => CAST[w].arm);
 /* ---------- 準備 ---------- */
 const low = Math.min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4;
-const R = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
+const no3D = () => { $('#loading').textContent = 'このブラウザでは3Dを表示できません。別のブラウザで開くと、遊べることがあります。'; $('#start span').textContent = '遊べません'; $('#friend').hidden = true; }, make3D = o => { try { return new THREE.WebGLRenderer(o); } catch (e) { no3D(); throw e; } };
+const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound(), pair = { x: 0, z: 0, yaw: 0, d: 1 };
 let W = 1, H = 1, ui = 0, F, world, fx, cut, guide, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 // 二人の奥行きだけを先に描いておく。縁の光と落ち影を、画面の上で同じ幅にするため（HoYoverse などのアニメ調の描き方）
@@ -97,11 +98,11 @@ const turn = { y: 0, c: 1, s: 0 }, loc = (x, y = 0, z = 0) => V(x * turn.c - z *
 function bearing(rdt, snap) { const c = S.clip, a = F[0].chestPos, b = F[1].chestPos; if (S.phase === 'title') turn.y = 0; else if (!(c?.win >= 0 && S.t > c.hit - .12) && S.phase !== 'end') { const d = wrap(Math.atan2(b.z - a.z, b.x - a.x) / D - turn.y); turn.y += snap ? d : d * (1 - 2 ** (-rdt / .12)); } turn.c = Math.cos(turn.y * D); turn.s = Math.sin(turn.y * D); shared.uSun.value.copy(loc(SUN.x, SUN.y, SUN.z)); shared.uKey.value.copy(loc(KEY.x, KEY.y, KEY.z)); }
 // 起きたことを、絵・音・振動にする。e={t,type,who,v,pos,x}
 const pan = p => (a1.copy(p).project(cam), clamp(a1.x * .55, -.6, .6)), tq = new Float64Array(KEYS.length), tk = pts();
-function gusts(i, t0) { // その一振りの、切先の速さの移り変わり
-  const U = []; let q = null; for (let n = 0; n < 21; n++) { kin(pose(S.clip, i, t0 - .04 + n / 60, tq), tk); const p = [0, 1, 2].map(j => tk.b[j] + tk.d[j] * F[i].W.len); if (q) U.push(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 60 / (S.clip.speed || 1)); q = p; } return U; }
+function gusts(c, i, t0) { // その一振りの、切先の速さの移り変わり
+  const U = []; let q = null; for (let n = 0; n < 21; n++) { kin(pose(c, i, t0 - .04 + n / 60, tq), tk); const p = [0, 1, 2].map(j => tk.b[j] + tk.d[j] * F[i].W.len); if (q) U.push(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 60 / (c.speed || 1)); q = p; } return U; }
 const at = e => e.pos ? a0.fromArray(e.pos).clone() : crossing().clone(), mid = () => crossing().clone();
 const FIRE = {
-  swing(e, c) { const i = e.who, big = c.win === i && S.t > c.hit - .45 && S.t < c.hit; if (e.x === 't') { wait(90).then(() => fx.spin(i, F[i].sword)); swing[i] = 0; } else { swing[i] = big ? .34 : .26; tech[i] = big ? 1 : e.v * .45; } snd.whoosh(gusts(i, e.t), 1 / 60, { groove: /shiro|fuji/.test(S.who[i]), pan: pan(F[i].tip), g: big ? 1.25 : .9 }); if (big) { fx.petals(i, F[i].tip, 10, .7); gust = side(i) * .5; } },
+  swing(e, c) { const i = e.who, big = c.win === i && S.t > c.hit - .45 && S.t < c.hit; if (e.x === 't') { wait(90).then(() => fx.spin(i, F[i].sword)); swing[i] = 0; } else { swing[i] = big ? .34 : .26; tech[i] = big ? 1 : e.v * .45; } snd.whoosh(gusts(c, i, e.t), 1 / 60, { groove: /shiro|fuji/.test(S.who[i]), pan: pan(F[i].tip), g: big ? 1.25 : .9 }); if (big) { fx.petals(i, F[i].tip, 10, .7); gust = side(i) * .5; } },
   step(e) { const f = F[e.who], p = f.ankle.R.y < f.ankle.L.y ? f.ankle.R : f.ankle.L; snd.step(e.v, pan(p)); fx.dust(p, 0, e.v > .75 ? 2 : 1, .8 * e.v); },
   push(e) { snd.cloth(1.3); snd.press(); kick(side(e.who) * .3, -.12, .25); }, cloth() { snd.cloth(1); }, rub(e) { snd.grind(e.v); S.grind = e.v; },
   grind(e) { const p = at(e); snd.grind(1, pan(p)); snd.shove(.35, pan(p)); S.grind = .6; buzz([40, 20, 60]); fx.sparks(p, 22, .8); fx.boom(1, p, .7, 3, .36); shake.a = .8; shock(0, .006, 2.2); shock(1, .006, 2.2); hold(.05); },
