@@ -1,9 +1,9 @@
 // 格闘の決まり。勝ち負けは、二人が出した手の組だけで決まる（人や武器で、速さも強さも変わらない）。数はすべて RULE にある
 // 舞台は左右に伸びる一本の線。押されるほど壁に近づき、壁を背にすると下がれない。釣り合いは v11/rule7.c で解いて決めた
-import { KEYS, K } from './keys.js?v=12240402';
-import { ARMS } from './arms.js?v=12240402';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240402';
-import { REACTP, STANCEP } from './pole.js?v=12240402';
+import { KEYS, K } from './keys.js?v=12240420';
+import { ARMS } from './arms.js?v=12240420';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240420';
+import { REACTP, STANCEP } from './pole.js?v=12240420';
 export { pose };
 const N = KEYS.length, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x));
 // k斬る t突く f崩す（蹴り） h弾く x かわす b下がる g剛撃 sカウンター z超必殺
@@ -60,7 +60,7 @@ const fit = (m, th, tail = .92) => { const q = th / m.hit, T = t => t <= m.hit ?
 const line = m => ({ ...m, keys: m.keys.map(({ z, y, ...k }) => k) }); // 線の上から外れず、いつも相手を向く
 const reach = (m, ext, mul = 1) => ({ ...m, keys: m.keys.map(k => k.x === undefined ? k : { ...k, x: k.x * (k.x > 0 ? mul : 1) + ext * min(1, k.t / m.hit) }) }); // ext=さらに遠くまで mul=踏み込みの割合
 const side = (W, m) => W.mir ? { ...m, keys: m.keys.map(turnOver) } : m; // 左手・左足が前の武器では、左右を返す
-const BIG = { g: { nagi: 's', shinobi: 'u' }, z: { kata: 'u', odachi: 's', yari: 's', nagi: 'y', shinobi: 'y' } };  // 剛撃と超必殺に使う振り（書いていなければ、頭上から）
+const BIG = { g: { nagi: 's', shinobi: 'u', soken: 'm' }, z: { kata: 'u', odachi: 's', yari: 's', nagi: 'y', shinobi: 'y', soken: 'u' } };  // 剛撃と超必殺に使う振り（書いていなければ、頭上から）
 // 崩す：武器を引き、前の足で踏み込んで、後ろの足で胸のあたりを蹴る
 function kick(W) {
   const hold = W.pole ? STANCEP.hasso : STANCE.hasso, th = TH.f, w = W.pole ? -8 : 0;

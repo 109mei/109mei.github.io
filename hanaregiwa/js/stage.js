@@ -1,7 +1,7 @@
 // 舞台：高架下の夜の通り。横断歩道の上で戦う。縞の一本ぶんが、ちょうど一歩。左右の端は壁で、それより下がれない
 // 看板・窓・自販機の灯りは、平らな塗りに描いた絵と、にじむ光の板で作る。ぬれた路面には、街の灯りと二人が映る
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240402';
+import { shared } from './shared.js?v=12240420';
 const rng = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(77031);
 export const NEON = { pink: '#ff2f7d', cyan: '#19e3ff', amber: '#ffb01f', lime: '#b8ff3a', violet: '#8a5bff' };
 const PX = 136, FONT = '900 ', FAM = '"M PLUS 1p","Noto Sans CJK JP","Hiragino Sans","Arial Black",sans-serif';
@@ -104,7 +104,7 @@ export function makeStage(R, scene, low, EDGE) {
   for (const s of [0, 1]) { const x = s ? EDGE : -EDGE, m = new THREE.Mesh(new THREE.BoxGeometry(2.2, WH, WD), s ? [side[1], wm[1], side[1], side[1], wm[1], side[1]] : [wm[0], side[0], side[0], side[0], wm[0], side[0]]); m.position.set(x + (s ? 1.1 : -1.1), WH / 2, -WD / 2 + .46); scene.add(m); }
   /* ぬれた路面 */
   const refl = low ? null : new THREE.WebGLRenderTarget(512, 288, { type: THREE.HalfFloatType }), uR = { value: refl?.texture || null }, uM = { value: new THREE.Matrix4() };
-  const ground = new THREE.Mesh(P(60, 14), new THREE.ShaderMaterial({ toneMapped: false, uniforms: U({ r: uR, uM, E: { value: EDGE } }), defines: refl ? { REFL: 1 } : {}, vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 uM;void main(){w=(modelMatrix*vec4(position,1.)).xyz;q=uM*vec4(w,1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+  const ground = new THREE.Mesh(P(60, 34), new THREE.ShaderMaterial({ toneMapped: false, uniforms: U({ r: uR, uM, E: { value: EDGE } }), defines: refl ? { REFL: 1 } : {}, vertexShader: 'varying vec3 w;varying vec4 q;uniform mat4 uM;void main(){w=(modelMatrix*vec4(position,1.)).xyz;q=uM*vec4(w,1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: `varying vec3 w;varying vec4 q;uniform sampler2D r;uniform float uTime,E;${COMMON}float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return n(p)*.52+n(p*2.03+3.1)*.27+n(p*4.1+7.7)*.14+n(p*8.3+1.3)*.07;}
 float bl(float x,float c,float s){float d=(x-c)*s;return exp(-d*d);}
 void main(){vec2 p=w.xz;float a=fb(p*1.3),g=n(p*46.)*.5+n(p*90.)*.5,wet=smoothstep(.40,.60,fb(p*.55+9.));vec3 c=mix(vec3(.052,.034,.105),vec3(.082,.054,.150),a);c*=.80+.40*g;
@@ -116,7 +116,7 @@ vec2 t=q.xy/q.w+(vec2(fb(p*vec2(9.,3.)),fb(p*vec2(9.,3.)+7.))-.5)*vec2(.020,.050
 #endif
 c*=.72+.28*smoothstep(3.2,.4,abs(p.y));float d=distance(cameraPosition,w)*uFog.w;c=mix(uFog.rgb,c,exp(-d*d));${END}gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
-}` })); ground.rotation.x = -Math.PI / 2; ground.position.z = 3.0; scene.add(ground);
+}` })); ground.rotation.x = -Math.PI / 2; ground.position.z = 13.0; scene.add(ground);
   const sun = new THREE.DirectionalLight('#ffffff', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(low ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3, bottom: -2.4, near: 1, far: 18 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .02; scene.add(sun, sun.target);
   const shadow = new THREE.Mesh(P(9, 7), new THREE.ShadowMaterial({ color: '#05020f', opacity: .62, toneMapped: false, fog: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, .004, .4); shadow.receiveShadow = true; scene.add(shadow);
   /* 湯気 */

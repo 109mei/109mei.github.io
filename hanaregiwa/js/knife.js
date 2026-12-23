@@ -1,6 +1,6 @@
 // 投げナイフ：三本ひと組で飛び、当たる・弾かれて回る・通り過ぎて壁に刺さる
 import * as THREE from 'three';
-import { solid, kd0, INK } from './blades.js?v=12240402';
+import { solid, kd0, INK } from './blades.js?v=12240420';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), R = (a = 1, b = 0) => b + Math.random() * a;
 function shape() { // 切先は +Y。菱形の刃・細い握り・輪
   const P = [], I = [], a = [[0, .150, 0], [.0230, .040, 0], [0, .040, .0075], [-.0230, .040, 0], [0, .040, -.0075], [0, .006, 0]]; for (const [i, j, k] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) for (const q of [i, k, j]) { I.push(P.length / 3); P.push(...a[q]); }

@@ -1,7 +1,7 @@
 // 火花・斬撃の光・砂ぼこり・衝撃の輪・散る光のかけら。夜の街に合わせ、輪郭のくっきりした平たい色で描く
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=12240402';
-import { shared } from './fighter.js?v=12240402';
+import { HUE } from './cast.js?v=12240420';
+import { shared } from './fighter.js?v=12240420';
 const V = () => new THREE.Vector3(), R = (a = 1, b = 0) => b + Math.random() * a;
 export class FX {
   constructor(scene, puffT) {
@@ -27,11 +27,11 @@ float al=A(f);if(al<.01)discard;c=mix(c,uInk,uImp);gl_FragColor=vec4(c,al);
 #include <colorspace_fragment>
 }` });
     const TONE = this.TONE = [HUE.kuro.tone, HUE.shiro.tone, ['#ffb52e', '#fff0a0', '#3a1430'], ['#ff3a7a', '#ffd3e6', '#1a0a2c'], ['#8478b8', '#cdc3f2', '#443a74']], SUB = 5, H = 24;
-    this.trails = TONE.slice(0, 2).map(t => { const n = (H - 1) * SUB + 1, p = new Float32Array(n * 6), a = new Float32Array(n * 8), ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); const m = new THREE.Mesh(g, brush(...t)); m.frustumCulled = false; m.renderOrder = 15; scene.add(m); return { m, n, H, SUB, h: [], u: 0 }; });
+    this.trails = [0, 1, 0, 1].map(i => TONE[i]).map(t => { /* 0・1=右手の刃 2・3=双剣の左手の刃 */ const n = (H - 1) * SUB + 1, p = new Float32Array(n * 6), a = new Float32Array(n * 8), ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(a, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); const m = new THREE.Mesh(g, brush(...t)); m.frustumCulled = false; m.renderOrder = 15; scene.add(m); return { m, n, H, SUB, h: [], u: 0 }; });
     // 突き：切先のまわりを巻く二筋の光
     this.spins = TONE.slice(0, 2).map(t => { const P = [], Q = [], I = []; for (let s = 0; s < 2; s++) { const b = P.length / 3, N = 90; for (let i = 0; i <= N; i++) { const u = i / N, a = s * Math.PI + u * 10.5, r = .022 + .175 * (1 - u) ** 1.15, y = -.02 + u * 1.12, w = .17 * (1 - u * .70); P.push(Math.cos(a) * r, y - w * .5, Math.sin(a) * r, Math.cos(a) * r * 1.12, y + w * .5, Math.sin(a) * r * 1.12); Q.push(u * 3.8, 0, 0, 1, u * 3.8, 1, 0, 1); if (i < N) I.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); const m = new THREE.Mesh(g, brush(...t, { spiral: 1, T: .42 })); m.matrixAutoUpdate = false; m.visible = false; m.frustumCulled = false; m.renderOrder = 16; scene.add(m); return { m, on: null }; });
     // 散るもの：人ごとに形が違う光のかけら。三角・細いひし形・稲妻・四つ角の星・四角
-    const N2 = this.PN = 64; this.kind = [0, 1]; this.motifs = [0, 1, 2, 3, 4].map(kind => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, defines: { KIND: kind }, uniforms: { uImp: shared.uImp, a: { value: new THREE.Color(['#ff3a4e', '#4cbcff', '#2ee08a', '#c46bff', '#ff8a2a'][kind]) }, b: { value: new THREE.Color(['#a01238', '#2563c8', '#0c8a5c', '#6a2fc0', '#b0430c'][kind]) } }, vertexShader: 'varying vec2 u;varying float s;void main(){u=uv*2.-1.;mat4 m=modelMatrix*instanceMatrix;vec3 n=normalize(mat3(m)*vec3(0.,0.,1.));s=step(0.,n.y*.8+n.z*.4);gl_Position=projectionMatrix*viewMatrix*m*vec4(position,1.);}',
+    const N2 = this.PN = 64; this.kind = [0, 1]; this.motifs = [0, 1, 2, 3, 4, 5].map(kind => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, defines: { KIND: kind }, uniforms: { uImp: shared.uImp, a: { value: new THREE.Color(['#ff3a4e', '#4cbcff', '#2ee08a', '#c46bff', '#ff8a2a', '#ff86b8'][kind]) }, b: { value: new THREE.Color(['#a01238', '#2563c8', '#0c8a5c', '#6a2fc0', '#b0430c', '#d02a6c'][kind]) } }, vertexShader: 'varying vec2 u;varying float s;void main(){u=uv*2.-1.;mat4 m=modelMatrix*instanceMatrix;vec3 n=normalize(mat3(m)*vec3(0.,0.,1.));s=step(0.,n.y*.8+n.z*.4);gl_Position=projectionMatrix*viewMatrix*m*vec4(position,1.);}',
       fragmentShader: `varying vec2 u;varying float s;uniform float uImp;uniform vec3 a,b;float A(float x){return clamp(x/max(fwidth(x),1e-4)+.5,0.,1.);}void main(){vec2 p=abs(u);
 #if KIND==0
 float d=.56-max(p.x*1.30+u.y*.75,-u.y*1.05);
@@ -41,6 +41,8 @@ float d=.88-(p.x*2.3+p.y);
 float d=max(min(.23-abs(u.x-u.y*.42+.10),min(u.y+.10,.90-u.y)),min(.20-abs(u.x-u.y*.42-.12),min(.14-u.y,u.y+.92)));
 #elif KIND==3
 float d=(.92-(p.x+p.y+2.4*sqrt(p.x*p.y)))*.6;
+#elif KIND==5
+float w5=.62*sqrt(max(0.,1.-u.y*u.y))*(.62+.38*u.y);float d=min(w5-p.x,.80-u.y-.42*(1.-smoothstep(0.,.30,p.x)))*.9;
 #else
 float d=.66-max(p.x,p.y);
 #endif
@@ -103,8 +105,8 @@ float a1=clamp(f/px+.5,0.,1.);if(a1<.01)discard;gl_FragColor=vec4(c,a1*al);
   trail(i, on, base, tip, pow = 0) { const t = this.trails[i], l = t.h[0]; if (l && l.t.distanceToSquared(tip) < 1e-7) return; const d = V().subVectors(tip, base); t.u += l ? l.t.distanceTo(tip) : 0; t.h.unshift({ b: base.clone().addScaledVector(d, .26 - .10 * pow), t: tip.clone().addScaledVector(d, .06 + .26 * pow), a: 0, k: on, u: t.u }); if (t.h.length > t.H) t.h.pop(); t.T = .17 + .10 * pow; }
   spin(i, sword) { const s = this.spins[i]; s.on = sword; s.t = 0; s.m.visible = true; }
   // 光のかけらを散らす。dir は流れる向き
-  dress(ids) { ids.forEach((id, i) => { const h = HUE[id]; this.TONE[i] = h.tone; this.kind[i] = h.motif; (this.st ||= [])[i] = h.st; for (const m of [this.trails[i].m, this.spins[i].m]) { const u = m.material.uniforms; u.a.value.set(h.tone[0]); u.b.value.set(h.tone[1]); u.ink.value.set(h.tone[2]); } }); } // キャラに合わせて、斬撃の色と散るものを替える
-  petals(i, p, n = 16, pow = 1, dir = null) { const M = this.motifs[i = this.kind[i]]; for (let k = 0; k < n; k++) { const q = M.p[M.i = (M.i + 1) % this.PN], a = R(6.28), r = R(1.7, .35) * pow; q.p.copy(p).add({ x: R(.24, -.12), y: R(.24, -.12), z: R(.24, -.12) }); q.v.set(Math.cos(a) * r + (dir ? dir.x * pow * 2 : 0), R(1.7, .1) * pow, Math.sin(a) * r * .8 + (dir ? dir.z * pow * 2 : 0)); q.ax.set(R(2, -1), R(2, -1), R(2, -1)).normalize(); q.an = R(6.28); q.w = R(9, -4.5); q.s = [R(.050, .040), R(.055, .060), R(.055, .070), R(.050, .055), R(.036, .030)][i]; q.l = q.m = R(.55, .45); q.f = R(6.28); } }
+  dress(ids) { ids.forEach((id, i) => { const h = HUE[id]; this.TONE[i] = h.tone; this.kind[i] = h.motif; (this.st ||= [])[i] = h.st; for (const m of [this.trails[i].m, this.trails[i + 2].m, this.spins[i].m]) { const u = m.material.uniforms; u.a.value.set(h.tone[0]); u.b.value.set(h.tone[1]); u.ink.value.set(h.tone[2]); } }); } // キャラに合わせて、斬撃の色と散るものを替える
+  petals(i, p, n = 16, pow = 1, dir = null) { const M = this.motifs[i = this.kind[i]]; for (let k = 0; k < n; k++) { const q = M.p[M.i = (M.i + 1) % this.PN], a = R(6.28), r = R(1.7, .35) * pow; q.p.copy(p).add({ x: R(.24, -.12), y: R(.24, -.12), z: R(.24, -.12) }); q.v.set(Math.cos(a) * r + (dir ? dir.x * pow * 2 : 0), R(1.7, .1) * pow, Math.sin(a) * r * .8 + (dir ? dir.z * pow * 2 : 0)); q.ax.set(R(2, -1), R(2, -1), R(2, -1)).normalize(); q.an = R(6.28); q.w = R(9, -4.5); q.s = [R(.050, .040), R(.055, .060), R(.055, .070), R(.050, .055), R(.036, .030), R(.045, .050)][i]; q.l = q.m = R(.55, .45); q.f = R(6.28); } }
   update(dt, cam) {
     const P = this.sPos, C = this.sCol, a = V(), b = V(), sd = V(), vd = V(); let k = 0; for (const s of this.sp) { if (s.l > 0) { s.l -= dt; s.vy -= (s.g ?? 7.5) * dt; const f = Math.exp(-2.2 * dt); s.vx *= f; s.vz *= f; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < .01) { s.y = .01; s.vy *= -.3; } } const u = Math.max(0, s.l / (s.m || 1)); a.set(s.x || 0, s.y || 0, s.z || 0); b.set(s.vx || 0, s.vy || 0, s.vz || 0).multiplyScalar(-.026 * (s.k || 1)); vd.subVectors(cam.position, a); sd.crossVectors(b, vd).normalize().multiplyScalar((s.w || 0) * Math.sqrt(u)); b.add(a);
       const q = [a.x - sd.x, a.y - sd.y, a.z - sd.z, a.x + sd.x, a.y + sd.y, a.z + sd.z, b.x, b.y, b.z]; if (u <= 0) q.fill(0); P.set(q, k * 9); for (let j = 0; j < 3; j++) s.c ? C.set([s.c[0], s.c[1], s.c[2], (s.c[3] ?? 1) * Math.min(1, u * 2.4)], k * 12 + j * 4) : C.set([1, .42 + .56 * u, .10 + .75 * u * u, j < 2 ? 1 : .7], k * 12 + j * 4); k++; }
