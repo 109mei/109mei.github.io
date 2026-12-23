@@ -1,9 +1,9 @@
 // 格闘の決まり。勝ち負けは、二人が出した手の組だけで決まる（人や武器で、速さも強さも変わらない）。数はすべて RULE にある
 // 舞台は左右に伸びる一本の線。押されるほど壁に近づき、壁を背にすると下がれない。釣り合いは v11/rule7.c で解いて決めた
-import { KEYS, K } from './keys.js?v=12240420';
-import { ARMS } from './arms.js?v=12240420';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240420';
-import { REACTP, STANCEP } from './pole.js?v=12240420';
+import { KEYS, K } from './keys.js?v=12240423';
+import { ARMS } from './arms.js?v=12240423';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240423';
+import { REACTP, STANCEP } from './pole.js?v=12240423';
 export { pose };
 const N = KEYS.length, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x));
 // k斬る t突く f崩す（蹴り） h弾く x かわす b下がる g剛撃 sカウンター z超必殺
@@ -126,7 +126,7 @@ export function bout(st, ids, o = {}) {
     let m = motion(w, i, id); if (m.toss) return { ...m }; if (id === 'z' && at[i] !== TH.z) m = fit(m, at[i]); return both ? reach(m, 0, .46) : fo === 'b' && id !== 'f' ? reach(m, id === 'g' ? .62 : .48) : { ...m }; });
   for (const i of [0, 1]) if (ids[i] === '_') { if (st.fall?.[i]) L[i].lay(0, weave(st.p[i], [st.p[i][K.rx], 0, i ? 180 : 0], [{ t: .01 }])); else L[i].home(0, g0[i], .3); } else L[i].play(r.m[i]);
   /* 2) 起きたこと */
-  const hurt = (i, t, n, m) => { const j = 1 - i, foot = m.kind === 'kick', p = L[i].at(t), pos = chest(p); pos[0] += fwd(i) * .12; const dead = R.win >= 0 && R.life[i] <= 0 && !r.dead[i]; r.log.push('graze' + j); say(t, dead ? 'cut' : 'graze', j, { n, pos, foot, stab: m.kind === 'thrust', flat: !!m.flat, rise: !!m.rise, s: m.s || 1, left: max(0, R.life[i]) });
+  const hurt = (i, t, n, m) => { const j = 1 - i, foot = m.kind === 'kick', p = L[i].at(t), pos = chest(p); pos[0] += fwd(i) * .12; const dead = R.win >= 0 && R.life[i] <= 0 && !r.dead[i]; r.log.push('graze' + j); say(t, dead ? 'cut' : 'graze', j, { n, pos, foot, stab: m.kind === 'thrust', flat: !!m.flat, rise: !!m.rise, s: m.s || 1, left: max(0, R.life[i]) }); if (!dead && !foot && ARMS[w[j]].dual) say(t + .078, 'again', j, { pos: [pos[0], pos[1] - .10, pos[2]], stab: m.kind === 'thrust', flat: !!m.flat, rise: !!m.rise }); /* 双剣は、左の刃がすぐあとに続く（傷は、二太刀を合わせた数） */
     if (dead) { r.dead[i] = t; const f = q => foot ? sole(L[j].at(q), L[j].W) : tip(L[j].at(q), L[j].W), a = f(t - .008), b = f(t); r.blow[i] = { pos, vel: [0, 1, 2].map(q => q === 2 ? 0 : clamp((b[q] - a[q]) / .008, -22, 22)), m: foot ? 6 : L[j].W.m }; } };
   const bump = (i, t, big) => say(t, 'wall', i, { pos: [-fwd(i) * EDGE, chest(L[i].at(t))[1], 0], big });
   const broke = (i, t) => { const wall = room(st, i) <= 0, d = wall ? .40 : clamp((L[i].at(t)[K.rx] - g1[i][K.rx]) * fwd(i), .46, 1.9); L[i].react('stagger', t, 1, 1, d); sunk[i] = t + .28; done[i] = t + .84; cutAt[i] = min(cutAt[i], t); r.log.push('broke' + i); say(t + .07, 'broke', i); if (wall) bump(i, t + .15); };

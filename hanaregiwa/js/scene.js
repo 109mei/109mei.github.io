@@ -1,10 +1,10 @@
 // はじめの一合・倒れ方・残心。組み立ては duel.js の weave と同じ書き方
-import { K, KEYS } from './keys.js?v=12240420';
-import { weave, sample, cont, posture, contact, LOCK, spread, clear, flip, raw, RZ, MASS, TAU, crs, kin, absorb, bodyOf, swayStep, swayAdd, hold } from './duel.js?v=12240420';
-import { ARMS } from './arms.js?v=12240420';
-import { INP, leaveP, frontP, backP, PIERCEDP, FLATP } from './pole.js?v=12240420';
-import { joints, tumble } from './fall.js?v=12240420';
-import { EDGE } from './fight.js?v=12240420';
+import { K, KEYS } from './keys.js?v=12240423';
+import { weave, sample, cont, posture, contact, LOCK, spread, clear, flip, raw, RZ, MASS, TAU, crs, kin, absorb, bodyOf, swayStep, swayAdd, hold } from './duel.js?v=12240423';
+import { ARMS } from './arms.js?v=12240423';
+import { INP, leaveP, frontP, backP, PIERCEDP, FLATP } from './pole.js?v=12240423';
+import { joints, tumble } from './fall.js?v=12240423';
+import { EDGE } from './fight.js?v=12240423';
 const N = KEYS.length, FEET = { fl: [-.36, -.10, -38, 16], fr: [.24, .09, 2, 0] };
 /* ---- はじめ：間を詰め、振りかぶり、切り結んで、鍔ぜり合いになる ---- */
 const IN = [{ t: 0, x: -1.36, hy: .87, hp: 2, sp: 3, np: -4, kx: .40, ky: 1.02, kz: .02, kp: 34, kt: 0, kw: 0, fl: [-.30, -.09, -20, 14], fr: [.18, .08, 2, 0] }, { t: .8, x: -1.33, fr: [.20, .08, 2, 0] }, { t: 1.45, x: -1.25, hy: .855, fr: [.22, .08, 2, 0], fl: [-.30, -.09, -20, 14], kp: 38 }, { t: 1.72, x: -1.19, hy: .87, hp: 0, sp: -2, kx: .16, ky: 1.66, kz: .10, kp: 126, kt: 10, fl: [-.24, -.09, -20, 10] },

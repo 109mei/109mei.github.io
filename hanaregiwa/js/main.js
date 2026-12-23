@@ -1,23 +1,23 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240420';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240420';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240420';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240420';
-import { wrap, kin, pts } from './duel.js?v=12240420';
-import { finale } from './scene.js?v=12240420';
-import { ARMS as WPN } from './arms.js?v=12240420';
-import { makeStage } from './stage.js?v=12240420';
-import { FX } from './fx.js?v=12240420';
-import { Sound } from './audio.js?v=12240420';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240420';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240420';
-import { Knives } from './knife.js?v=12240420';
-import { Cutin } from './cutin.js?v=12240420';
-import { lessons, dummy } from './keiko.js?v=12240420';
-import { Online } from './online.js?v=12240420';
-import { canNet, newRoom, tidy } from './net.js?v=12240420';
+import { helpHTML } from './help.js?v=12240423';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240423';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240423';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240423';
+import { wrap, kin, pts } from './duel.js?v=12240423';
+import { finale } from './scene.js?v=12240423';
+import { ARMS as WPN } from './arms.js?v=12240423';
+import { makeStage } from './stage.js?v=12240423';
+import { FX } from './fx.js?v=12240423';
+import { Sound } from './audio.js?v=12240423';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240423';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240423';
+import { Knives } from './knife.js?v=12240423';
+import { Cutin } from './cutin.js?v=12240423';
+import { lessons, dummy } from './keiko.js?v=12240423';
+import { Online } from './online.js?v=12240423';
+import { canNet, newRoom, tidy } from './net.js?v=12240423';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -136,6 +136,7 @@ const FIRE = {
 // 起きたことの短い言葉。顔・武器・当たった所を隠さないよう、その人の頭の上に出す
 FIRE.word = e => { if (S.clip?.again) return; const p = e.at === 2 ? a0.addVectors(F[0].headPos, F[1].headPos).multiplyScalar(.5) : a0.copy(F[e.at].headPos); p.y += .30; p.project(cam); words.pop((p.x * .5 + .5) * W, clamp((-p.y * .5 + .5) * H, (top || 60) + 30, H - (ui || 90) - 30), e.text, e.who < 2 ? e.who : 2, e.n, e.sub); };
 // 剛撃：体ごと打ち砕く
+FIRE.again = (e, c) => { const w = e.who, p = V().fromArray(e.pos), dir = loc(side(w)); fx.cut(p, V(dir.x * .55, .45, .35), cam, e.stab ? 't' : e.flat || e.rise ? 'd' : 'r', w, grand(c, w, .62)); fx.boom(0, p, .42, w, .22); fx.petals(w, p, 10, 1, dir); snd.graze(.55, e.stab, pan(p)); buzz(20); shake.a = Math.max(shake.a, .4); kick(side(w) * .5, .5, .4); shock(1 - w, .008, 3); hold(.05, .36, .10); }; // 双剣の二太刀目：一太刀目と、ばつ印に重なる
 FIRE.smash = e => { const i = e.who, p = F[1 - i].chestPos.clone(); snd.smash(pan(p)); buzz([50, 20, 90]); fx.cut(p, V(side(i) * .55, .45, .35), cam, S.clip?.m?.[i]?.flat ? 'f' : 'd', i, grand(S.clip, i, .95)); fx.boom(0, p, 1.15, i, .34); fx.boom(1, p, 1.7, 3, .56); fx.boom(1, p, 1.1, i, .44); fx.boom(2, p, 2.2, i, .52); fx.boom(3, ground(p), 1.9, 3, .95, true); fx.boom(1, ground(p), 2.1, 4, .6, true); fx.dust(ground(p), loc(side(i) * .7), 7, 1.6); fx.petals(i, p, 26, 1.4); fx.streaks(p, 22, loc(side(i), .15, .1), { v: 5, sp: .4, life: .32, w: .012, len: 2.2, c: [1, .9, .7] }); shake.a = 1.5; kick(side(i) * 2.0, .3, 1.2); shock(1 - i, .02, 5); hold(.16, .30, .24); lines.go(p, .3, 1.2); impact('parry', i); };
 // 投げナイフ：手を離れて、相手へ飛ぶ
 FIRE.toss = (e, c) => { const i = e.who, p = V().fromArray(e.from); snd.whoosh([8, 24, 34, 26, 10], 1 / 60, { pan: pan(p), g: .8 }); fx.streaks(p, 8, loc(side(i), .02, 0), { v: 4.2, sp: .16, life: .2, w: .008, len: 2.4, c: HUE[skin(i)].glow }); knives.go(e, HUE[skin(i)], (k, q) => { snd.clank(.8, pan(q)); fx.sparks(q, 8, .4, loc(-side(i) * .6, .2, 0)); }); };

@@ -1,18 +1,18 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240420';
-import { KEYS, K } from './keys.js?v=12240420';
-import { makeSword, BLADE } from './blades.js?v=12240420';
-import { ARMS } from './arms.js?v=12240420';
+import { shared } from './shared.js?v=12240423';
+import { KEYS, K } from './keys.js?v=12240423';
+import { makeSword, BLADE } from './blades.js?v=12240423';
+import { ARMS } from './arms.js?v=12240423';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const r = await fetch(new URL('../assets/body.json?v=12240420', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const r = await fetch(new URL('../assets/body.json?v=12240423', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); prepare();
 }
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12240420`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12240423`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array };
@@ -101,7 +101,7 @@ void main(){
 #ifdef OUTLINE
 vec3 c=mix(uLine,uShd[vMat]*.42,vMat==0?.55:.35); float nv=dot(normalize(vN),normalize(cameraPosition-vW)); if(vMat>0&&vMat!=4) c=mix(c,uShd[vMat],max(smoothstep(-.30,-.50,nv),smoothstep(.08,.22,nv))); // 腕を寄せて裏返った所（わきの下など）は、線の色でなく布の影の色で埋める
 #else
-vec3 N=normalize(vN),V=normalize(cameraPosition-vW); vec3 lit=uPal[vMat],shd=uShd[vMat]; vec3 K=vMat==0&&vBind.y>1.45?normalize(uKey*vec3(1.,.62,1.)+uFwd*.85):uKey; float t=dot(N,K)*.5+.5+(vAO-1.)*(vMat==0?.18:.46); // 顔だけは、影の形を決めてしまう：上下の凹凸を無視し、顔を縦の筒とみなして光を当てる。口もとや頬の下に汚い影が出ない
+vec3 N=normalize(vN),V=normalize(cameraPosition-vW); if(dot(N,V)<-.06) N=-N; /* 裏返った布も、見えている側から照らす */ vec3 lit=uPal[vMat],shd=uShd[vMat]; vec3 K=vMat==0&&vBind.y>1.45?normalize(uKey*vec3(1.,.62,1.)+uFwd*.85):uKey; float t=dot(N,K)*.5+.5+(vAO-1.)*(vMat==0?.18:.46); // 顔だけは、影の形を決めてしまう：上下の凹凸を無視し、顔を縦の筒とみなして光を当てる。口もとや頬の下に汚い影が出ない
 float fc=0.; if(vMat==0&&vBind.y>1.47){ vec3 h=(vBind-vec3(-.004,1.608,0.))/1.07+vec3(-.004,1.608,0.); fc=smoothstep(-.004,.004,h.y-(1.4965+(.064-h.x)*.64)); vec2 a=normalize(vec2(h.x+.034+.010*smoothstep(.030,.055,abs(h.z))*smoothstep(1.585,1.540,h.y),h.z*1.05)); vec3 kf=normalize(vec3(uKey.x,0.,uKey.z)+uFwd*.62); t=mix(t,dot(normalize(uFwd*a.x+uRgt*a.y),kf)*.5+.5+(vAO-1.)*.10-.075,fc); }
 float s=smoothstep(-.012,.012,t-.555); bool face=vMat==0&&vBind.y>1.45;
 float Z=eye(gl_FragCoord.z),px=uScr.z/Z; vec2 at=gl_FragCoord.xy*uScr.xy; // 奥行きの絵（二人だけを先に描いたもの）から、落ち影と縁の光を同じ幅で作る
