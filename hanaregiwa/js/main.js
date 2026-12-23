@@ -304,7 +304,7 @@ function title(first) {
 /* ---------- 友達との対戦 ---------- 部屋で会い、剣士を選んで、二人とも「立ち合う」を押すと始まる */
 const net = new Online({
   lobby: () => { if (S.phase === 'title') { room(); } },
-  start: who => { S.who = who; until(() => !busy).then(() => duel()); },
+  start: who => { S.who = who; loadIcons(arms()).catch(() => { }); until(() => !busy).then(() => duel()); },
   chosen: () => { if (S.phase === 'pick') gauges[1].ket(true); },
   go: (r, st, ids) => { gauges[1].ket(false); gauges[1].muse(false); run(st, ids, null, 0, r); },
   fix: st => { S.tail = null; S.st = st; keep(.12); sync(); },
@@ -314,7 +314,7 @@ const net = new Online({
 function lobby(no) { if (busy || S.phase !== 'title') return; snd.start(); S.mode = 'net'; net.enter(no, S.who[0]); history.replaceState(null, '', '#' + no); $('#room').value = no; document.body.classList.add('lob'); pickers(); room(); }
 let here = null; async function room() { // 部屋の様子を画面へ：待っているあいだは招待、友達が来たら「立ち合う」
   if (S.mode !== 'net') return; const f = net.foe, me = net.me; show('#lobw', !f); show('#start', !!f); $('#start span').textContent = me.ready ? '相手を待っています' : '立ち合う'; $('#start').classList.toggle('wait', me.ready); for (const [i, r] of [[0, me.ready], [1, f?.ready]]) $('#w' + i).classList.toggle('rdy', !!r);
-  const came = f && here !== f.w, who = [me.w, f ? f.w : net.free(me.w)]; if (!f && here) F[1].put(false); S.who = who; plates(); half = .3; shot(shots.title()); if (!await seat().catch(() => false) || S.mode !== 'net' || S.phase !== 'title') return; F[1].put(!!net.foe, 1); plates(); shot(shots.title()); if (came && net.foe) { here = f.w; fx.petals(1, F[1].chestPos, 22, 1); glint(1); snd.brush(.8); snd.tick(); } if (!net.foe) here = null;
+  const came = f && here !== f.w, who = [me.w, f ? f.w : net.free(me.w)]; if (!f && here) F[1].put(false); S.who = who; loadIcons(arms()).catch(() => { }); plates(); half = .3; shot(shots.title()); if (!await seat().catch(() => false) || S.mode !== 'net' || S.phase !== 'title') return; F[1].put(!!net.foe, 1); plates(); shot(shots.title()); if (came && net.foe) { here = f.w; fx.petals(1, F[1].chestPos, 22, 1); glint(1); snd.brush(.8); snd.tick(); } if (!net.foe) here = null;
 }
 async function invite() { const url = location.origin + location.pathname + '#' + net.room, b = $('#invite span'); snd.start(); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: '離れ際', text: '斬り合いの誘いが届いた。', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'リンクを写しました'; } catch (e) { if (e?.name === 'AbortError') return; b.textContent = '番号を伝えてください'; } setTimeout(() => { b.textContent = '招待を送る'; }, 1800); }
 $('#room').addEventListener('input', e => { const v = tidy(e.target.value); if (v !== e.target.value) e.target.value = v; if (v.length === 6 && v !== net.room) { net.enter(v, net.me.w); history.replaceState(null, '', '#' + v); e.target.blur(); room(); snd.tick(); } });
