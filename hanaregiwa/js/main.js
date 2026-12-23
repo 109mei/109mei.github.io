@@ -1,23 +1,24 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240429';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240429';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240429';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240429';
-import { wrap, kin, pts } from './duel.js?v=12240429';
-import { finale } from './scene.js?v=12240429';
-import { ARMS as WPN } from './arms.js?v=12240429';
-import { makeStage } from './stage.js?v=12240429';
-import { FX } from './fx.js?v=12240429';
-import { Sound } from './audio.js?v=12240429';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240429';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240429';
-import { Knives } from './knife.js?v=12240429';
-import { Cutin } from './cutin.js?v=12240429';
-import { lessons, dummy } from './keiko.js?v=12240429';
-import { Online } from './online.js?v=12240429';
-import { canNet, newRoom, tidy } from './net.js?v=12240429';
+import { helpHTML } from './help.js?v=12240856';
+import { infoHTML } from './info.js?v=12240856';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240856';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240856';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240856';
+import { wrap, kin, pts } from './duel.js?v=12240856';
+import { finale } from './scene.js?v=12240856';
+import { ARMS as WPN } from './arms.js?v=12240856';
+import { makeStage } from './stage.js?v=12240856';
+import { FX } from './fx.js?v=12240856';
+import { Sound } from './audio.js?v=12240856';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240856';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240856';
+import { Knives } from './knife.js?v=12240856';
+import { Cutin } from './cutin.js?v=12240856';
+import { lessons, dummy } from './keiko.js?v=12240856';
+import { Online } from './online.js?v=12240856';
+import { canNet, newRoom, tidy } from './net.js?v=12240856';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -196,14 +197,11 @@ const deck = new Hand($('#hand')), gauges = [new Gauge($('#g0')), new Gauge($('#
 // 札の左上に出す、決まると起きること。[種類, 数]：life=減らす体力 fall=相手が崩れる ga=必殺ゲージがたまる
 const D_ = RULE.dmg, EFF = { k: ['life', D_.k], t: ['life', D_.t], f: ['fall', 1], h: ['fall', 1], x: ['ga', 1], b: ['ga', 1], g: ['fall', 1], s: ['life', D_.s], z: ['life', D_.z], _: ['', 0] };
 const effect = (m, i) => { const st = S.st; return st.fall?.[1 - i] && RULE.down[m] ? ['life', RULE.down[m]] : /[kt]/.test(m) && spare(st, 1 - i) <= 0 ? ['life', D_[m] + RULE.wall] : EFF[m]; };
-// 札の下の段に出す、勝つ相手の手（v11/check.mjs で、決まりと合っているかを確かめている）
-export const WINS = { k: '崩す・下がる', t: '斬る･崩す･下がる', f: '弾く・かわす', h: '崩す以外の攻め', x: '崩す以外の攻め', b: '崩す', g: '守り以外', s: '攻めすべて', z: '守り以外', _: '' };
-const tagOf = (m, i) => m === 'z' && !ready(S.st, i) ? S.st.og?.[i] ? '×もう使った' : `×体力${RULE.last}以下で1回` : m === 'b' && spare(S.st, i) <= 0 ? '×壁際' : S.st.fall?.[1 - i] ? ATTACK.test(m) ? '×必ず当たる' : '' : WINS[m];
 const NAME = { k: '斬る', t: '突く', f: '崩す', h: '弾く', x: 'かわす', b: '下がる', g: '剛撃', s: 'カウンター', z: '超必殺', _: 'こらえる' };
 const named = (m, i) => m === 't' && WPN[arms()[i]].toss ? '投げる' : NAME[m];
-const hand = i => menu(S.st, i).map(o => ({ ...o, ic: o.m, name: named(o.m, i), ef: effect(o.m, i), tag: tagOf(o.m, i) })), slotOf = (st, i, s) => menu(st, i).find(o => o.s === s && o.ok)?.m;
+const hand = i => menu(S.st, i).map(o => ({ ...o, ic: o.m, name: named(o.m, i), ef: effect(o.m, i) })), slotOf = (st, i, s) => menu(st, i).find(o => o.s === s && o.ok)?.m;
 const say = t => { $('#say').textContent = t; }; // 読み上げ用。画面には出さない
-const show = (id, on = true) => { const e = $(id); e.hidden = !on; }, playing = () => S.phase === 'pick' || S.phase === 'exec', measure = () => { deck.refit(); const h = $('#hand'), on = playing(), wide = H <= 520 && !portrait(), v = document.documentElement.style, g = on ? Math.round($('#g0').getBoundingClientRect().bottom) : 0; v.setProperty('--ht', g + 'px'); v.setProperty('--hh', (wide ? 0 : h.offsetHeight) + 'px'); top = on ? g - (portrait() ? 4 : 12) : 0; if (S.ke) { const e = $('#ke'); if (portrait() || H > 520) top = e.offsetTop + e.offsetHeight * (portrait() ? .72 : 1); } ui = on && !wide ? h.offsetHeight - 12 : 0; { const l = on && wide ? h.querySelector('.def')?.getBoundingClientRect().right + 8 : 0, q = on && wide ? W - h.querySelector('.tec')?.getBoundingClientRect().left + 8 : 0; narrow = Math.round(2 * l) || 0; side_ = Math.round(q - l) || 0; } }; // 上=ゲージ 下=手札 横に持ったスマホでは、左右の札のあいだへ寄せる
+const show = (id, on = true) => { const e = $(id); e.hidden = !on; }, playing = () => S.phase === 'pick' || S.phase === 'exec', measure = () => { const h = $('#hand'), on = playing(), wide = H <= 520 && !portrait(), v = document.documentElement.style, g = on ? Math.round($('#g0').getBoundingClientRect().bottom) : 0; v.setProperty('--ht', g + 'px'); v.setProperty('--hh', (wide ? 0 : h.offsetHeight) + 'px'); top = on ? g - (portrait() ? 4 : 12) : 0; if (S.ke) { const e = $('#ke'); if (portrait() || H > 520) top = e.offsetTop + e.offsetHeight * (portrait() ? .72 : 1); } ui = on && !wide ? h.offsetHeight - 12 : 0; { const l = on && wide ? h.querySelector('.def')?.getBoundingClientRect().right + 8 : 0, q = on && wide ? W - h.querySelector('.tec')?.getBoundingClientRect().left + 8 : 0; narrow = Math.round(2 * l) || 0; side_ = Math.round(q - l) || 0; } }; // 上=ゲージ 下=手札 横に持ったスマホでは、左右の札のあいだへ寄せる
 // 場面：open=相手が崩れた down=自分が崩れた
 const scene_ = i => S.st.fall?.[i] ? ready(S.st, i) ? '' : 'down' : S.st.fall?.[1 - i] ? 'open' : '';
 // 追い込まれて、超必殺を出せるか。傷が見えてから灯り、出した瞬間に消える
@@ -236,19 +234,24 @@ const plan = () => { if (S.foe) S.plan = S.foe.pick(S.st); };
 // i=0 自分（左） 1=相手 s=札の番号
 function press(i, s) {
   if (i || S.skip || S.ke?.busy) return; if (S.phase === 'exec' && S.ke) return; if (S.phase === 'exec') { S.buf[i] = s; deck.mark(s, 'next'); buzz(8); snd.tick(.62); return; }
-  if (S.phase !== 'pick' || S.pick[i]) return; const st = now(); if (st.fall?.[i] && !ready(st, i)) return; const m = slotOf(st, i, s); if (!m) { deny(st, i, s); return; } snd.start(); buzz(14); S.pick[i] = m; deck.mark(s, 'sel'); if (S.mode === 'net') { gauges[1].muse(true); net.pick(m, S.tail ? (S.tail.t - S.last.to) * 1000 : 99999); return; }
+  const was = S.pick[i]; if (S.phase !== 'pick' || was && !(S.mode === 'net' && net.free)) return; /* 友達との対戦では、相手が選び終わるまで、何度でも選びなおせる */ const st = now(); if (st.fall?.[i] && !ready(st, i)) return; const m = slotOf(st, i, s); if (!m) { deny(st, i, s); return; } if (m === was) return; snd.start(); buzz(14); S.pick[i] = m; deck.mark(s, 'sel'); if (S.mode === 'net') { gauges[1].muse(true); net.pick(m, S.tail ? (S.tail.t - S.last.to) * 1000 : 99999); if (!was) again_(); return; }
   S.pick[1] = S.plan; run(st, S.pick);
 }
 // 出せない手を押した：わけを、その札の上にひとこと
 const WHY = { none: '必殺ゲージが足りない', calm: `体力が${RULE.last}以下になると出せる`, used: 'このラウンドでは、もう使った', wall: '壁際では、下がれない', down: '崩れて動けない' };
-function deny(st, i, s) { deck.mark(null); deck.no(s); snd.tick(.62); const o = menu(st, i)[s], e = deck.p[s]?.getBoundingClientRect(); if (e) words.pop(e.left + e.width / 2, Math.min(e.top - 6, H - (ui || 0) - 26), WHY[o?.why] || WHY.down, 3); }
+function deny(st, i, s) { if (!S.pick[i]) deck.mark(null); deck.no(s); snd.tick(.62); peek(s); const n = ++denyN; wait(2.4e3).then(() => { if (n === denyN && !held?.open) peek(null); }); } let denyN = 0;
+/* ---- 札の詳しい説明 ---- 長押し（マウスは、かざすだけ）で出る。出せない札は、押すとわけも出る */
+const info = $('#info'); let held = null, hov = 0, hovS = null;
+function peek(s) { const o = s === null || !playing() || !S.st ? null : hand(0)[s]; info.hidden = !o; deck.touch(o ? s : null, 'peek'); if (!o) return; const st = S.st, w = menu(st, 0)[s]; info.innerHTML = infoHTML(st, 0, o, named, w.ok ? '' : WHY[w.why] || ''); }
+// 選んだあと、相手を待っているあいだ：はじめの数回だけ、選びなおせることを知らせる
+function again_() { const k = store.get('again', 0); if (k > 2) return; store.set('again', k + 1); const e = $('#hint'), n = S.n; e.textContent = '相手が選び終わるまで、選びなおせる。'; e.hidden = false; wait(2600).then(() => { if (S.n === n) e.hidden = true; }); }
 const now = () => S.tail ? { ...S.st, p: resume(S.tail.c, S.tail.t).p } : S.st;
 // 一合を計算し、続きの体勢を用意する
 function begin(st, ids, made) { // made=もう計算の済んだ一合（オンライン）
   const r = made || bout(st, ids), sp = [0, 1].filter(i => isTech(ids[i])); talk(r); if (!made) r.next = r.win < 0 ? after(r) : null; if (r.win >= 0) finale(r, true); r.speed = 1; keep(S.tail ? .07 : .10); S.t = 0; S.tail = null; if (sp.length) skillCut(sp, r); return r;
 }
 function run(st, ids, made) {
-  const id = ++S.n, r = begin(st, ids, made); S.turns++; $('#hint').hidden = true; S.phase = 'exec'; S.clip = r; S.buf = [null, null]; S.foe?.watch(st, ids[0]); S.show = { fall: st.fall.slice(), sp: [0, 1].map(i => Math.max(0, st.sp[i] - (COST[ids[i]] || 0))) }; say(`${NAME[ids[0]]}と${NAME[ids[1]]}`);
+  const id = ++S.n, r = begin(st, ids, made); S.turns++; $('#hint').hidden = true; peek(null); S.phase = 'exec'; S.clip = r; S.buf = [null, null]; S.foe?.watch(st, ids[0]); S.show = { fall: st.fall.slice(), sp: [0, 1].map(i => Math.max(0, st.sp[i] - (COST[ids[i]] || 0))) }; say(`${NAME[ids[0]]}と${NAME[ids[1]]}`);
   kick(0, -.08, .30); for (const i of [0, 1]) { const f = F[i], h = f.u.uFwd.value; f.lagV.x -= h.x * 1.2; f.lagV.z -= h.z * 1.2; f.lagV.y += .4; breathT[i] = Math.min(breathT[i], .12); }
   if (r.win >= 0) finish(id, r, st);
 }
@@ -311,9 +314,9 @@ function title(first) {
 /* ---------- 友達との対戦 ---------- 部屋で会い、キャラを選んで、二人とも「準備OK」を押すと始まる */
 const net = new Online({
   lobby: () => { if (S.phase === 'title') { room(); } },
-  start: who => { awake(); S.who = who; loadIcons(arms()).catch(() => { }); until(() => !busy).then(() => duel()); },
+  start: who => { awake(); snd.wake(); S.who = who; loadIcons(arms()).catch(() => { }); until(() => !busy).then(() => duel()); },
   chosen: () => { if (S.phase === 'pick') gauges[1].ket(true); },
-  go: (r, st, ids) => { gauges[1].ket(false); gauges[1].muse(false); run(st, ids, r); },
+  go: (r, st, ids) => { gauges[1].ket(false); gauges[1].muse(false); if (S.pick[0] !== ids[0]) deck.mark(SLOT[ids[0]] ?? null, 'sel'); /* 選びなおしが、相手の決めたあとに届いた */ run(st, ids, r); },
   fix: st => { S.tail = null; S.st = st; keep(.12); sync(); },
   gone: was => { if (S.phase === 'title') room(); else if (S.mode === 'net' && S.phase !== 'end') title(); },
   quiet: b => { document.body.classList.toggle('faint', b); if (S.phase === 'title') room(); },
@@ -348,9 +351,12 @@ function chips() { const e = $('#cast'); e.hidden = S.mode !== 'net'; if (e.hidd
 async function choose(id) { if (S.phase !== 'title' || busy || S.mode !== 'net' || net.me.ready || net.me.w === id) return; snd.start(); snd.swish(.8); net.who(id); store.set('who', [id, net.next(id)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); }
 function pickers() { document.body.classList.toggle('lob', S.mode === 'net'); show('#start'); show('#lobw', false); if (S.mode !== 'net') { $('#start span').textContent = '戦う'; $('#start').classList.remove('wait'); for (const i of [0, 1]) $('#w' + i).classList.remove('rdy'); } $('#levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${S.mode === 'solo' && S.level === i ? 'on' : ''}" aria-pressed="${S.mode === 'solo' && S.level === i}">${l.name}</button>`).join(''); $('#lnote').textContent = LEVELS[S.level].note; plates(); chips(); }
 function help() { $('#dlg .hp').innerHTML = helpHTML(arms()[0]); ink($('#dlg')); $('#dlg').showModal(); $('#dlg').scrollTop = 0; $('#close').focus({ preventScroll: true }); }
-/* ---------- 入力 ---------- 触れた瞬間に出る（指を離すのを待たない） */
+/* ---------- 入力 ---------- 札は、触れて離すと出る。触れたままなら詳しい説明が出て、離しても手は出ない */
 for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, () => snd.start(), { passive: true }); // 音は、はじめに触れたときに起こす（題名の曲も、そこから鳴る）
-let downT = -1e9; document.addEventListener('pointerdown', e => { if (S.canSkip) { S.skip = true; return; } if (!playing() || !e.target.closest?.('#hand')) return; e.preventDefault(); if (e.timeStamp - downT < 160) return; /* 指が二本ふれても、一手だけ */ const s = deck.near(e.clientX, e.clientY); if (s !== null) { downT = e.timeStamp; press(0, s); } });
+let downT = -1e9; document.addEventListener('pointerdown', e => { if (S.canSkip) { S.skip = true; return; } if (!playing() || !e.target.closest?.('#hand')) return; e.preventDefault(); if (held || e.timeStamp - downT < 160) return; /* 指が二本ふれても、一手だけ */ const s = deck.near(e.clientX, e.clientY); if (s === null) return; downT = e.timeStamp; clearTimeout(hov); ++denyN; peek(null); const q = held = { id: e.pointerId, s, open: false }; deck.touch(s); snd.tick(.5); q.T = setTimeout(() => { if (held !== q || q.s === null) return; q.open = true; buzz(10); peek(q.s); }, 330); });
+document.addEventListener('pointermove', e => { if (held) { if (e.pointerId !== held.id) return; const s = deck.near(e.clientX, e.clientY); if (s === held.s) return; held.s = s; deck.touch(s); if (held.open) peek(s); return; }
+  if (e.pointerType !== 'mouse') return; const s = playing() && e.target.closest?.('#hand') ? deck.near(e.clientX, e.clientY) : null; if (s === hovS) return; hovS = s; clearTimeout(hov); ++denyN; peek(null); if (s !== null) hov = setTimeout(() => { if (hovS === s && !held) peek(s); }, 420); });
+const lift = (e, off) => { if (!held || e.pointerId !== held.id) return; const q = held; held = null; clearTimeout(q.T); deck.touch(null); if (q.open) { peek(null); return; } if (!off && q.s !== null) press(0, q.s); }; document.addEventListener('pointerup', e => lift(e)); document.addEventListener('pointercancel', e => lift(e, true));
 // 長押しのメニュー・二本指や二度押しの拡大・文字の選択は、遊んでいる間に出ないようにする（番号を打つ所だけは、貼り付けのために残す）
 const typing = e => e.target.closest?.('#room'); for (const k of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart']) document.addEventListener(k, e => { if (!typing(e)) e.preventDefault(); }, { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !e.target.closest?.('dialog')) e.preventDefault(); }, { passive: false }); let tapT = 0; document.addEventListener('touchend', e => { const t = e.timeStamp; if (t - tapT < 320 && !e.target.closest?.('button,a,input,dialog,#hand')) e.preventDefault(); tapT = t; }, { passive: false });
@@ -364,7 +370,8 @@ const KEYMAP = { ArrowRight: 0, Space: 2, ArrowDown: 3, ArrowUp: 4, ArrowLeft: 5
 addEventListener('keydown', e => { if (e.repeat || $('#dlg').open) return; if (S.canSkip) { S.skip = true; return; } const s = KEYMAP[e.code]; if (!playing() || s === undefined || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); press(0, s); });
 function toggles() { $('#snd').textContent = snd.on ? '音 あり' : '音 なし'; $('#mus').textContent = snd.music ? '曲 あり' : '曲 なし'; $('#bld').textContent = S.blood ? '血 あり' : '血 なし'; $('#mot').textContent = calm ? '動き ひかえめ' : '動き ふつう'; }
 let quitT = -9e9, lamp = null; const awake = async () => { try { if (S.mode === 'net' && !document.hidden && (!lamp || lamp.released)) lamp = await navigator.wakeLock?.request('screen'); else if (S.mode !== 'net') { lamp?.release(); lamp = null; } } catch { } }; // 友達との対戦では、考えている間に画面が消えないようにする
-document.addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend() : snd.c.resume(); awake(); });
+document.addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend().catch(() => { }) : snd.wake(); awake(); });
+for (const k of ['online', 'pageshow', 'focus']) addEventListener(k, () => { if (!document.hidden) snd.wake(); }); { let t = 0; navigator.mediaDevices?.addEventListener?.('devicechange', () => { clearTimeout(t); t = setTimeout(() => { if (!document.hidden) snd.wake(true); }, 500); }); } // 電波が戻った・別のアプリから戻った・イヤホンをつなぎ替えた：音を起こし直す
 /* ---------- 始動 ---------- */
 let last = 0, acc = [];
 function loop(now) { if (window.HOLD) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05); try { frame(dt); } catch (e) { if (!loop.told) { loop.told = true; console.error(e); } } draw();

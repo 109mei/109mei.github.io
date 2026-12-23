@@ -1,8 +1,8 @@
 // 長柄（槍・薙刀）の動き。右手が前の形で書き、持ち手の左右はあとで裏返す（duel.js の turnOver）
 // 長さが強み：遠くから届く。弱みはふところ：刃より内側に入られると、柄で押し返すことしかできない
-import { K } from './keys.js?v=12240429';
-import { sin } from './dm.js?v=12240429';
-import { flip, need, lunge, part_, contact, cramp, swerve, techs, GUARD } from './duel.js?v=12240429';
+import { K } from './keys.js?v=12240856';
+import { sin } from './dm.js?v=12240856';
+import { flip, need, lunge, part_, contact, cramp, swerve, techs, GUARD } from './duel.js?v=12240856';
 const D = Math.PI / 180, { abs, min, max } = Math, clamp = (x, a, b) => min(b, max(a, x));
 export const FEETP = { fl: [-.40, -.08, -62, 8], fr: [.27, .07, -2, 0] };
 export const RESTP = { hr: 0, sr: 0, nr: 0, hx: 0, hz: 0, hw: -42, sw: -8, nw: 44, gl: 1, kr: 0, kt: 0, gs: 0 }; // 半身

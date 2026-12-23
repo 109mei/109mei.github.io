@@ -1,6 +1,6 @@
 // カットイン：筆でひと掃きした斜めの帯に、その時の剣士の顔（3D）をそのまま映す。最後は斬られて二つに割れる
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=12240429';
+import { HUE } from './cast.js?v=12240856';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), out = x => 1 - (1 - clamp(x)) ** 4;
 const FS = `uniform sampler2D uFace;uniform vec2 uRes;uniform vec4 uBand;uniform float uOpen,uCut,uSide,uTime,uSeed,uGl,uFlip,uZoom,uLit;uniform vec2 uEye;uniform vec3 a,b,ink;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
