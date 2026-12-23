@@ -1,7 +1,7 @@
 // 火花・斬撃の光・砂ぼこり・衝撃の輪・散る光のかけら。夜の街に合わせ、輪郭のくっきりした平たい色で描く
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=12240423';
-import { shared } from './fighter.js?v=12240423';
+import { HUE } from './cast.js?v=12240429';
+import { shared } from './fighter.js?v=12240429';
 const V = () => new THREE.Vector3(), R = (a = 1, b = 0) => b + Math.random() * a;
 export class FX {
   constructor(scene, puffT) {

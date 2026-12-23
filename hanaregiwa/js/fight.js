@@ -1,9 +1,9 @@
 // 格闘の決まり。勝ち負けは、二人が出した手の組だけで決まる（人や武器で、速さも強さも変わらない）。数はすべて RULE にある
 // 舞台は左右に伸びる一本の線。押されるほど壁に近づき、壁を背にすると下がれない。釣り合いは v11/rule7.c で解いて決めた
-import { KEYS, K } from './keys.js?v=12240423';
-import { ARMS } from './arms.js?v=12240423';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240423';
-import { REACTP, STANCEP } from './pole.js?v=12240423';
+import { KEYS, K } from './keys.js?v=12240429';
+import { ARMS } from './arms.js?v=12240429';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240429';
+import { REACTP, STANCEP } from './pole.js?v=12240429';
 export { pose };
 const N = KEYS.length, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x));
 // k斬る t突く f崩す（蹴り） h弾く x かわす b下がる g剛撃 sカウンター z超必殺

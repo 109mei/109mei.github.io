@@ -1,7 +1,7 @@
 // 相手の考え方。決まりを終わりまで解いた「勝ちやすさの表」（v11/rule7.c が書き出した assets/value.bin）で一手先の結果を見比べ、読み合いを解いて手を選ぶ
-import { judge, options, ORDER, LIFE, RULE } from './fight.js?v=12240423';
-export const LEVELS = [{ id: 'easy', name: 'やさしい', note: '同じ手をくり返しやすい', style: .85, heat: .10 }, { id: 'normal', name: 'ふつう', note: 'まんべんなく出してくる', style: .35, heat: .04 }, { id: 'hard', name: 'つよい', note: 'こちらの癖を読んでくる', style: 0, heat: .03, read: .5 }]; // style=好みの手にかたよる割合 heat=迷いの大きさ read=癖を読む強さ
-let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=12240423', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
+import { judge, options, ORDER, LIFE, RULE } from './fight.js?v=12240429';
+export const LEVELS = [{ id: 'easy', name: 'やさしい', note: '同じ手をくり返しやすい', style: .9, heat: .9, slip: .22, row: .12 }, { id: 'normal', name: 'ふつう', note: 'まんべんなく出してくる', style: .55, heat: .22, slip: .10, row: .4 }, { id: 'hard', name: 'つよい', note: 'こちらの癖を読んでくる', style: 0, heat: .03, slip: 0, row: .6, read: .35 }]; // style=好みの手にかたよる割合 heat=迷いの大きさ slip=でたらめに出してしまう割合 row=同じ手が三度続いたときに読む強さ read=癖を読む強さ。釣り合いは v11/foe.mjs で、遊び方の違う三人に戦わせて測った
+let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=12240429', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
 // 左の人の勝ちやすさ 0〜1
 export function worth(s) {
   if (s.win === 2) return .5; if (s.win >= 0) return s.win ? 0 : 1; const f = s.fall[0] ? 1 : s.fall[1] ? 2 : 0;
@@ -18,7 +18,7 @@ const norm = w => { const s = w.reduce((a, b) => a + b, 0) || 1; return w.map(v 
 // 好み：一本ごとに、どれかひとつの型になる。何度か見れば、読めるように
 const STYLE = [{ k: 3, t: 1.6, f: .8, h: .5, x: .5, b: .4 }, { k: .6, t: .8, f: .9, h: 2.6, x: 1.3, b: .8 }, { k: .8, t: 1, f: 2.8, h: .5, x: .7, b: .5 }, { k: .7, t: 1, f: .8, h: .7, x: 1.8, b: 2.2 }];
 export class Foe {
-  constructor(level) { Object.assign(this, LEVELS[level]); this.level = level; this.seen = {}; this.row = 0; this.lastM = ''; this.new(); }
+  constructor(level, o = LEVELS[level]) { Object.assign(this, o); this.row_ = o.row; this.level = level; this.seen = {}; this.row = 0; this.lastM = ''; this.new(); }
   new() { this.taste = STYLE[Math.random() * STYLE.length | 0]; } // ラウンドごとに型を変える
   kind(st) { return st.fall[1] ? 'down' : st.pos === 0 ? 'wall' : st.pos === RULE.span * 2 ? 'push' : st.sp[0] ? 'gauge' : 'mid'; }
   watch(st, m) { if (m === '_') return; this.row = m === this.lastM ? this.row + 1 : 1; this.lastM = m; const h = this.seen[this.kind(st)] ||= {}; for (const k in h) h[k] *= .86; h[m] = (h[m] || 0) + 1; } // 古い癖は、だんだん忘れる
@@ -26,7 +26,8 @@ export class Foe {
     const { A, B, M } = table(st); if (B.length < 2) return B[0]; const [, eq] = solve(M), vs = p => B.map((_, b) => -A.reduce((s, _, a) => s + M[a][b] * p[a], 0)); let w = eq.slice();
     if (this.style) { const t = soft(vs(A.map(() => 1 / A.length)), this.heat).map((v, i) => v * (this.taste[B[i]] ?? .6)); const n = norm(t); w = w.map((v, i) => v * (1 - this.style) + n[i] * this.style); }
     const h = this.seen[this.kind(st)], n = h ? Object.values(h).reduce((a, b) => a + b, 0) : 0; if (this.read && n > 1.8) { const u = soft(vs(norm(A.map(a => (h[a] || 0) + .22))), .05), k = this.read * Math.min(1, n / 4); w = w.map((v, i) => v * (1 - k) + u[i] * k); }
-    if (this.row > 2) { const a = A.indexOf(this.lastM), k = [.35, .55, .7][this.level]; if (a >= 0) { const u = soft(B.map((_, b) => -M[a][b]), .05); w = w.map((v, i) => v * (1 - k) + u[i] * k); } } // 同じ手が三度続いたら、だれでも読む
+    if (this.row > 2) { const a = A.indexOf(this.lastM), k = this.row_; if (a >= 0) { const u = soft(B.map((_, b) => -M[a][b]), .05); w = w.map((v, i) => v * (1 - k) + u[i] * k); } } // 同じ手が三度続いたら、だれでも読む
+    if (this.slip) w = w.map((v, i) => v * (1 - this.slip) + this.slip * (B[i] === 'z' ? 2 : 1) / (B.length + (B.includes('z') ? 1 : 0)));
     return draw(B, w);
   }
 }
