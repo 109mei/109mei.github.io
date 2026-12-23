@@ -1,11 +1,11 @@
 // 友達との対戦。部屋で会う → キャラを選ぶ → 二人とも「準備OK」→ 一合ごとに、手を同時に明かす。画面のことは知らない（main.js が見せる）
 // 手は、先に「封をした印」だけを渡し、二人とも決めてから中身を明かす。相手の手を見てから選び直すことはできない。時間の制限はない
 // 斬り合いの結果は、二人の端末がそれぞれ同じ計算をして出す（dm.js のおかげで、どのブラウザでも同じ数になる）。念のため、毎回照らし合わせる
-import { Link, digest } from './net.js?v=12240318';
-import { start, bout, after, resume, settled } from './fight.js?v=12240318';
-import { turnState, turnClip } from './turn.js?v=12240318';
-import { CAST, IDS } from './cast.js?v=12240318';
-export const VER = '8'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
+import { Link, digest } from './net.js?v=12240336';
+import { start, bout, after, resume, settled } from './fight.js?v=12240336';
+import { turnState, turnClip } from './turn.js?v=12240336';
+import { CAST, IDS } from './cast.js?v=12240336';
+export const VER = '9'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'ktfhxbgsz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [s.pos, ...s.life, ...s.sp, ...s.og, ...s.fall, ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
 export class Online {

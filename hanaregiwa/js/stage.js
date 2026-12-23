@@ -1,7 +1,7 @@
 // 舞台：高架下の夜の通り。横断歩道の上で戦う。縞の一本ぶんが、ちょうど一歩。左右の端は壁で、それより下がれない
 // 看板・窓・自販機の灯りは、平らな塗りに描いた絵と、にじむ光の板で作る。ぬれた路面には、街の灯りと二人が映る
 import * as THREE from 'three';
-import { shared } from './shared.js?v=12240318';
+import { shared } from './shared.js?v=12240336';
 const rng = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(77031);
 export const NEON = { pink: '#ff2f7d', cyan: '#19e3ff', amber: '#ffb01f', lime: '#b8ff3a', violet: '#8a5bff' };
 const PX = 136, FONT = '900 ', FAM = '"M PLUS 1p","Noto Sans CJK JP","Hiragino Sans","Arial Black",sans-serif';

@@ -1,9 +1,9 @@
 // 格闘の決まり。勝ち負けは、二人が出した手の組だけで決まる（人や武器で、速さも強さも変わらない）。数はすべて RULE にある
 // 舞台は左右に伸びる一本の線。押されるほど壁に近づき、壁を背にすると下がれない。釣り合いは v11/rule7.c で解いて決めた
-import { KEYS, K } from './keys.js?v=12240318';
-import { ARMS } from './arms.js?v=12240318';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240318';
-import { REACTP, STANCEP } from './pole.js?v=12240318';
+import { KEYS, K } from './keys.js?v=12240336';
+import { ARMS } from './arms.js?v=12240336';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, wrap, REACT, STANCE } from './duel.js?v=12240336';
+import { REACTP, STANCEP } from './pole.js?v=12240336';
 export { pose };
 const N = KEYS.length, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x));
 // k斬る t突く f崩す（蹴り） h弾く x かわす b下がる g剛撃 sカウンター z超必殺
@@ -56,11 +56,11 @@ const rig = w => ({ p: home(w, RULE.span), w, b: [1, 1], bound: false, life: [9,
 /* ---------- 動き ---------- 当たる時刻は、手ごとに全員同じ。武器ごとの振りは、その時刻に合わせて伸び縮みさせる */
 export const TH = { t: .38, k: .44, f: .50, g: .68, z: .42 };
 const when = (me, fo) => me === 'z' && TH[fo] < TH.z ? TH[fo] - .02 : TH[me]; // 超必殺は、相手のどの攻めよりも先に届く
-const fit = (m, th, tail = .92) => { const q = th / m.hit, T = t => t <= m.hit ? t * q : th + (t - m.hit) * tail; return { ...m, hit: th, tw: m.tw && T(m.tw), keys: m.keys.map(k => ({ ...k, t: T(k.t) })), ev: m.ev.map(e => [T(e[0]), ...e.slice(1)]), act: [th - .05, th + .05] }; };
+const fit = (m, th, tail = .92) => { const q = th / m.hit, T = t => t <= m.hit ? t * q : th + (t - m.hit) * tail; return { ...m, hit: th, hop: m.hop && [T(m.hop[0]), T(m.hop[1]), m.hop[2]], tw: m.tw && T(m.tw), keys: m.keys.map(k => ({ ...k, t: T(k.t) })), ev: m.ev.map(e => [T(e[0]), ...e.slice(1)]), act: [th - .05, th + .05] }; };
 const line = m => ({ ...m, keys: m.keys.map(({ z, y, ...k }) => k) }); // 線の上から外れず、いつも相手を向く
 const reach = (m, ext, mul = 1) => ({ ...m, keys: m.keys.map(k => k.x === undefined ? k : { ...k, x: k.x * (k.x > 0 ? mul : 1) + ext * min(1, k.t / m.hit) }) }); // ext=さらに遠くまで mul=踏み込みの割合
 const side = (W, m) => W.mir ? { ...m, keys: m.keys.map(turnOver) } : m; // 左手・左足が前の武器では、左右を返す
-const BIG = { g: { nagi: 's' }, z: { kata: 'u', odachi: 's', yari: 's', nagi: 'y' } }; // 剛撃と超必殺に使う振り（書いていなければ、頭上から）
+const BIG = { g: { nagi: 's', shinobi: 'u' }, z: { kata: 'u', odachi: 's', yari: 's', nagi: 'y', shinobi: 'y' } };  // 剛撃と超必殺に使う振り（書いていなければ、頭上から）
 // 崩す：武器を引き、前の足で踏み込んで、後ろの足で胸のあたりを蹴る
 function kick(W) {
   const hold = W.pole ? STANCEP.hasso : STANCE.hasso, th = TH.f, w = W.pole ? -8 : 0;
@@ -69,14 +69,20 @@ function kick(W) {
     { t: .38, x: .62, hy: .86, hp: -8, sp: 4, np: 0, hw: hold.hw + 8, fl: [.26, -.05, -6, 26, .50] }, { t: th, e: 'hit', x: .80, hy: .875, hp: -24, sp: -5, np: 12, hw: hold.hw + 20 + w, fl: [.80, -.01, 0, -66, .86] },
     { t: th + .09, e: 'out', x: .84, hp: -20, fl: [.76, -.02, -2, -52, .80] }, { t: th + .24, x: .80, hy: .84, hp: 2, sp: 8, np: -8, hw: hold.hw, fl: [.20, -.07, -20, 14, .30] }, { t: th + .40, x: .74, hy: .82, hp: 6, sp: 9, fl: [-.30, -.10, W.pole ? -58 : -38, 14] }] });
 }
+// 突くかわりに投げる：体をひねって左手を引き、三本まとめて投げる。離れた相手にも届くので、踏み込まない
+export const FLY = .12; // 手を離れてから、いつもの間合いの相手に当たるまで
+function toss() { const th = TH.t, a = th - FLY; return { kind: 'thrust', toss: a, s: 1, hit: th, tw: .16, act: [th - .05, th + .05], ev: [[.05, 'cloth'], [a - .03, 'step', .6]], keys: [
+  { t: .09, x: -.02, hy: .80, hp: 4, sp: 2, np: -4, hw: -16, sw: -20, nw: 26, kx: .30, ky: 1.00, kz: .20, kp: 40, kt: 26, kw: 10, kr: 0, gl: 0, lx: .02, ly: 1.44, lz: -.34 }, { t: a - .055, x: .02, hy: .79, hp: -4, sp: -6, np: 2, hw: -24, sw: -34, nw: 44, gl: 0, lx: -.16, ly: 1.60, lz: -.30 },
+  { t: a, e: 'hit', x: .16, hy: .78, hp: 14, sp: 14, np: -18, hw: 14, sw: 26, nw: -26, gl: 0, lx: .60, ly: 1.40, lz: -.10, fr: [.42, .08, 4, 0], fl: [-.34, -.10, -34, 26] }, { t: a + .10, e: 'out', x: .18, hp: 18, sp: 18, np: -22, hw: 22, sw: 34, nw: -36, gl: 0, lx: .56, ly: 1.10, lz: .12 }, { t: a + .34, x: .12, hy: .80, hp: 8, sp: 9, np: -10, hw: 4, sw: 10, nw: -8, gl: .4, lx: .34, ly: 1.02, lz: .02 }] }; }
+const palm = (p, yaw) => { const s = yaw ? -1 : 1; return [p[K.rx] + p[K.lx] * s, p[K.ly], p[K.rz] + p[K.lz] * s]; }; // 投げる手のある所
 const memo = {}; function motion(w, i, id) { // その武器の、その手の動き（基準の場所で組み立てて、使い回す）
   const key = w.join() + i + id; if (memo[key]) return memo[key]; const c = view(rig(w), i), W = ARMS[w[i]]; let m;
-  if (/[gz]/.test(id)) m = { ...fit(line(plan(c, BIG[id][W.id] || 'y', null)), TH[id]), heavy: 1 }; else if (/[kt]/.test(id)) m = fit(line(plan(c, id, null)), TH[id]); else if (id === 'f') m = kick(W); else if (id === 'b') m = line(plan(c, 'b', null));
+  if (/[gz]/.test(id)) m = { ...fit(line(plan(c, BIG[id][W.id] || 'y', null)), TH[id]), heavy: 1, ...(W.toss && id === 'z' ? { hop: [.07, TH.z + .08, .62] } : {}) }; /* 忍者の超必殺は、跳びかかって斬り下ろす */ else if (id === 't' && W.toss) m = { ...toss(), blade: fit(line(plan(c, 't', null)), TH.t) }; else if (/[kt]/.test(id)) m = fit(line(plan(c, id, null)), TH[id]); else if (id === 'f') m = kick(W); else if (id === 'b') m = line(plan(c, 'b', null));
   else m = { kind: 'step', s: 0, hit: 9, keys: [{ t: .5 }], ev: [] }; m.W = W; return memo[key] = m;
 }
 // 弾く・カウンター：来る刃の道すじを見て、そこへ自分の武器を横切らせる（組ごとに一度だけ計算して、使い回す）
 const memo2 = {}; function ward(w, i, foe, th) {
-  const key = w.join() + i + foe + th; if (memo2[key]) return memo2[key]; const st = rig(w), j = 1 - i, F = EDGED.test(foe) ? motion(w, j, foe) : null, c = view(st, i), f = F ? { ...fit(F, th), kind: F.kind === 'thrust' ? 'thrust' : 'cut', dt: 0, legs: 0, low: F.legs, sp: 0, m: {} } : null; if (f) f.tr = weave(st.p[j], [st.p[j][K.rx], 0, j ? 180 : 0], f.keys);
+  const key = w.join() + i + foe + th; if (memo2[key]) return memo2[key]; const st = rig(w), j = 1 - i, F0 = EDGED.test(foe) ? motion(w, j, foe) : null, F = F0?.blade || F0, /* 投げナイフは、同じ速さの突きとみなして受ける */ c = view(st, i), f = F ? { ...fit(F, th), kind: F.kind === 'thrust' ? 'thrust' : 'cut', dt: 0, legs: 0, low: F.legs, sp: 0, m: {} } : null; if (f) f.tr = weave(st.p[j], [st.p[j][K.rx], 0, j ? 180 : 0], f.keys);
   const m = line(fit(plan(c, F?.kind === 'thrust' && c.W.skill === 'kaeshi' ? 's' : 'h', f), th)); m.kind = 'parry'; m.W = ARMS[w[i]]; return memo2[key] = m;
 }
 // かわす：来る形に合わせて外す。縦の刃はのけぞり、横の刃と突きはかがみ、足もとは跳び、大技は大きく跳びすさる。壁際なら、壁を蹴って前へ跳び越す
@@ -117,7 +123,7 @@ export function bout(st, ids, o = {}) {
   /* 1) それぞれの手を出す。守る側は、来る手の時刻と形に合わせる */
   r.m = ids.map((id, i) => { const j = 1 - i, fo = ids[j], hot = EDGED.test(fo); if (id === '_') return { ...motion(w, i, '_') };
     if (id === 'x') return dodge(L[i].W, hot ? motion(w, j, fo) : null, hot ? at[j] : .42, R.leap === i); if (id === 'h' || id === 's') return { ...ward(w, i, hot ? fo : '', hot ? at[j] : id === 's' && at[j] || .36) };
-    let m = motion(w, i, id); if (id === 'z' && at[i] !== TH.z) m = fit(m, at[i]); return both ? reach(m, 0, .46) : fo === 'b' && id !== 'f' ? reach(m, id === 'g' ? .62 : .48) : { ...m }; });
+    let m = motion(w, i, id); if (m.toss) return { ...m }; if (id === 'z' && at[i] !== TH.z) m = fit(m, at[i]); return both ? reach(m, 0, .46) : fo === 'b' && id !== 'f' ? reach(m, id === 'g' ? .62 : .48) : { ...m }; });
   for (const i of [0, 1]) if (ids[i] === '_') { if (st.fall?.[i]) L[i].lay(0, weave(st.p[i], [st.p[i][K.rx], 0, i ? 180 : 0], [{ t: .01 }])); else L[i].home(0, g0[i], .3); } else L[i].play(r.m[i]);
   /* 2) 起きたこと */
   const hurt = (i, t, n, m) => { const j = 1 - i, foot = m.kind === 'kick', p = L[i].at(t), pos = chest(p); pos[0] += fwd(i) * .12; const dead = R.win >= 0 && R.life[i] <= 0 && !r.dead[i]; r.log.push('graze' + j); say(t, dead ? 'cut' : 'graze', j, { n, pos, foot, stab: m.kind === 'thrust', flat: !!m.flat, rise: !!m.rise, s: m.s || 1, left: max(0, R.life[i]) });
@@ -127,17 +133,20 @@ export function bout(st, ids, o = {}) {
   const blast = (i, t, fall) => { const x = L[i].at(t)[K.rx], xw = -fwd(i) * (EDGE - BACK), d = max(.10, (x - xw) * fwd(i)), T = L[i].blast(t, d, abs(g1[i][K.rx] - xw)); cutAt[i] = min(cutAt[i], t); r.log.push('fly' + i); say(t + .01, 'fly', i, { T, d }); bump(i, t + T, 1); if (fall) { sunk[i] = t + T + .16; done[i] = t + T + .62; r.log.push('broke' + i); say(t + T + .10, 'broke', i); } else done[i] = t + T + .44; end = max(end, t + T + .08); };
   const wound = (i, t, s, n) => { cutAt[i] = min(cutAt[i], t); const d = (L[i].at(t)[K.rx] - g1[i][K.rx]) * fwd(i); L[i].react('wound', t, s * max(1, n), 1, clamp(d, .20, .95)); if (room(st, i) <= 0 && n > 1) bump(i, t + .15); };
   for (const i of [0, 1]) { const j = 1 - i, h = R.how[i], me = ids[i], fo = ids[j], t = at[i], c = at[j], m = r.m[i], mj = r.m[j];
-    if (h === 'parry') { const a = tip(L[j].at(c), L[j].W, .6), b = tip(L[i].at(c), L[i].W, .5), soft = fo === 't'; r.log.push('parry' + i); say(c, 'parry', i, { pos: a.map((v, n) => (v + b[n]) / 2), wd: 0, v: soft ? .72 : 1 }); if (soft) { cutAt[j] = min(cutAt[j], c); L[j].react('aside', c, mj.s || 1, 1, .10); } else broke(j, c); }
+    if (h === 'parry') { const b = tip(L[i].at(c), L[i].W, .5), a = mj.toss ? b : tip(L[j].at(c), L[j].W, .6), soft = fo === 't'; r.log.push('parry' + i); say(c, 'parry', i, { pos: a.map((v, n) => (v + b[n]) / 2), wd: 0, v: soft ? .72 : 1 }); if (mj.toss) { /* 投げた側は、離れた所にいるので揺れない */ } else if (soft) { cutAt[j] = min(cutAt[j], c); L[j].react('aside', c, mj.s || 1, 1, .10); } else broke(j, c); }
     else if (h === 'evade') { r.log.push('evade' + i); say(c, 'evade', i, { pos: chest(L[i].at(c)) }); if (m.kickAt) bump(i, m.kickAt); }
-    else if (h === 'counter') { const c2 = c + .32, foot = fo === 'f', a = foot ? sole(L[j].at(c), L[j].W) : tip(L[j].at(c), L[j].W, .6); r.log.push('parry' + i); say(c, 'parry', i, { pos: a, wd: 0, v: .8, foot }); cutAt[j] = min(cutAt[j], c); L[j].react(foot ? 'aside' : 'up', c, mj.s || 1, 1, .10); const q = reach(fit(motion(w, i, 'k'), c2 - c - .05), .06, .7); L[i].play(q, c + .05, L[i].at(c + .05)[K.rx]); say(c + .07, 'counter', i); say(c2 - .13, 'swing', i, { x: 'k' }); hurt(j, c2, R.dmg[j], q); if (!r.dead[j]) wound(j, c2, q.s || 1, R.dmg[j]); r.m[i] = { ...q, hit: c2, act: [c2, c2], kind: 'cut', evs: m.ev }; end = max(end, c2); }
-    else if (h === 'clash' && !i) { const foot = me === 'f', f = q => foot ? sole(L[q].at(t), L[q].W) : tip(L[q].at(t), L[q].W), a = f(0), b = f(1); r.log.push('clash2'); say(t, 'clash', 2, { pos: a.map((v, q) => (v + b[q]) / 2), foot }); cutAt[0] = cutAt[1] = t; for (const q of [0, 1]) L[q].react('bounce', t, r.m[q].s || 1, 1, foot ? .42 : .30); }
-    else if (h === 'hit') { const n = R.dmg[j]; if (me === 'g' && at[j] && at[j] < t) say(at[j], 'armor', i, { pos: ATTACK.test(fo) && fo !== 'f' ? tip(L[j].at(at[j]), L[j].W, .7) : chest(L[i].at(at[j])) }); // 剛撃は、先に当たる攻めを受けても止まらない
+    else if (h === 'counter') { const c2 = c + .32, foot = fo === 'f', a = foot ? sole(L[j].at(c), L[j].W) : mj.toss ? tip(L[i].at(c), L[i].W, .5) : tip(L[j].at(c), L[j].W, .6); r.log.push('parry' + i); say(c, 'parry', i, { pos: a, wd: 0, v: .8, foot }); if (!mj.toss) { cutAt[j] = min(cutAt[j], c); L[j].react(foot ? 'aside' : 'up', c, mj.s || 1, 1, .10); } const q = reach(fit(motion(w, i, 'k'), c2 - c - .05), mj.toss ? .10 : .06, mj.toss ? 1 : .7); L[i].play(q, c + .05, L[i].at(c + .05)[K.rx]); say(c + .07, 'counter', i); say(c2 - .13, 'swing', i, { x: 'k' }); hurt(j, c2, R.dmg[j], q); if (!r.dead[j]) wound(j, c2, q.s || 1, R.dmg[j]); r.m[i] = { ...q, hit: c2, act: [c2, c2], kind: 'cut', evs: m.ev }; end = max(end, c2); }
+    else if (h === 'clash' && !i) { const foot = me === 'f', T0 = r.m[0].toss, T1 = r.m[1].toss, mid = T0 && T1 ? palm(L[0].at(t), 0).map((v, q) => (v + palm(L[1].at(t), 180)[q]) / 2) : null, f = q => mid || (foot ? sole(L[q].at(t), L[q].W) : T0 || T1 ? tip(L[T0 ? 1 : 0].at(t), L[T0 ? 1 : 0].W, .5) : tip(L[q].at(t), L[q].W)), a = f(0), b = f(1); r.log.push('clash2'); say(t, 'clash', 2, { pos: a.map((v, q) => (v + b[q]) / 2), foot }); cutAt[0] = cutAt[1] = t; for (const q of [0, 1]) if (!r.m[q].toss) L[q].react('bounce', t, r.m[q].s || 1, 1, foot ? .42 : .30); }
+    else if (h === 'hit') { const n = R.dmg[j]; if (me === 'g' && at[j] && at[j] < t) say(at[j], 'armor', i, { pos: ATTACK.test(fo) && fo !== 'f' && !mj.toss ? tip(L[j].at(at[j]), L[j].W, .7) : chest(L[i].at(at[j])) }); // 剛撃は、先に当たる攻めを受けても止まらない
       if (me === 'g' || me === 'z') { if (me === 'g') { r.log.push('smash' + i); say(t, 'smash', i, { pos: chest(L[j].at(t)) }); } if (n) hurt(j, t + (me === 'g' ? .012 : 0), n, m); if (!r.dead[j]) blast(j, t + .012, R.fall[j]); }
       else if (me === 'f' && R.fall[j]) { say(t, 'kick', i, { pos: sole(L[i].at(t), L[i].W) }); broke(j, t); }
       else { hurt(j, t, n, m); if (!r.dead[j]) wound(j, t, m.s || 1, n); } }
     else if (h === 'away') { r.log.push('miss' + j); say(c + .02, 'miss', j); }
     if (R.gain[i]) say(h === 'parry' || h === 'evade' ? c + .10 : max(.34, c + .06), 'gain', i);
   }
+  for (const i of [0, 1]) { const m = r.m[i], j = 1 - i, t0 = m.toss; if (!t0 || cutAt[i] <= t0) continue; // 投げナイフ：手を離れた所から、当たる所まで
+    const from = palm(L[i].at(t0), i ? 180 : 0), h = R.how[j], me = R.how[i], hot = h === 'parry' || h === 'counter' || me === 'clash', far = ids[j] === 'z' ? min(at[i], at[j]) : at[i], hitP = ev.find(e => e.pos && (hot ? /^(parry|clash)$/ : /^(graze|cut|armor)$/).test(e.type) && Math.abs(e.t - at[i]) < .03)?.pos, to = hitP ? hitP.slice() : [chest(L[j].at(far))[0], 1.18, 0];
+    say(t0, 'toss', i, { from, to, t1: far, end: hot ? 'off' : hitP ? 'hit' : h === 'evade' ? 'past' : 'gone', wall: fwd(i) * EDGE }); }
   /* 3) 音と足の合図 */
   for (const i of [0, 1]) { const m = r.m[i]; for (const [t, type, v] of m.evs || m.ev) if (t < cutAt[i] && type !== 'push') say(t, type, i, { v: v ?? 1, x: ids[i] }); for (const [t, type, v] of L[i].rev) say(t, type, i, { v: v ?? 1 }); if (m.fade) say(m.fade, 'fade', i); if (/[gz]/.test(ids[i])) say(.05, 'charge', i, { x: ids[i] }); if (m.hop && cutAt[i] > m.hop[0]) { say(m.hop[0], 'jump', i); if (cutAt[i] > m.hop[1]) say(m.hop[1], 'land', i); } }
   if (R.win >= 0) { r.hit = max(...r.dead); r.end = r.hit + .25; }

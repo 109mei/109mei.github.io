@@ -3,7 +3,7 @@
 // R・L=手を置く場所 m=重さ com=重心 I=重心まわりの回りにくさ grd=弾き返しやすさ（長い柄は受け止めるのは得意だが、弾き返すには取り回しが利かない）
 // 武器ごとの違い：cost=振るだけで、自分の体勢がどれだけ崩れるか（g=剛撃は、だれでも三つ） push=押したとき（ki=削る体勢 far=下がらせる長さ lead=先手）dodge=かわし方（in=斜め前へ入る up=担ぐ back=斜め後ろへ引く round=回り込む）verb=この武器だけの手の名 hook=払いで、刀を引っ掛ける deep=この武器だけの深さ
 // 重さと持ち方から、振りの速さ・当たり負けのしにくさ・立て直しの早さが決まる（数字を直に書かない）
-import { p2_, pow_ } from './dm.js?v=12240318';
+import { p2_, pow_ } from './dm.js?v=12240336';
 const ARM = 3.2, { abs, sqrt } = Math; // 腕二本ぶんの、手先で感じる重さ
 const make = o => {
   const yh = (o.R + o.L) / 2, h = abs(o.R - o.L) / 2, M = o.m + ARM, c = (o.m * o.com + ARM * yh) / M, I = o.I + o.m * p2_(o.com - c) + ARM * (p2_(yh - c) + h * h * .6) + .02; // 腕と武器をひとつの棒とみなしたときの、重さ・重心・回りにくさ
@@ -11,6 +11,9 @@ const make = o => {
   return { lo: o.pole ? Math.min(o.R, o.L) + .06 : 0, edge: o.pole ? o.len - o.blade : .24, blade: o.len, ...o, M, c, Ic: I, tq, wr: sqrt(tq * 1.25 / I), we: sqrt(900 / M) };
 };
 const A = { kata: make({ name: '打刀', skill: 'kaeshi', len: .715, butt: -.262, R: -.058, L: -.205, m: 1.15, com: .10, I: .060, dodge: 'in',
+    cost: { g: 3, j: 1, h: 1, s: 1 }, push: { ki: 2, far: 1, lead: .18 } }),
+  // 忍者刀：短く軽い。突くかわりに、投げナイフを飛ばす（toss）
+  shinobi: make({ name: '忍者刀', skill: 'kaeshi', toss: true, len: .56, butt: -.225, R: -.056, L: -.174, m: .80, com: .08, I: .034, dodge: 'in',
     cost: { g: 3, j: 1, h: 1, s: 1 }, push: { ki: 2, far: 1, lead: .18 } }),
   odachi: make({ name: '大太刀', skill: 'otoshi', len: .95, tipx: -.036, butt: -.355, tight: [.10, 1.62, .40], R: -.060, L: -.290, m: 1.95, com: .17, I: .165, might: 1.58, dodge: 'up',
     cost: { g: 3, u: 1, m: 1, j: 1, h: 1, s: 1 }, push: { ki: 3, far: .9, lead: .18 }, verb: { u: '薙ぐ', m: '薙ぐ', o: '押し潰す' } }),
