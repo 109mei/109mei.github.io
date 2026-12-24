@@ -1,21 +1,46 @@
 // 飛び道具。投げナイフ（Knives）と、手を離れてまた手もとへ戻ってくる斧と輪（Flight）
 import * as THREE from 'three';
-import { solid, kd0, INK } from './blades.js?v=12250211';
+import { solid, kd0, INK } from './blades.js?v=12250218';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), R = (a = 1, b = 0) => b + Math.random() * a;
 function shape() { // 切先は +Y。菱形の刃・細い握り・輪
   const P = [], I = [], a = [[0, .150, 0], [.0230, .040, 0], [0, .040, .0075], [-.0230, .040, 0], [0, .040, -.0075], [0, .006, 0]]; for (const [i, j, k] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) for (const q of [i, k, j]) { I.push(P.length / 3); P.push(...a[q]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const h = new THREE.CylinderGeometry(.0058, .0058, .070, 8); h.translate(0, -.026, 0); const r = new THREE.TorusGeometry(.0135, .0042, 6, 14); r.translate(0, -.074, 0); return [kd0(g), kd0(h), kd0(r)];
 }
+/* ---------- 大鉈の「鎖つかみ」の鎖 ----------
+   左手から相手へ飛び、胴に巻きつき、張ったまま手ぐり寄せて間合いを詰める。なぜ遠くからつかめるのかを、目で分かるようにする
+   輪はあらかじめ一列に並べた一つの形で、手から先までの長さのぶんだけ描く（drawRange）。だから、何個見えても描く回数は同じ */
+const GAP = .114, LINKS = 60;
+function linked(at) { // at(k)=k 番目の輪の [行列]。同じ形を並べて、一つにまとめる
+  const P = [], N = [], I = [], o = new THREE.TorusGeometry(.047, .0165, 4, 9).toNonIndexed(), a = V(), n3 = new THREE.Matrix3(); o.scale(1, 1.5, 1); o.computeVertexNormals(); const q = o.attributes.position, nm = o.attributes.normal; let k = 0;
+  for (const m of at) { n3.getNormalMatrix(m); for (let i = 0; i < q.count; i++) { a.fromBufferAttribute(q, i).applyMatrix4(m); P.push(a.x, a.y, a.z); a.fromBufferAttribute(nm, i).applyMatrix3(n3).normalize(); N.push(a.x, a.y, a.z); I.push(k++); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.per = q.count; return g;
+}
+class Chain {
+  constructor(scene) {
+    const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), RY = a => new THREE.Matrix4().makeRotationY(a), RX = a => new THREE.Matrix4().makeRotationX(a), M = solid('#d3dbe6', '#5d6880', { metal: true }), LN = solid(INK, INK, { line: true, w: .0024 });
+    const line = linked(Array.from({ length: LINKS }, (_, k) => T(0, -.05 - GAP * k, 0).multiply(RY(k % 2 ? Math.PI / 2 : 0)))), n = 17, wrap = linked(Array.from({ length: n * 2 }, (_, k) => RX(k < n ? .16 : -.20).multiply(T(0, k < n ? .075 : -.075, 0)).multiply(RY(k / n * Math.PI * 2)).multiply(T(.235, 0, 0)).multiply(RX(Math.PI / 2)).multiply(RY(k % 2 ? Math.PI / 2 : 0))));
+    [this.line, this.wrap] = [line, wrap].map(g => { const o = new THREE.Group(); for (const m of [M, LN]) { const q = new THREE.Mesh(g, m); q.frustumCulled = false; o.add(q); } o.position.y = -60; scene.add(o); return o; }); this.g = line; this.e = null; this.idle = 0; this.a = V(); this.b = V(); this.d = V(); // はじめの1コマだけ見えない所に置いて、塗りをまとめて用意してもらう（main.js の warm）
+  }
+  // e={ hand:()=>手, body:()=>胴, now:()=>この一合の時刻（終われば −1）, t0 出だし, ts 投げる, ta 着く, th つかむ, hit 届くか, cut 止められる時刻, cb }
+  go(e) { this.e = { ...e, st: 0 }; }
+  clear() { this.e = null; if (this.idle < 2) return; /* 塗りの用意が済むまでは、消さない */ this.line.visible = this.wrap.visible = false; }
+  update() {
+    const e = this.e; if (!e) { if (this.idle < 2 && ++this.idle === 2) this.clear(); return; } const t = e.now(), L = this.line, W = this.wrap; if (t < 0 || t < e.t0 - .02) return this.clear(); if (t >= e.cut) { if (e.st === 1 || e.st === 2) e.cb('drop', this.b); return this.clear(); } if (t < e.ts) { L.visible = W.visible = false; return; } if (!e.st) { e.st = 1; e.cb('go', e.hand()); }
+    const a = this.a.copy(e.hand()), to = this.d.copy(e.body()), s = Math.sign(to.x - a.x) || 1; to.x -= s * (e.hit ? .20 : .55); const u = (t - e.ts) / (e.ta - e.ts), back = e.hit ? 0 : sm((t - e.ta) / .24), b = this.b.lerpVectors(a, to, u < 1 ? 1 - (1 - u) ** 2 : 1 - back); if (u >= 1 && e.st === 1) { e.st = 2; e.cb(e.hit ? 'wrap' : 'miss', b); }
+    const D = a.distanceTo(b), n = Math.min(LINKS, Math.floor(D / GAP)); L.visible = n > 0 && t < e.th; if (L.visible) { this.g.setDrawRange(0, n * this.g.per); L.position.copy(b); L.quaternion.setFromUnitVectors(UP, to.copy(b).sub(a).normalize()); if (u < 1) L.rotateY(u * 5); }
+    W.visible = e.hit && u >= 1 && t < e.th + .14; if (W.visible) { const c = e.body(), k = 1 + .7 * (1 - sm((t - e.ta) / .07)); W.position.set(c.x, c.y - .10, c.z); W.rotation.set(0, t * 2 * s, .10 * s); W.scale.set(k, 1, k); } if (t > e.th + .16 || !e.hit && back >= 1) this.clear();
+  }
+}
 // 投げナイフ：三本ひと組で飛び、当たる・弾かれて回る・通り過ぎて壁に刺さる
 export class Knives {
   constructor(scene) {
-    this.scene = scene; const G = shape(), LN = solid(INK, INK, { line: true, w: .0016 }); this.sets = [0, 1, 2, 3].map(() => { const metal = solid('#eef3fb', '#7f8aa8', { metal: true }), trim = solid('#ff8a2a', '#a8501a'), glow = new THREE.MeshBasicMaterial({ color: '#ff9a3a', transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    this.scene = scene; this.chain = new Chain(scene); const G = shape(), LN = solid(INK, INK, { line: true, w: .0016 }); this.sets = [0, 1, 2, 3].map(() => { const metal = solid('#eef3fb', '#7f8aa8', { metal: true }), trim = solid('#ff8a2a', '#a8501a'), glow = new THREE.MeshBasicMaterial({ color: '#ff9a3a', transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
       const tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([-.013, -.03, 0, .013, -.03, 0, 0, -.62, 0], 3)); return { on: false, trim, glow, k: [0, 1, 2].map(() => { const g = new THREE.Group(); G.forEach((q, i) => { g.add(new THREE.Mesh(q, i ? trim : metal), new THREE.Mesh(q, LN)); }); const t = new THREE.Mesh(tail, glow); t.renderOrder = 16; g.add(t); g.tail = t; g.visible = false; g.scale.setScalar(1.25); scene.add(g); return { g, v: V(), ax: V(), w: 0 }; }) }; }); this.i = 0;
   }
   // e={from,to,t,t1,end,wall}
   go(e, hue, hit) { const s = this.sets[this.i = (this.i + 1) % this.sets.length]; Object.assign(s, { on: true, t: 0, T: Math.max(.04, e.t1 - e.t), a: V(...e.from), b: V(...e.to), end: e.end, wall: e.wall, hit }); s.glow.color.set(hue.tone[0]); s.trim.uniforms.a.value.set(hue.tone[0]); s.k.forEach((k, n) => { k.st = 'fly'; k.late = n * .010; k.dy = (n - 1) * .115; k.g.visible = true; k.g.tail.visible = true; k.g.scale.setScalar(1.25); }); }
   update(dt, cam) {
-    if (dt <= 0) return; for (const s of this.sets) if (s.on) { s.t += dt; let live = 0; for (const k of s.k) { const g = k.g; if (k.st === 'off') continue; live++;
+    this.chain.update(); if (dt <= 0) return; for (const s of this.sets) if (s.on) { s.t += dt; let live = 0; for (const k of s.k) { const g = k.g; if (k.st === 'off') continue; live++;
       if (k.st === 'fly') { const u = (s.t - k.late) / s.T, past = s.end === 'past'; if (u < 0) { g.visible = false; continue; } g.visible = true; g.position.lerpVectors(s.a, s.b, past ? u : Math.min(1, u)); g.position.y += k.dy * Math.min(1, u); const d = V().subVectors(s.b, s.a); d.y += k.dy; d.normalize(); g.quaternion.setFromUnitVectors(UP, d); g.tail.lookAt(cam.position); g.tail.quaternion.identity();
         if (past && (g.position.x - s.wall) * Math.sign(s.wall) >= -.10) { g.position.x = s.wall - Math.sign(s.wall) * .10; k.st = 'stick'; k.l = 1.3; g.tail.visible = false; s.hit?.('wall', g.position); }
         else if (!past && u >= 1) { if (s.end === 'off') { k.st = 'spin'; k.l = .75; k.v.set(-Math.sign(s.b.x - s.a.x) * R(2.0, .5), R(2.2, 1.8), R(2.6, -1.3)); k.ax.set(R(2, -1), R(2, -1), R(2, -1)).normalize(); k.w = R(16, 18); g.tail.visible = false; } else { k.st = 'off'; g.visible = false; } } }
@@ -27,7 +52,7 @@ export class Knives {
   send(f, e, cb) { (this.men ||= new Set()).add(f); (f.fly ||= new Flight(this.scene)).go(f, e, cb); }
   // 投げたまま、相手の後ろで回っている輪を呼び戻す。相手の背中を通って、手もとへ
   home(f, e, cb) { const q = f.fly; if (q?.on && q.park) q.home(f, e, cb); }
-  clear() { for (const f of this.men || []) f.fly?.stop(); for (const s of this.sets) { s.on = false; for (const k of s.k) { k.st = 'off'; k.g.visible = false; } } }
+  clear() { this.chain.clear(); for (const f of this.men || []) f.fly?.stop(); for (const s of this.sets) { s.on = false; for (const k of s.k) { k.st = 'off'; k.g.visible = false; } } }
 }
 /* ---------- 手もとへ戻ってくる武器 ----------
    手に持っている本物を、飛んでいる間だけ別の場所に描く（だから、手からは消える）。道すじは、離れた所 → 当たる所（t1）→ 手（t2）

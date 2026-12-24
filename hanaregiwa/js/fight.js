@@ -1,19 +1,19 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=12250211';
-import { ARMS } from './arms.js?v=12250211';
-import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250211';
-import { collapse, dodge, backstep, finish, flinch, twin, swingTo } from './ways.js?v=12250211';
-import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250211';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=12250211';
-import { ACTS } from './acts.js?v=12250211';
-import { kick, clutch, toss } from './acts_lib.js?v=12250211';
-import { lure, guard, FAR as SPACE } from './guard.js?v=12250211';
-import { sin, cos, atan2, hypot } from './dm.js?v=12250211';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250211';
-import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250211';
-import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250211';
-export * from './rules.js?v=12250211'; export { pose };
+import { KEYS, K } from './keys.js?v=12250218';
+import { ARMS } from './arms.js?v=12250218';
+import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250218';
+import { collapse, dodge, backstep, finish, flinch, twin, swingTo } from './ways.js?v=12250218';
+import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250218';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=12250218';
+import { ACTS } from './acts.js?v=12250218';
+import { kick, clutch, toss } from './acts_lib.js?v=12250218';
+import { lure, guard, FAR as SPACE } from './guard.js?v=12250218';
+import { sin, cos, atan2, hypot } from './dm.js?v=12250218';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250218';
+import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250218';
+import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250218';
+export * from './rules.js?v=12250218'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき
@@ -185,7 +185,7 @@ export function bout(st, ids, o = {}) {
     if (M_.k === 'grab' && m.slam) { fly(j, t, R.fall[j], 1); return; } // 抱えあげて叩きつけたあと
     if (M_.k === 'grab') { const T = M_.swap ? .52 : .40; say(t + .12, 'throw', i); if (M_.swap) { const X = (g1[j][K.rx] - L[j].at(t)[K.rx]) * fwd(j); done[j] = t + .12 + L[j].thrown(t + .12, X, T, .42, R.fall[j] || !R.back[j]) + .28; say(t + .12 + T, 'slam', j); held[j] = R.fall[j] ? 1 : R.back[j] ? 2 : 0; cutAt[j] = min(cutAt[j], t); if (R.fall[j]) sunk[j] = t + .12 + T; r.turn = [i, t + .10, T]; end = max(end, t + .12 + T); }
       else if (R.back[j]) turnAway(j, t + .10); else if (R.fall[j] && R.splat !== j) kneel(j, t + .10); else if (R.push[i] > 1 || R.splat === j) fly(j, t + .10, R.fall[j]); else wound(j, t + .08, 1, max(1, n)); return; }
-    if (R.fly === j || R.splat === j || R.push[i] >= 2 && !R.back[j]) fly(j, t + .012, R.fall[j]);
+    if (R.fly === j || R.splat === j || R.push[i] >= 2 && !R.back[j]) { if (M_.k === 'body' && !n) say(t, 'kick', i, { pos: m.kind === 'kick' ? sole(L[i].at(t), L[i].W, m.foot) : chest(L[j].at(t), L[j].W) }); /* 守りの上から飛ばした時（傷がない）も、当たった所を光と音で見せる */ fly(j, t + .012, R.fall[j]); }
     else if (R.fall[j]) { say(t, M_.k === 'body' ? 'kick' : 'break', i, { pos: M_.k === 'body' ? m.kind === 'kick' ? sole(L[i].at(t), L[i].W, m.foot) : chest(L[j].at(t), L[j].W) : chest(L[j].at(t), L[j].W) }); if (R.push[i] < 0) { L[j].tug(t, -backTo(j, t)); sunk[j] = t + .40; done[j] = t + .80; held[j] = 1; cutAt[j] = min(cutAt[j], t); say(t + .30, 'broke', j); r.log.push('broke' + j); say(t, 'pull', i); } else kneel(j, t, m.legs); }
     else if (R.push[i] < 0 && !R.back[j]) { cutAt[j] = min(cutAt[j], t); done[j] = t + L[j].tug(t, -backTo(j, t)); say(t, 'pull', i); }
     else if (R.back[j]) { if (R.push[i] < 0) say(t, 'pull', i); turnAway(j, t, m.s >= 0 ? 1 : -1); }

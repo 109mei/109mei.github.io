@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=12250211';
-import { ARMS } from './arms.js?v=12250211';
-import { MOVES, OWN, TYPES } from './moves.js?v=12250211';
-import { K, KEYS } from './keys.js?v=12250211';
-import { beat } from './fx.js?v=12250211';
-import { mark } from './ui.js?v=12250211';
+import { HUE, CAST } from './cast.js?v=12250218';
+import { ARMS } from './arms.js?v=12250218';
+import { MOVES, OWN, TYPES } from './moves.js?v=12250218';
+import { K, KEYS } from './keys.js?v=12250218';
+import { beat } from './fx.js?v=12250218';
+import { mark } from './ui.js?v=12250218';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -33,6 +33,12 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     fx.streaks(p, 16, V(s, .03, 0), { v: 6.5, sp: .20, life: .13, w: .009, len: 3, c: hot }); fx.sparks(p, 10, .5, V(s * .8, .25, 0)); fx.streaks(p, 1, V(-s * .28, 1, .25), { v: 2.5, sp: .08, life: .55, w: .014, len: .32, g: 9.8, c: [1, .78, .32] }); /* 薬きょう */ if (e.end === 'off') wait(40).then(() => { fx.sparks(to, 14, .7, V(-s, .5, 0)); snd.clank(.9, pan(to)); }); };
   // 出した形を、動くものに付けて運ぶ（手のひらの光・走る波）。f が真を返すまで、毎コマ呼ぶ
   const ride = (L, p) => { for (const q of L) { q.base.copy(p); q.m.position.copy(p); } }, along = f => { const go = () => { if (!f()) wait(1).then(go); }; go(); };
+  // 大鉈の「鎖つかみ」：左手から鎖を投げ、胴に巻きつけ、手ぐり寄せて間合いを詰める（形は knife.js の Chain）。つかむ時刻は、もとのまま
+  const chain = (e, c) => { if (!c?.ev) return; const i = e.who, j = 1 - i, s = side(i), th = due(c, i, e.t + .1), how = c.how?.[i], hit = /hit|trade/.test(how), cut = c.ev.find(x => x.who === j && x.t > e.t && x.t < th + .01 && /^(graze|cut|smash|kick)$/.test(x.type))?.t ?? 9, ts = e.t + .09;
+    M.knives.chain.go({ t0: e.t, ts, ta: ts + clamp(th - ts - .16, .09, .20), th, hit, cut: hit ? 9 : cut, now: () => S.clip === c ? S.t : -1, hand: () => M.F[i].wrist.L, body: () => M.F[j].chestPos, cb: (k, p) => { const fx = M.fx, h = HUE[skin(i)];
+      if (k === 'go') { snd.whoosh([8, 22, 32, 28, 18, 8], 1 / 60, { pan: pan(p), g: .9 }); snd.clank(.5, pan(p)); fx.streaks(p, 10, V(s, .05, 0), { v: 6, sp: .18, life: .22, w: .010, len: 2.6, c: h.glow }); return; }
+      snd.clank(k === 'wrap' ? 1 : .5, pan(p)); if (k !== 'wrap') { fx.sparks(p, 8, .4, V(-s * .5, .3, 0)); return; }
+      if (M.calm) return; fx.put('burst', p, .95, { tone: i, dur: .18, rot: s * scr() > 0 ? 0 : PI, koma: 18, v: [.4, 8, 2.2, .9] }); fx.put('ring', p, [.95, .42], { tone: i, dur: .28, v: [.18, .5, .2, .9] }); fx.sparks(p, 16, .7, V(-s * .6, .4, .1)); shock(j, .010, 3); buzz([14, 10, 18]); } }); };
   /* ---- 止め ---- */
   const drag = [null, null]; // 一人ずつの、時計のずれ
   function stick(i, n, rate, creep) { if (!M.calm && !again_()) drag[i] = { c: S.clip, s: S.t, o: 0, n, rate, creep }; } // n=止めのあと、ゆっくり動く長さ rate=その速さ creep=止めの間に進む速さ
@@ -62,7 +68,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     },
     step(e) { const f = M.F[e.who], p = f.ankle.R.y < f.ankle.L.y ? f.ankle.R : f.ankle.L; snd.step(e.v, pan(p)); if (p.y < .3 && e.v > .75) M.fx.dust(p, 0, 1, .62 * e.v); },
     cloth() { snd.cloth(1); },
-    charge(e) { const i = e.who; snd.sting('glint', .5); M.fx.charge(i, M.F[i], e.x === 'z'); glint(i); }, // 剛撃・超必殺の振りかぶり：武器と足もとが光る
+    charge(e, c) { const i = e.who; if (e.x === 'g' && arms()[i] === 'cleaver') chain(e, c); snd.sting('glint', .5); M.fx.charge(i, M.F[i], e.x === 'z'); glint(i); }, // 剛撃・超必殺の振りかぶり：武器と足もとが光る
     jump(e, c) { const i = e.who, p = chest(i); snd.dodge(pan(p)); snd.step(1, pan(p)); M.fx.jump(i, p, !!techOf(c, i)); kick(0, .5, 0); },
     land(e) { const p = chest(e.who); snd.step(1.2, pan(p)); M.fx.land(p); kick(0, -.8, .2); },
     dash(e) { const i = e.who, p = chest(i); snd.dodge(pan(p)); snd.step(1.1, pan(p)); snd.whoosh([6, 16, 24, 26, 20, 12, 6], 1 / 60, { pan: pan(p), g: .8 }); M.fx.dash(i, M.F[i], side(i)); M.gust = -side(i) * 1.5; buzz(12); }, // 一気に間合いを詰める

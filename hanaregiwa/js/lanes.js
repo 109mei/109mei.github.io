@@ -1,11 +1,11 @@
 // 奥行きの道：二人の体・腕・武器が突き抜けないように、一合ごとに、画面の手前と奥へどれだけずれるかの道すじを先に求める（横から見る画面なので、奥行きのずれは、ほとんど見えない）
 // 見るのは、いま画面に描かれる形（左右を返したあと）。ずれは二人で半分ずつ。武器どうしが合わさる瞬間は、刃と刃がちょうど触れる所へ寄せる
 // 見た目だけの計算なので、勝ち負けや、二人の端末の計算の一致には関わらない
-import { K, KEYS } from './keys.js?v=12250211';
-import { ARMS } from './arms.js?v=12250211';
-import { kin, pts, bladeAxes } from './duel.js?v=12250211';
-import { pose } from './fight.js?v=12250211';
-import { fitTo, scale } from './size.js?v=12250211';
+import { K, KEYS } from './keys.js?v=12250218';
+import { ARMS } from './arms.js?v=12250218';
+import { kin, pts, bladeAxes } from './duel.js?v=12250218';
+import { pose } from './fight.js?v=12250218';
+import { fitTo, scale } from './size.js?v=12250218';
 const { min, max, abs, sqrt, hypot, ceil } = Math, N = KEYS.length, HZ = 30, STEP = .04, H = 16, M = H * 2 + 1, clamp = (x, a, b) => min(b, max(a, x)), D = Math.PI / 180;
 // 体の部分（丸い棒）：0=頭 1=胴 2=胸 3=肩 4,5=右腕 6,7=左腕 8,9=右脚 10,11=左脚 そのあと武器
 const BODY = 12, RAD = [.112, .135, .128, .060, .050, .046, .050, .046, .078, .058, .078, .058], KP = pts(), mk = () => ({ c: new Float32Array(18 * 7), n: 0, w: 0 });

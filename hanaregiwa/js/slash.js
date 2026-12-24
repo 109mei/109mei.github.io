@@ -3,9 +3,9 @@
 // 1) 傾き（lean）：真横に払う振りは、横から見ると刃が点になり、突きに見える。刃の通る面を、体の前後の軸のまわりに傾けて、画面に大きな弧を出す
 // 2) 時間の配り方（beat）：ためて止まる → 一瞬で振り抜く → 決めた形で止まる。アニメの斬撃と同じ、緩急の差を大きくする。重い武器ほど、振りの時間は長く、止まる時間も長い
 // 3) 間合いの合わせ方（fold）：近すぎるときは、体を引かずに、ひじをたたむ・柄を短く持つ
-import { K } from './keys.js?v=12250211';
-import { sin, cos, asin, atan2 } from './dm.js?v=12250211';
-import { bladeAxes, turnBy } from './duel.js?v=12250211';
+import { K } from './keys.js?v=12250218';
+import { sin, cos, asin, atan2 } from './dm.js?v=12250218';
+import { bladeAxes, turnBy } from './duel.js?v=12250218';
 const D = 3.141592653589793 / 180, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 export const TILT = 46; // 真横の振りを、傾ける角度（度）
 // その動きの傾き（ラジアン。負なら、右が上がる＝右上から左下へ斬る）

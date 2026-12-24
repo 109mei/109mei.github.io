@@ -1,31 +1,31 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
-import { lanes, laneAt } from './lanes.js?v=12250211';
+import { lanes, laneAt } from './lanes.js?v=12250218';
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12250211';
-import { infoHTML, ownHTML } from './info.js?v=12250211';
-import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=12250211';
-import { dep, gpu } from './shared.js?v=12250211';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12250211';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, BUILD, sz, LIFE, isTech, EDGE } from './fight.js?v=12250211';
-import { wrap, kin, pts, bladeAxes } from './duel.js?v=12250211';
-import { finale } from './scene.js?v=12250211';
-import { ARMS as WPN } from './arms.js?v=12250211';
-import { fitTo } from './size.js?v=12250211';
-import { makeStage } from './stage.js?v=12250211';
-import { FX } from './fx.js?v=12250211';
-import { Sound } from './audio.js?v=12250211';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12250211';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12250211';
-import { Knives } from './knife.js?v=12250211';
-import { ACTS } from './acts.js?v=12250211';
-import { Preview } from './preview.js?v=12250211';
-import { Cutin } from './cutin.js?v=12250211';
-import { makeFire } from './fire.js?v=12250211';
-import { course, dummy } from './keiko.js?v=12250211';
-import { Online } from './online.js?v=12250211';
-import { Select } from './select.js?v=12250211';
-import { canNet, newRoom, tidy } from './net.js?v=12250211';
+import { helpHTML } from './help.js?v=12250218';
+import { infoHTML, ownHTML } from './info.js?v=12250218';
+import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=12250218';
+import { dep, gpu } from './shared.js?v=12250218';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12250218';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, BUILD, sz, LIFE, isTech, EDGE } from './fight.js?v=12250218';
+import { wrap, kin, pts, bladeAxes } from './duel.js?v=12250218';
+import { finale } from './scene.js?v=12250218';
+import { ARMS as WPN } from './arms.js?v=12250218';
+import { fitTo } from './size.js?v=12250218';
+import { makeStage } from './stage.js?v=12250218';
+import { FX } from './fx.js?v=12250218';
+import { Sound } from './audio.js?v=12250218';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12250218';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12250218';
+import { Knives } from './knife.js?v=12250218';
+import { ACTS } from './acts.js?v=12250218';
+import { Preview } from './preview.js?v=12250218';
+import { Cutin } from './cutin.js?v=12250218';
+import { makeFire } from './fire.js?v=12250218';
+import { course, dummy } from './keiko.js?v=12250218';
+import { Online } from './online.js?v=12250218';
+import { Select } from './select.js?v=12250218';
+import { canNet, newRoom, tidy } from './net.js?v=12250218';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -37,7 +37,7 @@ const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound();
 let W = 1, H = 1, ui = 0, F, world, fx, knives, cut, prev, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 const back = new THREE.Scene(); // 二人の奥行きだけを先に描く場面（shared.js の dep へ）
-import { post } from './post.js?v=12250211'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
+import { post } from './post.js?v=12250218'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(post.ratio(ratio)); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
 function draw(to = null) { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); if (F) for (const f of F) f.flush(R); R.setRenderTarget(dep); R.render(back, cam); return post.draw(R, { scene, back, cam, world, fx, F, cut, to }); } // to=描く先（ふだんは画面。確かめる道具だけが、別の絵へ描く）。返り値 'srgb'＝画面の色に直したあとの値
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { if (sel.open) framing(); else { half = .2; shot(shots.title()); } } else if (F && playing()) measure(); });
@@ -220,10 +220,12 @@ function opening() {
 const plan = () => { if (S.foe) S.plan = S.foe.pick(S.st); };
 // i=0 自分（左） 1=相手 s=札の番号
 function press(i, s) {
-  if (i || S.skip || S.ke?.busy) return; if (S.phase === 'exec' && S.ke) return; if (S.phase === 'exec') { S.buf[i] = s; deck.mark(s, 'next'); buzz(8); snd.tick(.62); return; }
-  const was = S.pick[i]; if (S.phase !== 'pick' || was && !(S.mode === 'net' && net.free)) return; /* 友達との対戦では、相手が選び終わるまで、何度でも選びなおせる */ const st = now(); if (st.fall?.[i] && !ready(st, i)) return; const m = slotOf(st, i, s); if (!m) { deny(st, i, s); return; } if (m === was) return; snd.start(); buzz(14); S.pick[i] = m; deck.mark(s, 'sel'); if (S.mode === 'net') { gauges[1].muse(true); net.pick(m, S.tail ? (S.tail.t - (S.last.to0 ?? S.last.to)) * 1000 : 99999); if (!was) again_(); return; }
+  if (i || S.skip || S.ke?.busy) return; if (S.phase === 'exec' && S.ke) return; if (S.phase === 'exec' && S.mode === 'net' && performance.now() - lockT < 450) { late(s); return; } /* 選びなおすつもりで押した手を、次の手として出さない */ if (S.phase === 'exec') { S.buf[i] = s; deck.mark(s, 'next'); buzz(8); snd.tick(.62); return; }
+  const was = S.pick[i]; if (S.phase === 'pick' && was && was !== '_' && S.mode === 'net' && net.play && !net.free) { late(s); return; } if (S.phase !== 'pick' || was && !(S.mode === 'net' && net.free)) return; /* 友達との対戦では、相手が選び終わるまで、何度でも選びなおせる */ const st = now(); if (st.fall?.[i] && !ready(st, i)) return; const m = slotOf(st, i, s); if (!m) { deny(st, i, s); return; } if (m === was) return; snd.start(); buzz(14); S.pick[i] = m; deck.mark(s, 'sel'); if (S.mode === 'net') { gauges[1].muse(true); net.pick(m, S.tail ? (S.tail.t - (S.last.to0 ?? S.last.to)) * 1000 : 99999); if (!was) again_(); return; }
   S.pick[1] = S.plan; run(st, S.pick);
 }
+// 友達との対戦で、二人とも決まったあとに押した：間に合わなかったことを知らせる
+let lockT = -1e9; const late = s => { if (SLOT[S.pick[0]] === s) return; deck.no(s); snd.tick(.62); const e = $('#hint'), n = S.n; e.textContent = '二人とも決まったので、もう選びなおせない。'; e.hidden = false; wait(1500).then(() => { if (S.n === n) e.hidden = true; }); };
 // 出せない手を押した：わけを、その札の上にひとこと
 const WHY = { none: '必殺ゲージが足りない。', calm: `必殺ゲージが${RULE.zcost}つたまるか、体力が${RULE.last}以下になると出せる。`, used: '超必殺は、勝負を通して1回だけ。もう使った。', wall: '壁を背にしていて、下がれない。', empty: 'クナイを使いきった。かわすが決まると、1本拾う。', out: '投げた輪が、まだ戻っていない。', set: '罠は、もう置いてある。', full: '力は、もういっぱい。', blood: '体力が足りない。', back: '背中を取られているので、出せない。', down: '崩れて、動けない。' };
 function deny(st, i, s) { if (!S.pick[i]) deck.mark(null); deck.no(s); snd.tick(.62); peek(s); const n = ++denyN; wait(2.4e3).then(() => { if (n === denyN && !held?.open) peek(null); }); } let denyN = 0;
@@ -299,7 +301,7 @@ function title(first) {
 function ending() { const n = S.mode === 'net', me = n && net.me?.ready, fo = n && net.foe?.ready, e = $('#endn'); $('#again').hidden = n && !net.foe; $('#again span').textContent = me ? '相手を待っています' : 'もう一度'; $('#again').classList.toggle('wait', !!me); e.hidden = !(fo && !me); e.textContent = '友達は「もう一度」を選びました'; }
 /* ---------- 友達との対戦 ---------- 部屋で会い、キャラを選んで、二人とも「準備OK」を押すと始まる */
 // 二人の造形を読みこんでから、go を始める。読みこみに失敗したら、やり直す。だめなら二人ともロビーへ
-async function gather(who, go) { const id = net.id, n = net.n, live = () => net.play && net.id === id && net.n === n && S.who === who; shut(); awake(); snd.wake(); document.body.classList.remove('away', 'faint'); await until(() => !busy); if (!net.play || net.id !== id || net.n !== n) return; S.who = who; loadIcons([arms()[0]]).catch(() => { }); for (let k = 0; k < 4; k++) { if (!live() || await go()) return; await wait(700 * (k + 1)); } if (live()) { net.stop(); net.on.back('通信が悪く、キャラを読み込めませんでした。'); } }
+async function gather(who, go) { document.body.classList.remove('kime'); const id = net.id, n = net.n, live = () => net.play && net.id === id && net.n === n && S.who === who; shut(); awake(); snd.wake(); document.body.classList.remove('away', 'faint'); await until(() => !busy); if (!net.play || net.id !== id || net.n !== n) return; S.who = who; loadIcons([arms()[0]]).catch(() => { }); for (let k = 0; k < 4; k++) { if (!live() || await go()) return; await wait(700 * (k + 1)); } if (live()) { net.stop(); net.on.back('通信が悪く、キャラを読み込めませんでした。'); } }
 const net = new Online({
   lobby: () => { if (S.phase === 'title') room(); else if (S.phase === 'end') ending(); },
   back: async why => { document.body.classList.remove('away'); await until(() => !busy); if (net.play || S.mode !== 'net') return; if (S.phase !== 'title') { title(); const e = $('#hint'); wait(900).then(() => { e.textContent = why || '友達が、ロビーに戻りました。'; e.hidden = false; wait(2600).then(() => { e.hidden = true; }); }); } },
@@ -312,7 +314,8 @@ const net = new Online({
       hud(true); for (const i of [0, 1]) { gauges[i].life(S.st.life[i], true); poseA[i].set(S.st.p[i]); F[i].first = true; F[i].pose(poseA[i], 0); } deck.build(arms()[0]); deck.mark(null); sync(); deck.enter(); measure(); G.auto = true; bearing(); follow(true); call('つづき', .9); snd.song('fight', true); net.turn(); if (S.st.fall[0]) opening(); }); return true;
   }),
   chosen: () => { if (S.phase === 'pick') gauges[1].ket(true); },
-  go: (r, st, ids) => { gauges[1].ket(false); gauges[1].muse(false); if (S.pick[0] !== ids[0]) deck.mark(SLOT[ids[0]] ?? null, 'sel'); /* 選びなおしが、相手の決めたあとに届いた */ run(st, ids, r); },
+  shut: () => { document.body.classList.add('kime'); },
+  go: (r, st, ids) => { lockT = performance.now(); document.body.classList.remove('kime'); gauges[1].ket(false); gauges[1].muse(false); if (S.pick[0] !== ids[0]) deck.mark(SLOT[ids[0]] ?? null, 'sel'); /* 選びなおしが、相手の決めたあとに届いた */ run(st, ids, r); },
   fix: st => { S.tail = null; S.st = st; keep(.12); sync(); },
   gone: async was => { document.body.classList.remove('away'); await until(() => !busy); if (net.play || S.mode !== 'net') return; if (S.phase === 'title') room(); else if (S.phase === 'end') ending(); else if (S.mode === 'net') title(); },
   quiet: b => { document.body.classList.toggle('faint', b); if (S.phase === 'title') room(); },
