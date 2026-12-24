@@ -1,11 +1,11 @@
 // 音の出し方。波形は forge.js が計算で作り、録音から作った音と曲（assets/snd/。書き出しは snd/）を重ねる。ここでは重ね方・大きさ・場所・響き・静けさを決める
-import { VOICE, TAKES, SR } from './forge.js?v=12240904';
+import { VOICE, TAKES, SR } from './forge.js?v=12250115';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const REC = { clang: 3, ping: 1, smash: 1, body2: 1, glint: 1, ooh: 2, open: 1, brink: 1, ougi: 1, kime: 1, cheer: 2, win: 1, lose: 1 }, SONG = { title: [64 * 60 / 92, ['title']], fight: [24 * 4 * 60 / 140, ['fight1', 'fight2', 'fight3']] }, MURMUR = 9 /* ここまで長さ（秒） */, MUSIC = 1.2;
 // 曲。同じ長さの層を、同じ頭からいっせいに鳴らし、場面の熱さ（0〜1）で重ねる。1=探り合い（いつも） 2=斬り合い 3=山場
 class Band {
   constructor(c, out) { this.c = c; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.g = c.createGain(); this.lp.connect(this.g).connect(out); this.b = {}; this.v = []; this.id = 0; this.heat = 0; this.now = ''; }
-  get(n) { const p = this.b[n] ||= fetch(new URL(`../assets/snd/${n}.mp3?v=12240904`, import.meta.url)).then(r => { if (!r.ok) throw new Error(n + r.status); return r.arrayBuffer(); }).then(d => new Promise((y, z) => { this.c.decodeAudioData(d, y, z)?.catch?.(() => { }); })); if (!p.kept) { p.kept = true; p.catch(() => { if (this.b[n] === p) delete this.b[n]; }); } return p; } // 読めなかったものは覚えておかず、次にもう一度取りに行く（電波が切れたとき）
+  get(n) { const p = this.b[n] ||= fetch(new URL(`../assets/snd/${n}.mp3?v=12250115`, import.meta.url)).then(r => { if (!r.ok) throw new Error(n + r.status); return r.arrayBuffer(); }).then(d => new Promise((y, z) => { this.c.decodeAudioData(d, y, z)?.catch?.(() => { }); })); if (!p.kept) { p.kept = true; p.catch(() => { if (this.b[n] === p) delete this.b[n]; }); } return p; } // 読めなかったものは覚えておかず、次にもう一度取りに行く（電波が切れたとき）
   stop(f = .8) { const t = this.c.currentTime; for (const v of this.v) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, f / 3); try { v.s.stop(t + f * 2); } catch { } } this.v = []; }
   async go(k, f = .8) { const id = ++this.id; this.now = k; this.t0 = performance.now(); this.fail = false; this.stop(f); if (!k) return; const [L, N] = SONG[k], B = await Promise.all(N.map(n => this.get(n))).catch(e => { if (id === this.id) this.fail = true; throw e; }); if (id !== this.id) return; const t = this.c.currentTime + .03; this.v = B.map((b, i) => { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + L; g.gain.value = this.level(i); s.connect(g).connect(this.lp); s.start(t, .25); return { s, g }; }); }
   level(i) { const u = [1, (this.heat - .22) / .26, (this.heat - .62) / .22][i], x = clamp(u, 0, 1); return x * x * (3 - 2 * x); }
@@ -15,7 +15,7 @@ export class Sound {
   constructor() { this.vol = .85; this.on = true; this.sv = 8; this.mv = 7; /* 設定の大きさ（0〜10） */ this.raw = {}; this.last = {}; this.gu = 0; this.beatT = 0; this.tk = 0; this.tune = ''; this.music = true;
     const order = ['tap', 'snap', 'swish', 'drop', 'cloth', 'step', 'clash', 'parry', 'body', 'cut', 'stab', 'bang', 'clank', 'hum', 'fall', 'kneel', 'chime'], q = order.flatMap((k, i) => Array.from({ length: TAKES[k] }, (_, v) => [k, v, i])).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a.slice(0, 2)); // 読み込みのあいだに打ち出しておく
     const here = () => { const n = q.find(([k, v]) => !this.raw[k]?.[v]); if (!n) return; this.wave(...n); setTimeout(here, 30); };
-    try { const w = new Worker(new URL('./forge.js?v=12240904', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [k, v, b] }) => { (this.raw[k] ||= [])[v] ||= b; if (!--this.left) w.terminate(); }; w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); }; this.left = q.length; for (const n of q) w.postMessage(n); } catch { setTimeout(here, 50); } } // 裏で作れない環境では、手の空いたときに少しずつ
+    try { const w = new Worker(new URL('./forge.js?v=12250115', import.meta.url), { type: 'module' }); w.onmessage = ({ data: [k, v, b] }) => { (this.raw[k] ||= [])[v] ||= b; if (!--this.left) w.terminate(); }; w.onerror = e => { e.preventDefault?.(); w.terminate(); here(); }; this.left = q.length; for (const n of q) w.postMessage(n); } catch { setTimeout(here, 50); } } // 裏で作れない環境では、手の空いたときに少しずつ
   wave(k, v) { return (this.raw[k] ||= [])[v] ||= VOICE[k](v); }
   // 音が止まったままになっていないか：別のアプリから戻ったとき・通信をつなぎ直したとき・イヤホンをつなぎ替えたときに、時計が進んでいなければ作り直す
   start() { // 用意に失敗したら、音なしで遊べるようにする（二度は試さない）
@@ -72,6 +72,7 @@ export class Sound {
   clash(k, pan) { this.quiet(.35, .18, .7); this.play('clang', .50 * k, { pan, send: .3, vary: .08 }); this.play('clash', 1.2 * k, { pan, send: .32 }); this.play('drop', .26 * k, { rate: 1.5, send: .2 }); }
   kick(k, pan) { this.quiet(.35, .16, .6); this.play('body2', .55 + .35 * k, { pan, send: .16, vary: .06 }); this.play('body', 1.15 * k, { pan, send: .14 }); this.play('cloth', 1, { t: .012, pan }); } // 蹴りが入った
   bang(k, pan, box) { this.play('bang', .45 + .6 * k, { pan, send: .30, vary: .08, v: box ? 1 + (Math.random() * 2 | 0) : 0 }); this.play('body', .40 * k, { pan }); } // 壁に当たる。box=貨物の箱（鉄が響く）
+  gun(pan) { this.quiet(.3, .18, .8); this.play('bang', 1.05, { pan, rate: 1.35, send: .42 }); this.play('smash', .42, { pan, rate: 1.9, send: .3 }); this.play('body2', .5, { pan, rate: 1.5 }); this.play('clank', .22, { pan, rate: 1.5, t: .05 }); } // 短銃
   near(pan) { this.play('hum', .8, { pan, rate: 1.3, send: .5 }); this.play('cloth', .8, { pan, rate: 1.3 }); }
   cut(stab, pan) { this.quiet(.05, .75, 1.6); this.play('body2', .85, { pan, send: .2 }); this.play(stab ? 'stab' : 'cut', stab ? 1.5 : 1.3, { pan, send: .34 }); this.play('drop', .60, { rate: .92, send: .45, t: .012 }); this.play('hum', .7, { t: .05, rate: .9, send: .7 }); }
   graze(k, stab, pan) { this.quiet(.2, .26, .8); this.play('body2', .70 * k, { pan, send: .15, vary: .08 }); this.play(stab ? 'stab' : 'cut', .85 * k, { pan, send: .22, rate: 1.14 }); this.play('drop', .34 * k, { rate: 1.15, send: .3, t: .010 }); this.play('cloth', .8, { pan, t: .02, rate: 1.2 }); }

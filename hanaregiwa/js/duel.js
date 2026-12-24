@@ -1,46 +1,58 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=12240904';
-import { ARMS } from './arms.js?v=12240904';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12240904'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12240904'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=12250115';
+import { ARMS } from './arms.js?v=12250115';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12250115'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12250115'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
 export const arm = (st, i) => ARMS[st.w?.[i] || 'kata'];
 /* ---------- 動きの台帳 ---------- 自分から相手を見た向きが +x、自分の右手側が +z */
 const FEET = { fl: [-.36, -.10, -38, 16], fr: [.24, .09, 2, 0] };
-const FL = ['fLx', 'fLz', 'fLw', 'fLp', 'fLy'].map(n => K[n]), FR = ['fRx', 'fRz', 'fRw', 'fRp', 'fRy'].map(n => K[n]), FOOT = [...FL.slice(0, 4), ...FR.slice(0, 4)], LOCAL = KEYS.filter(k => !/^(r[xzy]|f[LR])/.test(k)), BLADE_ = ['kx', 'ky', 'kz', 'kp', 'kw', 'kt', 'kr', 'wx', 'wy', 'wz', 'gl', 'gr', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz', 'jRx', 'jRy', 'jRz', 'jLx', 'jLy', 'jLz', 'gs'].map(k => K[k]), MASS = KEYS.map((_, i) => i).filter(i => !BLADE_.includes(i) && !/^f[LR]/.test(KEYS[i]) && i !== K.ry);
+const FL = ['fLx', 'fLz', 'fLw', 'fLp', 'fLy'].map(n => K[n]), FR = ['fRx', 'fRz', 'fRw', 'fRp', 'fRy'].map(n => K[n]), FOOT = [...FL.slice(0, 4), ...FR.slice(0, 4)], LOCAL = KEYS.filter(k => !/^(r[xzy]|f[LR])/.test(k)), BLADE_ = ['kx', 'ky', 'kz', 'kp', 'kw', 'kt', 'kr', 'wx', 'wy', 'wz', 'gl', 'gr', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz', 'jRx', 'jRy', 'jRz', 'jLx', 'jLy', 'jLz', 'gs', 'lp', 'lw', 'lt', 'lr', 'ex', 'ec', 'gv', 'lv', 'qo', 'lo'].map(k => K[k]), MASS = KEYS.map((_, i) => i).filter(i => !BLADE_.includes(i) && !/^f[LR]/.test(KEYS[i]) && i !== K.ry);
 // 振りの連鎖。腰がまず回り、上体・手が続き、刃はいちばん遅れて走る（切先がむちのように最後に加速する）。当たる瞬間に、すべてがそろう
-const GRP = new Uint8Array(N); for (const [g, L] of [[1, ['hx', 'hy', 'hz', 'hp', 'hr', 'hw']], [2, ['sp', 'sr', 'sw', 'np', 'nr', 'nw']], [3, ['kx', 'ky', 'kz', 'gs']], [4, ['kp', 'kw', 'kt', 'kr']]]) for (const n of L) GRP[K[n]] = g;
+const GRP = new Uint8Array(N); for (const [g, L] of [[1, ['hx', 'hy', 'hz', 'hp', 'hr', 'hw']], [2, ['sp', 'sr', 'sw', 'np', 'nr', 'nw']], [3, ['kx', 'ky', 'kz', 'gs']], [4, ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'ex', 'ec', 'es']]]) for (const n of L) GRP[K[n]] = g;
 const SHIFT = [0, .046, .026, 0, -.030], CHAIN = [null, u => u * u * (3 - 2 * u), u => u * u * (2.2 - 1.2 * u), u => u * u * (1.6 - .6 * u), u => u * u * u * (1.6 - .6 * u)], GI = [0, 1, 2, 3, 4].map(g => [...GRP.keys()].filter(j => GRP[j] === g)); // SHIFT=先に出る（遅れる）時間
 const LEAD = { hit: u => u * (1.30 - .30 * u), in: u => u * (.62 + .38 * u) }, ROOT = [K.rx, K.rz, K.ry]; // 体は刀より先に出る
 // 左手が前の持ち方：右手が前の形で書いた動きを、鏡に映して使う
-const SIDE = ['kz', 'kt', 'kw', 'kr', 'hz', 'hr', 'hw', 'sr', 'sw', 'nw', 'nr'], swapF = f => [f[0], -f[1], -(f[2] ?? 0), f[3] ?? 0, f[4] ?? 0], HANDS = [['gl', 'gr'], ['lx', 'qx'], ['ly', 'qy'], ['lz', 'qz']];
-export function turnOver(k) { const o = { ...k }; for (const n of [...SIDE, 'z', 'y', 'lz', 'qz']) if (o[n] !== undefined) o[n] = -o[n]; for (const [a, b] of HANDS) { const u = o[a], v = o[b]; delete o[a]; delete o[b]; if (v !== undefined) o[a] = v; if (u !== undefined) o[b] = u; } delete o.fl; delete o.fr; if (k.arc) o.arc = [k.arc[0], k.arc[1], -k.arc[2]]; if (k.fr) o.fl = swapF(k.fr); if (k.fl) o.fr = swapF(k.fl); return o; }
+const SIDE = ['kz', 'kt', 'kw', 'kr', 'lt', 'lw', 'lr', 'hz', 'hr', 'hw', 'sr', 'sw', 'nw', 'nr'], swapF = f => [f[0], -f[1], -(f[2] ?? 0), f[3] ?? 0, f[4] ?? 0], HANDS = [['gl', 'gr'], ['lx', 'qx'], ['ly', 'qy'], ['lz', 'qz'], ['lv', 'gv'], ['lo', 'qo'], ['bLx', 'bRx'], ['bLy', 'bRy'], ['bLz', 'bRz']];
+export function turnOver(k) { const o = { ...k }; for (const n of [...SIDE, 'z', 'y', 'lz', 'qz', 'bLz', 'bRz']) if (o[n] !== undefined) o[n] = -o[n]; for (const [a, b] of HANDS) { const u = o[a], v = o[b]; delete o[a]; delete o[b]; if (v !== undefined) o[a] = v; if (u !== undefined) o[b] = u; } delete o.fl; delete o.fr; if (k.arc) o.arc = [k.arc[0], k.arc[1], -k.arc[2]]; if (k.fr) o.fl = swapF(k.fr); if (k.fl) o.fr = swapF(k.fl); return o; }
 export const mirror = p => { const o = Float64Array.from(p); for (const n of SIDE) o[K[n]] = -o[K[n]]; return o; };
 export const hold = (W, k) => W.mir ? turnOver(k) : k, feetOf = W => W.pole ? hold(W, FEETP) : FEET, lockOf = W => W.pole ? hold(W, LOCKP()) : { ...LOCK, ...FEET };
 export const EASE = { soft: u => 1 - p2_(1 - u), hit: u => u * u * (1.6 - .6 * u), out: u => 1 - p3_(1 - u), in: u => u * u, lin: u => u, fall: u => pow_(u, 2.4) };
 // p0=今の姿勢（世界座標）。o=[x,z,向き] を原点に、書いた項目だけを順に変えていく。足は書かなければ地面に付いたまま
-export function weave(p0, o, keys) {
-  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
+// 武器の角度は、360度まわすと同じ向きになる。頭上で回す・風車のように回す動きのあと、そのままの数で次へつなぐと逆に回って戻るので、一周ぶんの差を取ってからつなぐ
+const ROUND = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'hp']; /* hp=宙返り。体の前後の回転も、一周したら元の向き */ export const TURNS = ['ry', 'fLw', 'fRw', ...ROUND].map(k => K[k]);
+// 前のコマ a に、いちばん近い数え方へそろえる（記録の1コマのあいだに、体や刃が一回転して見えないように）
+export const near = (p, a, o = 0, b = 0) => { for (const j of TURNS) { const d = p[o + j] - a[b + j]; if (d > 180 || d < -180) p[o + j] -= 360 * Math.round(d / 360); } return p; };
+export function weave(p0_, o, keys, vf) { // vf=足の速さの上限（m/秒）。書かなければ、歩くときの速さ。蹴りや、つま先で回る動きは速くする
+  let p0 = p0_; for (const k of ROUND) if (abs(p0[K[k]]) > 180) { if (p0 === p0_) p0 = Float64Array.from(p0_); const q = keys.find(n => n[k] !== undefined)?.[k] ?? 0; p0[K[k]] = q + wrap(p0[K[k]] - q); }
+  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; cur.ex = cur.ec = cur.es = cur.bRx = cur.bRy = cur.bRz = cur.bLx = cur.bLy = cur.bLz = 0; /* 刃の伸びと通り方は、書いてある間だけ */ const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
   const d0 = o[2] + y - p0[K.ry]; if (abs(d0) > 1) { P[0][K.ry] += d0; } let fl = FL.map(i => p0[i]), fr = FR.map(i => p0[i]); for (const f of [fl, fr]) f[2] = o[2] + y + wrap(f[2] - o[2] - y); FL.forEach((i, j) => P[0][i] = fl[j]); FR.forEach((i, j) => P[0][i] = fr[j]);
-  for (const { t, e, arc, x: X, z: Z, y: Yw, fl: a, fr: b, ...ch } of keys) { // arc=手が通る弧のふくらみ（まっすぐな線から、いちばん離れる量）
-    if (t <= T[T.length - 1] + 1e-4) continue; Object.assign(cur, ch); if (X !== undefined) x = X; if (Z !== undefined) z = Z; if (Yw !== undefined) y = Yw; const rx = o[0] + x * co - z * so, rz = o[1] + x * so + z * co, ry = o[2] + y, c = cos(ry * D), s = sin(ry * D), w = f => [rx + f[0] * c - f[1] * s, rz + f[0] * s + f[1] * c, ry + (f[2] ?? 0), f[3] ?? 0, f[4] ?? 0];
-    if (a) fl = w(a); if (b) fr = w(b); const v = new Float64Array(N); for (const k of LOCAL) v[K[k]] = cur[k]; v[K.rx] = rx; v[K.rz] = rz; v[K.ry] = ry; FL.forEach((i, j) => v[i] = fl[j]); FR.forEach((i, j) => v[i] = fr[j]); T.push(t); P.push(v); E.push(e || 0); R.push(arc || 0);
+  const ways = []; for (const { t, via, e, arc, arc2, x: X, z: Z, y: Yw, fl: a, fr: b, ...ch } of keys) { // arc=手が通る弧のふくらみ（まっすぐな線から、いちばん離れる量） arc2=左手の弧 via=途中の通り道
+    if (via) { ways.push([t, ch]); continue; } if (t <= T[T.length - 1] + 1e-4) continue; Object.assign(cur, ch); if (X !== undefined) x = X; if (Z !== undefined) z = Z; if (Yw !== undefined) y = Yw; const rx = o[0] + x * co - z * so, rz = o[1] + x * so + z * co, ry = o[2] + y, c = cos(ry * D), s = sin(ry * D), w = f => [rx + f[0] * c - f[1] * s, rz + f[0] * s + f[1] * c, ry + (f[2] ?? 0), f[3] ?? 0, f[4] ?? 0];
+    if (a) fl = w(a); if (b) fr = w(b); const v = new Float64Array(N); for (const k of LOCAL) v[K[k]] = cur[k]; v[K.rx] = rx; v[K.rz] = rz; v[K.ry] = ry; FL.forEach((i, j) => v[i] = fl[j]); FR.forEach((i, j) => v[i] = fr[j]); T.push(t); P.push(v); E.push(e || 0); R.push(arc || arc2 ? [...(arc || [0, 0, 0]), ...(arc2 || [])] : 0);
   }
   const n = T.length, M = P.map(() => new Float64Array(N)); // 行き過ぎのない三次補間（PCHIP）
   for (let i = 1; i < n - 1; i++) for (let j = 0; j < N; j++) { const h0 = T[i] - T[i - 1], h1 = T[i + 1] - T[i], a = (P[i][j] - P[i - 1][j]) / h0, b = (P[i + 1][j] - P[i][j]) / h1; if (a * b > 0) { const w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; M[i][j] = (w1 + w2) / (w1 / a + w2 / b); } }
-  const S = [FL, FR].map(F => steps(T, P, F));
-  return { T, P, M, E, R, S, hit: E.indexOf('hit'), k: 1, end: T[n - 1] };
+  const S = [FL, FR].map(F => steps(T, P, F, vf)); for (const [t, ch] of ways) bend(T, P, M, E, R, S, t, ch);
+  return { T, P, M, E, R, S, hit: E.indexOf('hit'), hits: E.flatMap((e, i) => e === 'hit' ? [i] : []), k: 1, end: T[n - 1] }; // hits=振り（何度も斬る動きでは、二つ以上）
+}
+// 通り道（via: 1 の鍵）：書いた項目だけ、その時刻にその値を通す。書かなかった項目と足の運びは、鍵がないときと同じまま。振りかぶりで、手を体の外側へ回す時などに使う。当たり（e のある区間）の途中には置けない（弧は arc で書く）
+function bend(T, P, M, E, R, S, t, ch) {
+  let i = 0; while (i < T.length - 1 && t >= T[i + 1]) i++; if (i > T.length - 2 || E[i + 1] || t - T[i] < .01 || T[i + 1] - t < .01) return;
+  const h = T[i + 1] - T[i], u = (t - T[i]) / h, u2 = u * u, u3 = u2 * u, A = P[i], B = P[i + 1], a = M[i], b = M[i + 1], v = new Float64Array(N), m = new Float64Array(N); for (let j = 0; j < N; j++) { v[j] = (2 * u3 - 3 * u2 + 1) * A[j] + (u3 - 2 * u2 + u) * h * a[j] + (3 * u2 - 2 * u3) * B[j] + (u3 - u2) * h * b[j]; m[j] = (6 * u2 - 6 * u) / h * (A[j] - B[j]) + (3 * u2 - 4 * u + 1) * a[j] + (3 * u2 - 2 * u) * b[j]; }
+  T.splice(i + 1, 0, t); P.splice(i + 1, 0, v); M.splice(i + 1, 0, m); E.splice(i + 1, 0, 0); R.splice(i + 1, 0, 0); for (const L of S) for (const q of L) { if (q.a > i) q.a++; if (q.b > i) q.b++; }
+  for (const k in ch) { const j = K[k]; if (j === undefined) continue; v[j] = ch[k]; for (let q = max(1, i); q <= min(T.length - 2, i + 2); q++) { const h0 = T[q] - T[q - 1], h1 = T[q + 1] - T[q], c = (P[q][j] - P[q - 1][j]) / h0, d = (P[q + 1][j] - P[q][j]) / h1; M[q] = q === i + 1 ? M[q] : Float64Array.from(M[q]); M[q][j] = c * d > 0 ? (3 * h1 + 3 * h0) / ((2 * h1 + h0) / c + (h1 + 2 * h0) / d) : 0; } }
 }
 // 足の運び：歩ごとの［離れる時刻, 着く時刻, 前の形, 次の形］。歩幅に対して時間が足りないときは、前後の立っている間へ伸ばす。それでも足りなければ、次の一歩とまとめる
-const VF = 5.6; function steps(T, P, F) {
+const VF = 5.6; function steps(T, P, F, vf = VF) {
   const L = [], n = T.length, far = (a, b) => hypot(P[b][F[0]] - P[a][F[0]], P[b][F[1]] - P[a][F[1]]); let i = 0; while (i < n - 1) { if (far(i, i + 1) < .004 && abs(P[i + 1][F[2]] - P[i][F[2]]) < .5 && abs(P[i + 1][F[3]] - P[i][F[3]]) < .5 && abs(P[i + 1][F[4]] - P[i][F[4]]) < .004) { i++; continue; } L.push({ a: i, b: i + 1, t0: T[i], t1: T[i + 1], d: far(i, i + 1) }); i++; }
-  const w = q => q.d * 1.5 / VF; for (let k = 0; k < L.length; k++) { const q = L[k]; let lack = w(q) - (q.t1 - q.t0); if (lack <= 0) continue; const lo = k ? L[k - 1].t1 : 0, e = min(lack, max(0, q.t0 - lo - .01) * .9); q.t0 -= e; lack -= e; if (lack <= 0) continue; const nx = L[k + 1], hi = nx ? nx.t0 : T[n - 1], g = min(lack, max(0, hi - q.t1)); q.t1 += g; lack -= g; if (lack <= .012 || !nx) continue; // 次の一歩と時間を分け合う
-    const d2 = far(q.a, nx.b); if (d2 < q.d + nx.d * .45) { L.splice(k, 2, { a: q.a, b: nx.b, t0: q.t0, t1: nx.t1, d: d2 }); k--; } else { const s = min(lack, max(0, nx.t1 - nx.t0 - w(nx))); q.t1 += s; nx.t0 += s; } }
-  return L;
+  const w = q => q.d * 1.5 / vf; for (let k = 0; k < L.length; k++) { const q = L[k]; let lack = w(q) - (q.t1 - q.t0); if (lack <= 0) continue; const lo = k ? L[k - 1].t1 : 0, e = min(lack, max(0, q.t0 - lo - .01) * .9); q.t0 -= e; lack -= e; if (lack <= 0) continue; const nx = L[k + 1], hi = nx ? nx.t0 : T[n - 1], g = min(lack, max(0, hi - q.t1)); q.t1 += g; lack -= g; if (lack <= .012 || !nx) continue; // 次の一歩と時間を分け合う
+    const d2 = far(q.a, nx.b); if (d2 < q.d + nx.d * .45) { L.splice(k, 2, { a: q.a, b: nx.b, t0: q.t0, t1: nx.t1, d: d2 }); k--; } else { const s = min(lack, max(0, nx.t1 - nx.t0 - max(.05, w(nx)))); q.t1 += s; nx.t0 += s; } }
+  return L; // 分け合うとき、次の一歩の時間を0にしない（その場で足首だけ動く一歩は、要る時間が0なので、0÷0で足の場所が壊れる）
 }
 // 向きの数え方（一周ぶんのずれ）を、いまの姿勢にそろえる。そろえないと、つなぎ目で体が一回転する
 export function cont(tr, ry) { const d = Math.round((tr.P[0][K.ry] - ry) / 360) * 360; if (d) for (const P of tr.P) { P[K.ry] -= d; P[FL[2]] -= d; P[FR[2]] -= d; } return tr; }
@@ -49,16 +61,47 @@ function chain(tr, t, H, out) {
   const { T, P, M, E, R } = tr, t0 = T[H - 1], d = T[H] - t0, a = max(T[max(0, H - 2)], t0 - .12), rise = max(t0 - a, .35 * d), z = clamp((t - a) / rise, 0, 1), v = clamp((t - t0) / d, 0, 1), f = z * z * (3 - 2 * z) * pow_(1 - v, 1.5);
   for (let g = 0; g < 5; g++) { const x = clamp(t + SHIFT[g] * tr.k * f, 0, T[H]); let i = 0; while (i < H - 1 && x >= T[i + 1]) i++; const h = T[i + 1] - T[i], u = (x - T[i]) / h, A = P[i], B = P[i + 1], hit = i === H - 1, w = hit ? (CHAIN[g] || EASE.hit)(u) : E[i + 1] ? EASE[E[i + 1]](u) : -1;
     if (w >= 0) for (const j of GI[g]) out[j] = A[j] + (B[j] - A[j]) * w; else { const u2 = u * u, u3 = u2 * u, a = 2 * u3 - 3 * u2 + 1, b = u3 - 2 * u2 + u, c = -2 * u3 + 3 * u2, e = u3 - u2; for (const j of GI[g]) out[j] = a * A[j] + b * h * M[i][j] + c * B[j] + e * h * M[i + 1][j]; }
-    if (g === 3 && hit && R[H]) { const q = 4 * w * (1 - w); out[K.kx] += R[H][0] * q; out[K.ky] += R[H][1] * q; out[K.kz] += R[H][2] * q; } }
+    if (g === 3 && hit && R[H]) { const q = 4 * w * (1 - w); out[K.kx] += R[H][0] * q; out[K.ky] += R[H][1] * q; out[K.kz] += R[H][2] * q; if (R[H].length > 3) { out[K.lx] += R[H][3] * q; out[K.ly] += R[H][4] * q; out[K.lz] += R[H][5] * q; } } }
 }
 // 動きの前に、q から始まる L 秒をつなぐ（まだ前の動きが終わっていないとき）
-function lead(tr, L, q) { return { ...tr, T: [0, ...tr.T.map(t => t + L)], P: [q, ...tr.P], M: [new Float64Array(N), ...tr.M], S: tr.S.map((a, f) => { const F = f ? FR : FL; return [{ a: 0, b: 1, t0: 0, t1: L, d: hypot(tr.P[0][F[0]] - q[F[0]], tr.P[0][F[1]] - q[F[1]]) }, ...a.map(q => ({ ...q, a: q.a + 1, b: q.b + 1, t0: q.t0 + L, t1: q.t1 + L }))]; }), E: [0, 0, ...tr.E.slice(1)], R: [0, 0, ...tr.R.slice(1)], hit: tr.hit > 0 ? tr.hit + 1 : tr.hit, end: tr.end + L }; }
+function lead(tr, L, q) { return { ...tr, T: [0, ...tr.T.map(t => t + L)], P: [q, ...tr.P], M: [new Float64Array(N), ...tr.M], S: tr.S.map((a, f) => { const F = f ? FR : FL; return [{ a: 0, b: 1, t0: 0, t1: L, d: hypot(tr.P[0][F[0]] - q[F[0]], tr.P[0][F[1]] - q[F[1]]) }, ...a.map(q => ({ ...q, a: q.a + 1, b: q.b + 1, t0: q.t0 + L, t1: q.t1 + L }))]; }), E: [0, 0, ...tr.E.slice(1)], R: [0, 0, ...tr.R.slice(1)], hit: tr.hit > 0 ? tr.hit + 1 : tr.hit, hits: tr.hits.map(h => h + 1), end: tr.end + L }; }
+/* ---------- 力の伝わり方 ----------（調べたことと数は docs/force.md）
+   重い所から先へ：踏み込む足・体の進み → 腰 → 胸 → 手 → 刃。先の部分ほど遅れて動きだし、速さの山が高い。腰と胸は、当たる前に減速して、その勢いを武器へ渡す（胴と腰のねじれの差が、ばねになる）
+   当たったあとは、武器の勢いがそのまま続く。重い武器ほど、止まるまでに長くかかり、行き過ぎてから戻る。hv=武器の重さの感じ 0〜1（arms.js） */
+const A3 = ['kx', 'ky', 'kz', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz'].map(k => K[k]), A4 = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr'].map(k => K[k]), A5 = [K.ex, K.ec, K.gs, K.es], A0 = KEYS.map((_, i) => i).filter(j => !A3.includes(j) && !A4.includes(j) && !A5.includes(j) && !GI[1].includes(j) && !GI[2].includes(j) && !ROOT.includes(j) && !FL.includes(j) && !FR.includes(j)), ss = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const herm = (h, u, a, b, m0, m1) => { const v = 1 - u; return a * v * v * (1 + 2 * u) + b * u * u * (3 - 2 * u) + h * u * v * (m0 * v - m1 * u); };
+const ahead = (tr, t, L) => { let w = 0; const { T, hits } = tr; for (const H of hits) { const a = max(0, T[H - 1] - .17), b = max(a + .02, min(T[H] - .03, a + .19)), c = T[H] + .04, e = c + .14 + L * 1.6, v = t <= a || t >= e ? 0 : t < b ? ss((t - a) / (b - a)) : t < c ? 1 : 1 - ss((t - c) / (e - c)); w = max(w, v * min(1, (b - a) * .55 / L)); } return L * w; }; // その部分が、刃よりどれだけ先に進んでいるか（秒）
+const body_ = (tr, x, L, out) => { const { T, P, M } = tr, n = T.length; x = clamp(x, 0, T[n - 1]); let i = 0; while (i < n - 2 && x >= T[i + 1]) i++; const h = T[i + 1] - T[i], u = (x - T[i]) / h; for (const j of L) out[j] = herm(h, u, P[i][j], P[i + 1][j], M[i][j], M[i + 1][j]); }; // 腰・胸・体の進み：鍵と鍵のあいだを、止まらずになめらかに
+// 当たった瞬間の速さ（手と刃）。次の動きは、ここから始まる。行き過ぎる大きさには、武器の重さなりの限りをつける
+function after_(tr, H) {
+  const V = tr.V ||= {}; if (V[H]) return V[H]; const { T, P, M, R } = tr, v = V[H] = new Float64Array(N), h = T[H] - T[H - 1], g = (T[H + 1] ?? T[H] + .1) - T[H], hv = tr.hv, B = tr.P[H + 1] || P[H]; const r = R[H];
+  for (const j of A3) { let q = (P[H][j] - P[H - 1][j]) * .8 / h; const c = j === K.kx ? 0 : j === K.ky ? 1 : j === K.kz ? 2 : j === K.lx ? 3 : j === K.ly ? 4 : j === K.lz ? 5 : -1; if (r && c >= 0 && r[c]) q -= 4 * r[c] * .8 / h; const m = (abs(B[j] - P[H][j]) * 4 + .10 + .17 * hv) / g; v[j] = clamp(q, -m, m); }
+  for (const j of A4) { const q = (P[H][j] - P[H - 1][j]) * 2.4 / h, m = (abs(B[j] - P[H][j]) * 4 + 34 + 62 * hv) / g; v[j] = clamp(q, -m, m); } return v;
+}
+function arms_(tr, x, g, L, out) { // g=3 手 4 刃 5 刃の伸び・柄のすべり 0 そのほか（握り・ひざの向きなど）
+  const { T, P, M, E, R } = tr, n = T.length; x = clamp(x, 0, T[n - 1]); let i = 0; while (i < n - 2 && x >= T[i + 1]) i++; const h = T[i + 1] - T[i], u = (x - T[i]) / h, A = P[i], B = P[i + 1], e = E[i + 1], was = E[i] === 'hit' && i > 0;
+  if (e === 'hit') { const w = g === 3 ? u * u * (2.2 - 1.2 * u) : g === 0 ? EASE.hit(u) : u * u * u * (1.6 - .6 * u), b = h * u * (1 - u) * (1 - u), v = was ? after_(tr, i) : M[i]; if (g === 3 || g === 4) for (const j of L) out[j] = A[j] + (B[j] - A[j]) * w + b * v[j]; else for (const j of L) out[j] = A[j] + (B[j] - A[j]) * w; const r = R[i + 1]; if (g === 3 && r) { const q = 4 * w * (1 - w); out[K.kx] += r[0] * q; out[K.ky] += r[1] * q; out[K.kz] += r[2] * q; if (r.length > 3) { out[K.lx] += r[3] * q; out[K.ly] += r[4] * q; out[K.lz] += r[5] * q; } } return; }
+  if (was && (g === 3 || g === 4)) { const v = after_(tr, i); for (const j of L) out[j] = herm(h, u, A[j], B[j], v[j], M[i + 1][j]); return; }
+  if (e && EASE[e]) { const w = EASE[e](u); for (const j of L) out[j] = A[j] + (B[j] - A[j]) * w; return; } for (const j of L) out[j] = herm(h, u, A[j], B[j], E[i] === 'out' ? 0 : M[i][j], M[i + 1][j]);
+}
+const AHEAD = [[.022, .026], [.062, .034], [.036, .022]]; // [軽い武器, 重い武器での上乗せ]：体の進み・腰・胸が、刃より先に進んでいる時間（秒）
+function flow(tr, t, out) {
+  const { T, P, E } = tr, hv = tr.hv, q = k => ahead(tr, t, AHEAD[k][0] + AHEAD[k][1] * hv); body_(tr, t + q(1), GI[1], out); body_(tr, t + q(2), GI[2], out);
+  if (tr.slam ??= E.includes('in')) { let i = 0; while (i < T.length - 2 && t >= T[i + 1]) i++; const u = (t - T[i]) / (T[i + 1] - T[i]), l = LEAD[E[i + 1]], w = l ? l(u) : -1; if (w >= 0) for (const j of ROOT) out[j] = P[i][j] + (P[i + 1][j] - P[i][j]) * w; else body_(tr, t, ROOT, out); } else { body_(tr, t + q(0), ROOT, out); /* 体ごと回る技：向きまで先に進めると、当たる瞬間に背を向けてしまう。先に進める角度に限りをつける */ const n = T.length, x = clamp(t, 0, T[n - 1]); let i = 0; while (i < n - 2 && x >= T[i + 1]) i++; const w = abs(P[i + 1][K.ry] - P[i][K.ry]) / (T[i + 1] - T[i]), L = q(0); if (w * L > 12) { const y = out[K.ry]; body_(tr, t + L * 12 / (w * L), [K.ry], out); void y; } } // 落ちる・ぶつかる動き（in）は、そのままの速さで
+  let H = 0; for (const h of tr.hits) if (t < T[h]) { H = h; break; } let lag = 0; if (H) { const t0 = T[H - 1], d = T[H] - t0, a = max(T[max(0, H - 2)], t0 - .12), z = clamp((t - a) / max(t0 - a, .35 * d), 0, 1), v = clamp((t - t0) / d, 0, 1); lag = (.022 + .026 * hv) * z * z * (3 - 2 * z) * pow_(1 - v, 1.5); }
+  arms_(tr, t, 3, A3, out); arms_(tr, t - lag, 4, A4, out); arms_(tr, t, 5, A5, out); arms_(tr, t, 0, A0, out);
+}
+// 足の着く時：当たりに合わせた踏み込みでは、前の足が先に着いて、体の進みを受け止める（その踏んばりが、腰を回す）。うしろの足は、前の足が着いてから引きつける
+function plant(tr, f, q) {
+  if (q.pl) return q.pl; let r = [q.t0, q.t1]; const o = tr.S[1 - f].find(x => x.b === q.b), F = f ? FR : FL, G = f ? FL : FR, B = tr.P[q.b], d = q.t1 - q.t0; if (tr.hits.includes(q.b) && d > .09) { const c = cos(B[K.ry] * D), s = sin(B[K.ry] * D), at = Z => (B[Z[0]] - B[K.rx]) * c + (B[Z[1]] - B[K.rz]) * s, first = !o || o.d < .04 || at(F) >= at(G); if (first) r[1] -= min(.030 + .045 * tr.hv, d * .32); else { const L = tr.S[f], nx = L[L.indexOf(q) + 1], hi = nx ? nx.t0 - .01 : tr.end; r = [q.t0 + d * .42, max(q.t1, min(q.t1 + .06 + .05 * tr.hv, hi))]; } } return q.pl = r;
+}
 export function sample(tr, t, out) {
   const { T, P, M, E } = tr, n = T.length; if (t <= T[0]) { out.set(P[0]); return out; } if (t >= T[n - 1]) { out.set(P[n - 1]); return out; }
   let i = 0; while (t >= T[i + 1]) i++; const h = T[i + 1] - T[i], u = (t - T[i]) / h, A = P[i], B = P[i + 1], e = E[i + 1] && EASE[E[i + 1]];
-  const H = tr.hit; if (H > 0 && t > T[H - 1] - .12 && t < T[H]) chain(tr, t, H, out); else if (e) { const w = e(u); for (let j = 0; j < N; j++) out[j] = A[j] + (B[j] - A[j]) * w; } else { const u2 = u * u, u3 = u2 * u, a = 2 * u3 - 3 * u2 + 1, b = u3 - 2 * u2 + u, c = -2 * u3 + 3 * u2, d = u3 - u2; for (let j = 0; j < N; j++) out[j] = a * A[j] + b * h * M[i][j] + c * B[j] + d * h * M[i + 1][j]; }
-  const ld = LEAD[E[i + 1]]; if (ld) { const w = ld(u); for (const j of ROOT) out[j] = A[j] + (B[j] - A[j]) * w; }
-  for (let f = 0; f < 2; f++) { const F = f ? FR : FL, L = tr.S[f]; let q = null; for (const x of L) { if (x.t0 > t) break; q = x; } const A = P[q ? q.a : 0], B = P[q ? q.b : 0], v = q ? clamp((t - q.t0) / (q.t1 - q.t0), 0, 1) : 0, s = v * v * (3 - 2 * v); for (let j = 0; j < 5; j++) out[F[j]] = A[F[j]] + (B[F[j]] - A[F[j]]) * s; // 足は送り足：低く上げて運ぶ
+  const fl_ = tr.hv !== undefined && tr.hits.length; if (fl_) flow(tr, t, out); else {
+  let H = 0; for (const h of tr.hits) if (t < T[h]) { H = h; break; } if (H > 0 && t > T[H - 1] - .12) chain(tr, t, H, out); else if (e) { const w = e(u); for (let j = 0; j < N; j++) out[j] = A[j] + (B[j] - A[j]) * w; } else { const u2 = u * u, u3 = u2 * u, a = 2 * u3 - 3 * u2 + 1, b = u3 - 2 * u2 + u, c = -2 * u3 + 3 * u2, d = u3 - u2; for (let j = 0; j < N; j++) out[j] = a * A[j] + b * h * M[i][j] + c * B[j] + d * h * M[i + 1][j]; }
+  const ld = LEAD[E[i + 1]]; if (ld) { const w = ld(u); for (const j of ROOT) out[j] = A[j] + (B[j] - A[j]) * w; } }
+  for (let f = 0; f < 2; f++) { const F = f ? FR : FL, L = tr.S[f]; let q = null; for (const x of L) { if (x.t0 > t) break; q = x; } const A = P[q ? q.a : 0], B = P[q ? q.b : 0], [t0, t1] = q ? fl_ ? plant(tr, f, q) : [q.t0, q.t1] : [0, 1], v = q ? clamp((t - t0) / max(1e-4, t1 - t0), 0, 1) : 0, s = v * v * (3 - 2 * v); for (let j = 0; j < 5; j++) out[F[j]] = A[F[j]] + (B[F[j]] - A[F[j]]) * s; // 足は送り足：低く上げて運ぶ
     if (q && q.d > .03) out[F[4]] += sin(Math.PI * v) * min(.09, .012 + .09 * q.d); }
   return out;
 }
@@ -294,7 +337,7 @@ function moves(c) { // 攻める三つ・守る四つ・たまった分の技
 }
 // 刀のずれを、もとの角度の項目に吸収する（ずれたままの向きから、次の動きを始めるため）
 export function absorb(p) {
-  if (!(p[K.wx] || p[K.wy] || p[K.wz])) return p; const a0 = p[K.kp] * D, t0 = p[K.kt] * D, q0 = p[K.kw] * D, r0 = p[K.kr] * D, spin = (v, x) => { const c = cos(x), s = sin(x); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; }, tip = (v, x) => { const c = cos(x), s = sin(x); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }, base = (kp, kt, kw, v) => spin(tip(v, kt), kw);
+  if (!(p[K.wx] || p[K.wy] || p[K.wz])) return p; for (const k of ROUND) if (abs(p[K[k]]) > 180) p[K[k]] = wrap(p[K[k]]); const a0 = p[K.kp] * D, t0 = p[K.kt] * D, q0 = p[K.kw] * D, r0 = p[K.kr] * D, spin = (v, x) => { const c = cos(x), s = sin(x); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; }, tip = (v, x) => { const c = cos(x), s = sin(x); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }, base = (kp, kt, kw, v) => spin(tip(v, kt), kw);
   const y0 = [cos(a0), sin(a0), 0], e0 = [sin(a0) * cos(r0), -cos(a0) * cos(r0), -sin(r0)], y = turnBy(p[K.wx], p[K.wy], p[K.wz], base(a0, t0, q0, y0)), e = turnBy(p[K.wx], p[K.wy], p[K.wz], base(a0, t0, q0, e0)); let kp, kt = t0, kw = q0;
   const s = y[1] / cos(t0), big = abs(p[K.kp]) > 90; kp = abs(s) <= .985 ? (big ? Math.PI * Math.sign(p[K.kp]) - asin(s) * 1 : asin(s)) : 0; const hx = cos(kp), hz = sin(kp) * sin(t0); if (abs(s) <= .985 && hypot(hx, hz) > .22) { kw = q0 + wrap((atan2(y[2], y[0]) - atan2(hz, hx) - q0) / D) * D; } else { const v = spin(y, -q0), low = v[1] < 0 && p[K.kp] < 60; kp = (low ? -1 : 1) * acos(clamp(v[0], -1, 1)); kt = low ? atan2(-v[2], -v[1]) : atan2(v[2], v[1]); }
   const X0 = base(kp, kt, kw, [sin(kp), -cos(kp), 0]), Z0 = base(kp, kt, kw, [0, 0, 1]), dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2]; p[K.kp] = kp / D; p[K.kt] = kt / D; p[K.kw] = kw / D; p[K.kr] = r0 / D + wrap((atan2(-dot(e, Z0), dot(e, X0)) - r0) / D); p[K.wx] = p[K.wy] = p[K.wz] = 0; return p;
@@ -310,7 +353,7 @@ export function swayStep(b, W) { // 1/240秒ぶん、ずれを動かす
 export function swayAdd(b, p) { // ずれを姿勢に足す（世界の向き→体から見た向き）
   const c = cos(p[K.ry] * D), s = sin(p[K.ry] * D), { E, Q, L } = b; p[K.kx] += E[0] * c + E[2] * s; p[K.ky] += E[1]; p[K.kz] += -E[0] * s + E[2] * c; p[K.wx] = Q[0] * c + Q[2] * s; p[K.wy] = Q[1]; p[K.wz] = -Q[0] * s + Q[2] * c; const f = L[0] / D, r = L[1] / D, w = L[2] / D; p[K.sp] += f * .75; p[K.hp] += f * .25; p[K.np] -= f * .55; p[K.sr] += r * .75; p[K.hr] += r * .25; p[K.nr] -= r * .5; p[K.sw] += w * .7; p[K.hw] += w * .3; p[K.nw] -= w * .6; p[K.hx] += L[0] * .10; p[K.hz] += L[1] * .10;
 }
-const ARM_ = BLADE_.filter(i => !/^(w|g|l|q|j)/.test(KEYS[i]));
+const ARM_ = BLADE_.filter(i => !/^(w|g|l|q|j|ex|ec)/.test(KEYS[i]));
 // 次の動きに移れるようになる時刻（動き出しから）と、崩されたあと立て直すのにかかる時間
 const OVER = .30; // かわされて泳ぐ長さ。相手の向こうへは抜けない（二人の左右が、入れ替わらないように）
 const freeAt = (m, c) => m.hold ? 0 : m.kind === 'cut' ? m.hit + .15 + .03 * c.slow : m.kind === 'thrust' ? (m.twice?.hit ?? m.hit) + .17 : m.kind === 'push' ? m.hit + .20 : m.kind === 'parry' ? m.hit + .13 : m.kind === 'slip' ? .50 : m.go ? m.keys[m.keys.length - 1].t - .04 : m.dodge ? m.keys[m.keys.length - 2].t : m.back ? m.keys[1].t + .07 : m.keys[m.keys.length - 1].t * .85;
@@ -479,22 +522,38 @@ const BSD = [0, 0, 0]; function beside(W, base, Y, h, Rh, c, Rc, out) {
   out[0] = nx * m; out[2] = nz * m; return m;
 }
 export function room(p, o, W = ARMS.kata) {
-  const FL_ = W.pole ? POLEF(W, p[K.gs]) : p[K.gl] > .5 ? FIST(W) : FISTR(W), WL_ = W.pole ? PWR(W, p[K.gs]).filter(q => (q[3] > 0 ? p[K.gr] : p[K.gl]) > .5) : p[K.gl] > .5 ? WR(W) : WR(W).slice(0, 1);
+  const both = p[K.gl] > .5 && !W.dual && !W.one, FL_ = W.pole ? POLEF(W, p[K.gs]) : both ? FIST(W) : FISTR(W), WL_ = W.pole ? PWR(W, p[K.gs]).filter(q => (q[3] > 0 ? p[K.gr] : p[K.gl]) > .5) : both ? WR(W) : WR(W).slice(0, 1); // 二つ持ち・片手の武器の左手は、右の武器を握っていない
   const Rh = eul(p[K.hw], p[K.hp], p[K.hr]), Rs = mul(Rh, eul(p[K.sw] * .45, p[K.sp] * .5, p[K.sr] * .5)), Rc = mul(Rs, eul(p[K.sw] * .55, p[K.sp] * .5, p[K.sr] * .5)), h = [p[K.hx], p[K.hy], p[K.hz]], c = [0, 1, 2].map(i => h[i] + Rh[i * 3 + 1] * .07 + Rs[i * 3 + 1] * .20), a = p[K.kp] * D, q = p[K.kr] * D, ax = [sin(a) * cos(q), -cos(a) * cos(q), -sin(q)], ay = [cos(a), sin(a), 0], az = [sin(a) * sin(q), -cos(a) * sin(q), cos(q)], X_ = [0, 0, 0], Y_ = [0, 0, 0], Z_ = [0, 0, 0], T_ = eul(0, 0, p[K.kt]), axes = dw => { const S = mul(eul(p[K.kw] + dw, 0, 0), T_); for (let i = 0; i < 3; i++) { X_[i] = S[i * 3] * ax[0] + S[i * 3 + 1] * ax[1] + S[i * 3 + 2] * ax[2]; Y_[i] = S[i * 3] * ay[0] + S[i * 3 + 1] * ay[1]; Z_[i] = S[i * 3] * az[0] + S[i * 3 + 1] * az[1] + S[i * 3 + 2] * az[2]; } if (p[K.wx] || p[K.wy] || p[K.wz]) for (const v of [X_, Y_, Z_]) turnBy(p[K.wx], p[K.wy], p[K.wz], v); }; o[0] = o[1] = o[2] = 0; axes(0); // 打たれて乱れた刀のずれも入れる
   for (let n = 0; n < 7; n++) { if (W.pole) { const b = [p[K.kx] + o[0], p[K.ky] + o[1], p[K.kz] + o[2]]; if (beside(W, b, Y_, h, Rh, c, Rc, BSD) > .0015) { o[0] += BSD[0]; o[2] += BSD[2]; } axes(slant(W, p[K.kw], p[K.kp], o[0], o[2])); }
     let best = .0015, bx = 0, by = 0, bz = 0; for (const [x, y, m] of FL_) { const P = [0, 1, 2].map(i => p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y); let R = Rc, O = c, y0 = 1.2, L = [0, 1, 2].map(i => P[i] - O[i]), ly = R[1] * L[0] + R[4] * L[1] + R[7] * L[2] + y0; if (ly < 1.10) { R = Rh; O = h; y0 = .93; L = [0, 1, 2].map(i => P[i] - O[i]); ly = R[1] * L[0] + R[4] * L[1] + R[7] * L[2] + y0; } if (ly > 1.48 || ly < .80) continue;
     const lx = R[0] * L[0] + R[3] * L[1] + R[6] * L[2], lz = R[2] * L[0] + R[5] * L[1] + R[8] * L[2], A = lerpT(TA, ly) + m, B = lerpT(TB, ly) + m, r = hypot(lx / A, lz / B); if (r >= 1) continue; let ux = lx / (A * A) + 14 * (1 - r), uz = lz / (B * B); const l = hypot(ux, uz); ux /= l; uz /= l; const e = ux * lx / (A * A) + uz * lz / (B * B), f = ux * ux / (A * A) + uz * uz / (B * B), d = (-e + sqrt(max(0, e * e - f * (r * r - 1)))) / f; if (d > best) { best = d; bx = R[0] * ux + R[2] * uz; by = R[3] * ux + R[5] * uz; bz = R[6] * ux + R[8] * uz; } }
     const got = bx || bz; if (got) { o[0] += bx * best; o[1] += by * best * .4; o[2] += bz * best; }
-    let far = 0; for (const [x, y, z, sd] of WL_) { const v = [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd - (p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y + Z_[i] * z)), l = hypot(...v), e = l - .548; if (e > .001) { far = 1; for (let i = 0; i < 3; i++) o[i] += v[i] / l * e; } }
+    let far = 0; for (const [x, y, z, sd] of WL_) { const v = [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd - (p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y + Z_[i] * z)), l = hypot(...v), e = l - .612; if (e > .001) { far = 1; for (let i = 0; i < 3; i++) o[i] += v[i] / l * e; } }
     if (!got && !far) break; }
   return o;
 }
+// 振っている間、腕を伸ばす：握った手が肩に近すぎると、腕が縮こまって見える。武器ごと、肩から離れる向きへ送り、ひじの曲がりを deg 度にする（u=きき具合 0〜1）
+// 肩と手首の場所は、絵の骨と同じ組み立て。両手で握るときは、もう片方の手が届く所まで
+const LA_ = .265, LB_ = .244, FAR = (d, W) => sqrt(LA_ * LA_ + LB_ * LB_ + 2 * LA_ * LB_ * cos(d * D)) + (W.one || W.dual ? .066 : .106); // 後ろの足し分＝肩が前へ出る分と、手首から握る所までの分（絵で測って合わせた）
+const AXES = (kp, kr, kt, kw, own, p) => { const a = kp * D, q = kr * D, ax = [sin(a) * cos(q), -cos(a) * cos(q), -sin(q)], ay = [cos(a), sin(a), 0], az = [sin(a) * sin(q), -cos(a) * sin(q), cos(q)], M = mul(eul(kw, 0, 0), eul(0, 0, kt)), o = [ax, ay, az].map(v => [0, 1, 2].map(i => M[i * 3] * v[0] + M[i * 3 + 1] * v[1] + M[i * 3 + 2] * v[2])); if (own && (p[K.wx] || p[K.wy] || p[K.wz])) for (const v of o) turnBy(p[K.wx], p[K.wy], p[K.wz], v); return o; };
+export const bladeAxes = p => AXES(p[K.kp], p[K.kr], p[K.kt], p[K.kw], 1, p); // 武器の三つの向き（刃の向き・切先の向き・厚みの向き）。体の座標で
+export function stretch(p, W, u, deg, set = 0) {
+  if (u < .01) return p; const Rh = eul(p[K.hw], p[K.hp], p[K.hr]), Rs = mul(Rh, eul(p[K.sw] * .45, p[K.sp] * .5, p[K.sr] * .5)), Rc = mul(Rs, eul(p[K.sw] * .55, p[K.sp] * .5, p[K.sr] * .5)), h = [p[K.hx], p[K.hy], p[K.hz]], c = [0, 1, 2].map(i => h[i] + Rh[i * 3 + 1] * .07 + Rs[i * 3 + 1] * .20), S = sd => [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd);
+  const axes = (kp, kr, kt, kw, own) => AXES(kp, kr, kt, kw, own, p);
+  const push = (hold, X, Y, Z, at, need) => { // hold=[[手の場所 y, 左右], …]（はじめが、主役の手）
+    const V = hold.map(([y, sd]) => { const s = S(sd); return [0, 1, 2].map(i => p[at[i]] + (W.punch ? Y[i] * (y - .070) : X[i] * -.070 + Y[i] * (y - .020) + Z[i] * .030 * sd) + (W.dual && at[0] === K.kx && i === 2 ? .105 : 0) - s[i]); }), v = V[0], l = hypot(...v); if (l >= need) return; const d = [v[0], v[1] * .55, v[2]]; { const m = hypot(...d) || 1; for (let i = 0; i < 3; i++) d[i] /= m; }
+    let g = 0; { const b = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; g = -b + sqrt(max(0, b * b - l * l + need * need)); } for (const q of V.slice(1)) { const b = q[0] * d[0] + q[1] * d[1] + q[2] * d[2], m2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2], t = b * b - m2 + .605 * .605; g = min(g, t <= 0 ? 0 : max(0, -b + sqrt(t))); } g = min(g, .34) * u; for (let i = 0; i < 3; i++) p[at[i]] += d[i] * g; };
+  const A = axes(p[K.kp], p[K.kr], p[K.kt], p[K.kw], 1), gR = p[K.gr] > .5, gL = p[K.gl] > .5, need = set || FAR(deg, W), KK = [K.kx, K.ky, K.kz], yR = W.R - (W.pole && !W.mir ? p[K.gs] : 0), yL = W.L - (W.pole && W.mir ? p[K.gs] : 0), two = gL && !W.dual && !W.one;
+  if (p[K.gv] < .5) push(!gR ? [[yL, -1]] : !two ? [[yR, 1]] : W.mir ? [[yL, -1], [yR, 1]] : [[yR, 1], [yL, -1]], ...A, KK, need); // 主役は、刃に近い方の手
+  if (W.dual && !gL && !(p[K.jLx] || p[K.jRx]) && p[K.lv] < .5) { const B_ = p[K.lp] || p[K.lw] || p[K.lt] || p[K.lr] ? axes(p[K.lp], p[K.lr], p[K.lt], p[K.lw]) : A; push([[W.L, -1]], ...B_, [K.lx, K.ly, K.lz], need); }
+  return p;
+}
 // 当たっていない刀が体を通り抜けないように、体の脇へ逃がす。刀を振る向きは変えず、切先だけを左右へ開く
 const Q0 = new Float64Array(N), k0 = pts(); const tilt = (p, a) => { const c = cos(p[K.kp] * D), n = sin(p[K.kp] * D); p[K.kw] += a * c * abs(c); p[K.kt] += a * n * abs(n); p[K.kz] += a * .0011; };
-const lift = (p, a) => { const to = (k, v) => p[k] += (v - p[k]) * a; to(K.kp, p[K.kp] > 90 ? 97 : 83); to(K.kt, clamp(p[K.kt], -10, 10)); to(K.kw, clamp(p[K.kw], -20, 20)); to(K.kx, clamp(p[K.kx], .34, .41)); to(K.ky, clamp(p[K.ky], 1.02, 1.24)); for (const k of [K.wx, K.wy, K.wz]) to(k, 0); }; // 刀を立てて、体の前に引き寄せる（0〜1）
+const lift = (p, a) => { const to = (k, v) => p[k] += (v - p[k]) * a, full = k => abs(p[k]) > 200 ? 360 * Math.round(p[k] / 360) : 0, u = full(K.kp), v = full(K.kt), w = full(K.kw); to(K.kp, u + (p[K.kp] - u > 90 ? 97 : 83)); to(K.kt, v + clamp(p[K.kt] - v, -10, 10)); to(K.kw, w + clamp(p[K.kw] - w, -20, 20)); to(K.kx, clamp(p[K.kx], .34, .41)); to(K.ky, clamp(p[K.ky], 1.02, 1.24)); for (const k of [K.wx, K.wy, K.wz]) to(k, 0); }; // 刀を立てて、体の前に引き寄せる（0〜1）
 // 刀だけの位置（体は動かさない）。p の構えを、q だけ開き、a だけ立てたとき、相手の頭・胴・袴（と自分の頭・胸）に入り込む深さ
-const VQ = new Float64Array(3); function depth(p, q, a, e, own, L, hk) {
-  Q0.set(p); if (q) tilt(Q0, q); if (a) lift(Q0, a); const c = cos(Q0[K.ry] * D), s = sin(Q0[K.ry] * D), x = Q0[K.kx], z = Q0[K.kz], bx = Q0[K.rx] + x * c - z * s, by = Q0[K.ky], bz = Q0[K.rz] + x * s + z * c, A = Q0[K.kp] * D, T = Q0[K.kt] * D, W = Q0[K.kw] * D, dx = cos(A), dz = sin(A) * sin(T); VQ[0] = dx * cos(W) - dz * sin(W); VQ[1] = sin(A) * cos(T); VQ[2] = dx * sin(W) + dz * cos(W); if (Q0[K.wx] || Q0[K.wy] || Q0[K.wz]) turnBy(Q0[K.wx], Q0[K.wy], Q0[K.wz], VQ);
+const VQ = new Float64Array(3); let long_ = 1; /* 伸びた刃も数えるか。蛇腹剣は、のびると真っすぐではなくなる（lash.js）ので、もとの長さだけを見る */ function depth(p, q, a, e, own, L, hk) {
+  Q0.set(p); L += p[K.ex] * long_; if (q) tilt(Q0, q); if (a) lift(Q0, a); const c = cos(Q0[K.ry] * D), s = sin(Q0[K.ry] * D), x = Q0[K.kx], z = Q0[K.kz], bx = Q0[K.rx] + x * c - z * s, by = Q0[K.ky], bz = Q0[K.rz] + x * s + z * c, A = Q0[K.kp] * D, T = Q0[K.kt] * D, W = Q0[K.kw] * D, dx = cos(A), dz = sin(A) * sin(T); VQ[0] = dx * cos(W) - dz * sin(W); VQ[1] = sin(A) * cos(T); VQ[2] = dx * sin(W) + dz * cos(W); if (Q0[K.wx] || Q0[K.wy] || Q0[K.wz]) turnBy(Q0[K.wx], Q0[K.wy], Q0[K.wz], VQ);
   const ux = VQ[0] * c - VQ[2] * s, uy = VQ[1], uz = VQ[0] * s + VQ[2] * c; let m = 0; for (let r = .07, h = max(.055, (L - .08) / 14); r < L; r += h) { const X = bx + ux * r, Y = by + uy * r, Z = bz + uz * r; if (Y < .025) m = max(m, .04 - Y); if (e) { m = max(m, .138 - hypot(X - e.hd[0], Y - e.hd[1], Z - e.hd[2])); if (Y < 1.62) m = max(m, .134 - segD(X, Y, Z, e.ch, e.nk), .134 - segD(X, Y, Z, e.hip, e.ch)); if (hk && Y < .90) m = max(m, .115 - segD(X, Y, Z, e.hip, hk)); } if (own) m = max(m, .100 - hypot(X - own.hd[0], Y - own.hd[1], Z - own.hd[2]), .100 - segD(X, Y, Z, own.ch, own.nk)); } return m;
 }
 // よけ道：コマごとに「左右へ開く角度×立てる量」の候補から、体を通らず、動きの少ない道を選ぶ（後ろから前へたどる）
@@ -513,10 +572,10 @@ export function clear(r, T = r.end, t0 = 0, t1 = 0) { // t0=見始める時刻 t
     for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) { let a = 0; for (let j = -4; j <= 4; j++) a += w[clamp(f + j, 0, n - 1)][k]; o[f * 3 + k] = a / 9; if (t0) { const L = add ? null : old?.[i], u = clamp((f - F0[i]) / 6, 0, 1), c = L ? L[min(f * 3 + k, L.length - 3 + k)] : 0; o[f * 3 + k] = c + (o[f * 3 + k] - c) * u; } if (was) o[f * 3 + k] += was[f * 3 + k]; } return o; }); r.arm = M[0] || M[1] ? M : null; }; push(false);
   for (const i of [0, 1]) for (let f = 0; f < n; f++) { const p = pose(r, i, f / 60, new Float64Array(N)); P[i].push(p); B[i].push(kin(p)); }
   const hold = r.ids?.[0] === 't' && r.ids[1] === 't' ? [] : r.ev.filter(e => e.pos && /clash|parry|slide/.test(e.type)).map(e => e.t), free = t => { let k = 1; for (const h of hold) { const u = clamp((abs(t - h) - .010) / (t > h ? .050 : .065), 0, 1); k = min(k, u * u * (3 - 2 * u)); } return k; }; // 刃が合う瞬間は動かさない
-  const HEM = [0, 1].map(i => P[i].map(p => [(p[FL[0]] + p[FR[0]]) / 2, .12, (p[FL[1]] + p[FR[1]]) / 2])), sweep = i => { const g = r.m?.[i]?.legs && r.ev.find(e => /graze|cut/.test(e.type) && e.who === i && e.pos); return g ? HEM[1 - i].map((h, f) => abs(f / 60 - g.t) < .34 ? null : h) : HEM[1 - i]; }, soft = (v, w) => v.map((_, f) => { let m = 0; for (let j = -w; j <= w; j++) m += v[clamp(f + j, 0, n - 1)]; return m / (2 * w + 1); });
-  for (const i of [0, 1]) { const cut = r.win >= 0 && r.dead[1 - i] ? r.dead[1 - i] - .075 : 99, W = ARMS[r.w?.[i]] || ARMS.kata, through = new Set(); // 横に払って当たっている間は、よけずに振り抜く
-    if (r.m?.[i]?.wide || r.m?.[i]?.legs) for (const e of r.ev) if (e.type === 'graze' && e.who === i && e.pos) { const c = Math.round(e.t * 60), into = f => f >= 0 && f < n && depth(P[i][f], 0, 0, B[1 - i][f], null, W.len, null) > .012; let a = c, b = c; while (c - a < 9 && into(a - 1)) a--; while (b - c < 10 && into(b + 1)) b++; for (let f = a; f <= b; f++) through.add(f); }
-    const near = f => !through.has(f) && (f / 60 < cut || f / 60 > cut + .30), w = route(P[i], B[1 - i], sweep(i), B[i], i, W.len, F0[i], min(n - 1, F1[i]), n, near, f => f === 0 || hold.some(h => abs(f / 60 - h) < .012), t0 ? [C[i][F0[i]], Up[i][F0[i]]] : null); if (!w) continue; any = true; // 斬り抜ける間だけ、刀は相手の体を通ってよい
+  const HEM = [0, 1].map(i => P[i].map(p => [(p[FL[0]] + p[FR[0]]) / 2, .12, (p[FL[1]] + p[FR[1]]) / 2])), sweep = i => { const g = r.m?.[i]?.legs && r.ev.find(e => /^(graze|cut|kick|break)$/.test(e.type) && e.who === i && e.pos); return g ? HEM[1 - i].map((h, f) => abs(f / 60 - g.t) < .34 ? null : h) : HEM[1 - i]; }, soft = (v, w) => v.map((_, f) => { let m = 0; for (let j = -w; j <= w; j++) m += v[clamp(f + j, 0, n - 1)]; return m / (2 * w + 1); });
+  for (const i of [0, 1]) { const cut = r.win >= 0 && r.dead[1 - i] ? r.dead[1 - i] - .075 : 99, W = ARMS[r.w?.[i]] || ARMS.kata, through = new Set(); long_ = W.id === 'whip' ? 0 : 1; // 横に払って当たっている間は、よけずに振り抜く
+    if (r.m?.[i]?.wide || r.m?.[i]?.legs) for (const e of r.ev) if (/^(graze|again|kick|break)$/.test(e.type) && e.who === i && e.pos) { const c = Math.round(e.t * 60), into = f => f >= 0 && f < n && depth(P[i][f], 0, 0, B[1 - i][f], null, W.len, null) > .012; let a = c, b = c; while (c - a < 9 && into(a - 1)) a--; while (b - c < 10 && into(b + 1)) b++; for (let f = a; f <= b; f++) through.add(f); }
+    const near = f => !r.solo && !through.has(f) && (f / 60 < cut || f / 60 > cut + .30), w = route(P[i], B[1 - i], sweep(i), B[i], i, W.len, F0[i], min(n - 1, F1[i]), n, near, f => f === 0 || hold.some(h => abs(f / 60 - h) < .012), t0 ? [C[i][F0[i]], Up[i][F0[i]]] : null); if (!w) continue; any = true; // 斬り抜ける間だけ、刀は相手の体を通ってよい
     const grow = v => v.map((x, f) => { let m = x; for (let j = -4; j <= 4; j++) { const y = v[clamp(f + j, 0, n - 1)]; if (abs(y) > abs(m) && (!x || y * x > 0)) m = y; } return m; }), [q, a] = w.map(v => soft(soft(grow(v), 3), 2)), hm = sweep(i); // 前後へ広げてからなめらかにする（ならしても、当たる所では必要なだけ開いているように）
     // なめらかにした道でまだ当たる所は、そのまわりだけ「もう少し開く・立てる」を試し、前後の収まりまで含めて、いちばん当たらない直し方を選ぶ
     const last = min(n - 1, F1[i]), kf = P[i].map((_, f) => free(f / 60) * (t0 ? 1 : min(1, f / 4))), into = (f, dq, da) => max(0, depth(P[i][f], (q[f] + dq) * kf[f], clamp(a[f] + da, 0, 1) * kf[f], near(f) ? B[1 - i][f] : null, B[i][f], W.len, hm[f]) - .010);
@@ -537,7 +596,7 @@ const AO = [0, 0, 0]; export function pose(r, i, t, out) {
   if (r.clr) { const L = r.clr[i], x = clamp(t * 60, 0, L.length - 1), j = min(L.length - 2, Math.floor(x)), a = mix(L[j], L[j + 1], x - j); if (a) tilt(out, a); }
   if (r.up) { const L = r.up[i], x = clamp(t * 60, 0, L.length - 1), j = min(L.length - 2, Math.floor(x)), a = mix(L[j], L[j + 1], x - j); if (a > .001) lift(out, a); }
   if (r.sep) { const x = clamp(t * 60, 0, r.sep.length - 1), j = min(r.sep.length - 2, Math.floor(x)), u = x - j, w = mix(r.sep[j], r.sep[j + 1], u) * (i ? 1 : -1) * r.share[i], dx = mix(r.dir[j][0], r.dir[j + 1][0], u) * w, dz = mix(r.dir[j][1], r.dir[j + 1][1], u) * w; for (const k of [K.rx, FL[0], FR[0]]) out[k] += dx; for (const k of [K.rz, FL[1], FR[1]]) out[k] += dz; }
-  return out;
+  if (abs(out[K.hp]) > 180) out[K.hp] = wrap(out[K.hp]); return out; // 宙返りの途中も、体の向きは -180〜180 度で渡す
 }
 const carry = r => ({ b: r.b.slice(), k: r.k.slice(), out: r.out.slice(), life: r.life.slice(), bound: r.bound, w: r.w, sp: r.sp, og: r.og, fall: r.fall, last: r.ids.map((id, i) => r.dmg?.[i] ? '' : id) });
 export const after = r => ({ ...carry(r), p: r.p.map(p => Float64Array.from(p)), q: r.q, v: r.v, lag: r.lag.slice() }); // すぐ次へ動くとき（前の動きの続きから）

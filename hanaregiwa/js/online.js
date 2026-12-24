@@ -2,13 +2,13 @@
 // 手は、先に「封をした印」だけを渡し、二人とも決めてから中身を明かす。相手が選び終わるまでは、何度でも選びなおせる（封に番号 r をつけて、渡しなおす）
 // どの封で決まりにするかは、先に部屋へ来た人が決めて知らせる（l）。そのときには両方の封が渡っているので、相手の手を見てから変えることはできない。時間の制限はない
 // 斬り合いの結果は、二人の端末がそれぞれ同じ計算をして出す（dm.js のおかげで、どのブラウザでも同じ数になる）。念のため、毎回照らし合わせる
-import { Link, digest } from './net.js?v=12240904';
-import { start, bout, after, resume, settled } from './fight.js?v=12240904';
-import { turnState, turnClip } from './turn.js?v=12240904';
-import { CAST, IDS } from './cast.js?v=12240904';
-export const VER = '11'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
+import { Link, digest } from './net.js?v=12250115';
+import { start, bout, after, resume, settled, RULE } from './fight.js?v=12250115';
+import { turnState, turnClip } from './turn.js?v=12250115';
+import { CAST, IDS } from './cast.js?v=12250115';
+export const VER = '15'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'ktfhxbgsz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
-const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [s.pos, ...s.life, ...s.sp, ...s.og, ...s.fall, ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
+const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [...s.room, s.d, s.flip, f(s.off || 0), ...s.back, ...s.life, ...s.sp, ...s.og, ...s.q, ...s.fall, ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
 export class Online {
   // on: lobby() 部屋の様子が変わった／start(who) 始まる／chosen() 相手が決めた／go(r,st,ids) 二人とも決めた／fix(st) 相手に合わせ直す／gone() 相手がいなくなった／quiet(b) 線が細い
   constructor(on) { this.on = on; this.link = null; this.foe = null; }
@@ -26,10 +26,10 @@ export class Online {
   stop() { if (!this.play) return; this.send({ t: 'q', g: this.g }); this.halt(); }
   halt() { this.play = false; this.me.ready = false; if (this.foe) this.foe.ready = false; Object.assign(this, { mine: null, lock: null }); }
   both() { if (!this.first || !this.me.ready || !this.foe?.ready || this.play) return; const p = [this.me.w, this.foe.w]; this.send({ t: 'start', g: this.g + 1, p }); this.begin(this.g + 1, p); }
-  begin(g, p) { const i = this.first ? 0 : 1; Object.assign(this, { g, n: 0, play: true, mine: null, lock: null, told: {}, rev: 0, sp: [0, 0], arms: p.map(w => CAST[w].arm) }); this.me = { w: p[i], ready: false }; this.foe = { w: p[1 - i], ready: false }; for (const k in this.box) if (+k.split('.')[0] < g) delete this.box[k]; this.on.start([this.me.w, this.foe.w]); }
+  begin(g, p) { const i = this.first ? 0 : 1; Object.assign(this, { g, n: 0, play: true, mine: null, lock: null, told: {}, rev: 0, sp: [RULE.sp0, RULE.sp0], og: [0, 0], arms: p.map(w => CAST[w].arm) }); this.me = { w: p[i], ready: false }; this.foe = { w: p[1 - i], ready: false }; for (const k in this.box) if (+k.split('.')[0] < g) delete this.box[k]; this.on.start([this.me.w, this.foe.w]); }
   /* ---- 一合 ---- */
   see(s) { return this.first ? s : turnState(s); } // 計算の並び（0=先の人）から、この画面の並び（0=自分）へ
-  round() { this.st = start(this.arms, this.sp); /* 必殺ゲージは、次のラウンドへ持ち越す */ this.last = null; this.mark = sum(this.st); return this.see(this.st); }
+  round() { this.st = start(this.arms, this.sp, undefined, this.og); /* 必殺ゲージと、超必殺を使ったかどうかは、次のラウンドへ持ち越す */ this.last = null; this.mark = sum(this.st); return this.see(this.st); }
   at(e) { const R = this.last, s = this.st; if (!R) return s; const t = R.to + e / 1000; return t >= R.end - .012 ? settled(R) : resume(R, t); } // e=前の一合が決まってから進んだ時（ミリ秒）
   turn() { this.fixed = false; if (this.box[this.key]?.r) this.on.chosen(); } // 次の手を選べるようになった
   get key() { return this.g + '.' + this.n; }
@@ -40,7 +40,7 @@ export class Online {
     if (!this.lock) { if (!this.first || !w || !this.told[w.r]) return; if (b.x !== this.mark && !this.fixed) { console.warn('結果が食い違ったので、先の人に合わせます', this.key); this.fixed = true; this.send({ t: 'f', k: this.key, s: { ...this.st, p: this.st.p.map(p => Array.from(p)) } }); this.last = null; }
       this.lock = { a: w.r, b: b.r }; this.send({ t: 'l', k: this.key, a: w.r, b: b.r, m: w.m, e: w.e, s: w.s }); } // 二人の封がそろった：これで決まり
     if (!b.m) return; const q = this.told[this.first ? this.lock.a : this.lock.b];
-    const e = Math.max(q.e, b.e), st = this.at(e), ids = this.first ? [q.m, b.m] : [b.m, q.m], R = bout(st, ids), i = this.first; delete this.box[this.key]; this.n++; Object.assign(this, { mine: null, lock: null, told: {}, rev: 0 }); this.last = R.win < 0 ? R : null; this.st = R.win < 0 ? after(R) : this.st; if (R.win >= 0) this.sp = R.sp.slice(); this.mark = sum(this.st); const r = i ? R : turnClip(R); r.next = R.win < 0 ? this.see(this.st) : null; this.on.go(r, this.see(st), [q.m, b.m]);
+    const e = Math.max(q.e, b.e), st = this.at(e), ids = this.first ? [q.m, b.m] : [b.m, q.m], R = bout(st, ids), i = this.first; delete this.box[this.key]; this.n++; Object.assign(this, { mine: null, lock: null, told: {}, rev: 0 }); this.last = R.win < 0 ? R : null; this.st = R.win < 0 ? after(R) : this.st; if (R.win >= 0) { this.sp = R.sp.map(n => Math.max(n, RULE.sp0)); this.og = R.og.slice(); } this.mark = sum(this.st); const r = i ? R : turnClip(R); r.next = R.win < 0 ? this.see(this.st) : null; this.on.go(r, this.see(st), [q.m, b.m]);
   }
   async recv(d) { // 届いたものは、形を確かめてから使う
     if (!d || typeof d !== 'object') return; const w = CAST[d.w] ? d.w : null;

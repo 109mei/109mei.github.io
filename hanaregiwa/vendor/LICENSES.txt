@@ -1,6 +1,6 @@
 このゲームで使っている部品（プログラムは MIT ライセンス、書体は SIL Open Font License 1.1）
 
-==== three.js 0.180.0 — https://threejs.org ====
+==== three.js 0.188.0（r188） — https://threejs.org ====
 The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -152,3 +152,21 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+==== Reggae One（assets/rg.woff2。見出しと技の名前。使う字だけに絞ったもの） — https://github.com/fontworks-fonts/Reggae ====
+Copyright 2020 The Reggae Project Authors (https://github.com/fontworks-fonts/Reggae/), all rights reserved.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ライセンスの全文は、上の M PLUS 1p の項にあるものと同じです（https://openfontlicense.org）。
+
+
+==== Cinzel（assets/cz.woff2。英字の大きな合図。使う字だけに絞ったもの） — https://github.com/NDISCOVER/Cinzel ====
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+ライセンスの全文は、上の M PLUS 1p の項にあるものと同じです（https://openfontlicense.org）。
+
+
+==== 録音素材（assets/snd の曲と効果音の一部に重ねたもの） ====
+Versilian Community Sample Library (VCSL) — https://github.com/sgossner/VCSL — CC0 1.0
+VSCO 2 Community Edition — https://github.com/sgossner/VSCO-2-CE — CC0 1.0
