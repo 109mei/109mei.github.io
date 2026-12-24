@@ -1,17 +1,18 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=1224220010';
-import { ARMS } from './arms.js?v=1224220010';
-import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=1224220010';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224220010';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=1224220010';
-import { ACTS } from './acts.js?v=1224220010';
-import { kick, clutch, toss } from './acts_lib.js?v=1224220010';
-import { lure, guard, FAR as SPACE } from './guard.js?v=1224220010';
-import { sin, cos, atan2, hypot } from './dm.js?v=1224220010';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224220010';
-import { tiltOf, lean, leanAt, beat } from './slash.js?v=1224220010';
-export * from './rules.js?v=1224220010'; export { pose };
+import { KEYS, K } from './keys.js?v=1224224332';
+import { ARMS } from './arms.js?v=1224224332';
+import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=1224224332';
+import { collapse, dodge, backstep, finish, flinch } from './ways.js?v=1224224332';
+import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224224332';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=1224224332';
+import { ACTS } from './acts.js?v=1224224332';
+import { kick, clutch, toss } from './acts_lib.js?v=1224224332';
+import { lure, guard, FAR as SPACE } from './guard.js?v=1224224332';
+import { sin, cos, atan2, hypot } from './dm.js?v=1224224332';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224224332';
+import { tiltOf, lean, leanAt, beat } from './slash.js?v=1224224332';
+export * from './rules.js?v=1224224332'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき
@@ -88,6 +89,7 @@ const led = (W, ks) => ks.length ? [{ gl: 1, gr: 1, gv: 0, lv: 0, ...ks[0] }, ..
 const unturn = (p, yaw, ks) => { const y0 = wrap(p[K.ry] - yaw); if (abs(y0) < 40 || ks.some(k => k.y !== undefined)) return ks; const T = min(.36, ks[ks.length - 1].t); return ks.map(k => ({ ...k, y: y0 * max(0, 1 - k.t / T) })); }; // 回っている途中や、背を向けて斬る技の途中で止められたら、やられながら相手へ向き直る
 // 武器を後ろへ流す構え（角度を 180 をこえて書いてある）：構えの近くにいるときは、その数え方にそろえる。weave が、次の形へ近いほうへ回す
 const TURN = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr'], over = (p, W) => { const g = ACTS[W.id]?.pose; if (g) for (const n of TURN) { const v = g[n]; if (v > 180 || v < -180) { const q = W.mir && /[wtr]$/.test(n) ? -v : v, d = wrap(p[K[n]] - q); if (abs(d) < 75) p[K[n]] = q + d; } } return p; };
+const FLINCH = { wound: 'wound', aside: 'recoil', up: 'recoil', bounce: 'recoil', stagger: 'stagger', swept: 'swept' }; // その人の形で受ける（ways.js）
 class Line {
   constructor(p, W, yaw, x) { this.p = Float64Array.from(p); this.x = x; this.yaw = yaw; this.W = W; this.S = []; this.rev = []; this.done = 0; this.steps = []; }
   get s() { return this.yaw ? -1 : 1; }
@@ -99,7 +101,8 @@ class Line {
   form(t) { let q = null; for (const v of this.S) if (v.t0 <= t) q = v; if (!q) return Float64Array.from(this.p); const u = t - q.t0, p = sample(q.tr, u, new Float64Array(N)); if (q.tilt) lean(p, q.tilt.a * leanAt(u, q.tilt.m), this.W.dual, wrap(p[K.ry] - this.yaw)); if (q.arm) stretch(p, this.W, swing(q.tr, u), q.arm); if (q.aim) aim(p, q.aim.y, u - q.aim.t, q.aim.m); if (q.run) stride(p, q.run, u, q.s, this.W.mir); if (q.by && u > q.by.a) { stride(p, q.by, u, q.s, this.W.mir); const v = clamp((u - q.by.a) / (q.by.b - q.by.a), 0, 1), z = q.by.z * sin(v * 180 * D); for (const j of ZS) p[j] += z; } return raise(p, hopAt(q.hop, u)); }
   land(t) { const q = this.S.findLast(v => v.t0 <= t), h = q ? hopAt(q.hop, t - q.t0) : 0, p = this.at(t); if (h > 0) { for (const j of LIFTS) p[j] -= h; p[K.fLy] -= h + min(.20, h * .34); p[K.fRy] -= h + min(.10, h * .16); p[K.fLp] -= min(34, h * 60); } return [p, h]; } // 空中で打たれたら、落ちながら続きの動きへ
   go(t, keys, o = {}) { const [p, h] = this.land(t); this.lay(t, weave(over(absorb(p), this.W), [p[K.rx], p[K.rz], this.yaw], led(this.W, unturn(p, this.yaw, this.W.mir && !o.raw ? keys.map(turnOver) : keys))), { hop: o.hop || (h > 0 ? [-.12 - h * .2, .10 + h * .28, h * 1.05] : null), run: o.run }); this.rev = (o.ev || []).map(e => [e[0] + t, ...e.slice(1)]); return this; }
-  react(name, t, arg, sev = 1, far = null) { const [p, h] = this.land(t), mi = this.W.mir, r = this.W.pole ? REACTP[name](mi && /^(up|aside|down|bounce|wound)$/.test(name) ? -arg : arg, 0, mi ? mirror(p) : p, sev) : REACT[name](arg, 0, p, sev); let ks = (mi ? r.keys.map(turnOver) : r.keys).map(({ z, y, ...k }) => k); if (far !== null) { const m = max(.01, ...ks.map(k => abs(k.x || 0))); ks = ks.map(k => k.x === undefined ? k : { ...k, x: k.x / m * far }); }
+  react(name, t, arg, sev = 1, far = null) { const own = FLINCH[name]; if (own) { const [p, h] = this.land(t), r = flinch(this.W, own, far ?? (own === 'wound' ? .5 : .12), own === 'wound' ? clamp((abs(arg) - 1) / 2, 0, 1) : 0); this.lay(t, weave(over(absorb(p), this.W), [p[K.rx], p[K.rz], this.yaw], led(this.W, unturn(p, this.yaw, r.keys))), { hop: r.hop || (h > 0 ? [-.12 - h * .2, .10 + h * .28, h * 1.05] : null) }); this.rev = r.ev.map(e => [e[0] + t, ...e.slice(1)]); return this; }
+    const [p, h] = this.land(t), mi = this.W.mir, r = this.W.pole ? REACTP[name](mi && /^(up|aside|down|bounce|wound)$/.test(name) ? -arg : arg, 0, mi ? mirror(p) : p, sev) : REACT[name](arg, 0, p, sev); let ks = (mi ? r.keys.map(turnOver) : r.keys).map(({ z, y, ...k }) => k); if (far !== null) { const m = max(.01, ...ks.map(k => abs(k.x || 0))); ks = ks.map(k => k.x === undefined ? k : { ...k, x: k.x / m * far }); }
     this.lay(t, weave(over(absorb(p), this.W), [p[K.rx], p[K.rz], this.yaw], led(this.W, unturn(p, this.yaw, ks))), { hop: h > 0 ? [-.12 - h * .2, .10 + h * .28, h * 1.05] : null }); this.rev = r.ev.map(e => [e[0] + t, ...e.slice(1)]); return this; }
   // 吹き飛ぶ：体が浮いて手足が遅れる。wall=壁に背中から当たって、ずり落ちる。そうでなければ、すべりながら踏みとどまる
   blast(t, d, wall, e = 0) { const [p] = this.land(t), T = clamp(.18 + d * .095, .20, .54), P = this.W.pole, arms = P ? { kx: .22, ky: 1.36, kz: .02, kp: 98, kt: 26, kw: 0, kr: 0, gs: 0, gl: 1, hw: -30, sw: 0, nw: 28 } : { kx: .22, ky: 1.44, kz: .20, kp: 114, kt: 36, kw: 0, kr: 0, gl: 1, hw: -14, sw: 12, nw: 0 };
@@ -146,12 +149,12 @@ export function bout(st, ids, o = {}) {
   r.m = ids.map((id, i) => { const j = 1 - i, F = foeOf(i), c = hot(i); if (A[i]) return A[i]; if (id === '_') return { kind: 'step', hold: 1, s: 0, hit: 9, keys: [{ t: .7 }], ev: [], W: L[i].W };
     if (snared[i]) { const m = motion(w, i, id, gapOf(w)); return { kind: 'step', s: 0, hit: 9, caught: snared[i], keys: m.keys.filter(k => k.t < m.hit * .8).map(k => ({ ...k, t: min(.30, k.t * .8) })), ev: [[.05, 'cloth'], [.20, 'step', .8]], W: L[i].W }; } // 罠にかかる：踏みこみかけた所で止まる
     if (/[UW]/.test(typeOf(w[i], id))) { const m = ACTS[w[i]][id](view(rig(w, gapOf(w, st.d)), i)); return { ...(L[i].W.mir && !m.raw ? side(L[i].W, m) : m), kind: 'step', hit: 9, W: L[i].W }; } // 構え・罠を置く
-    if (id === 'x') { const th = c || .42, m = R.leap === i ? leapOver(th, abs(g1[i][K.rx] - g0[i][K.rx]), st.room[i] <= 0) : sidestep(L[i].W, R.how[i] === 'evade' ? F : null, th, zs[i], R.ret[i] * STEP); return { ...m, W: L[i].W }; } /* 足もとの技を跳び越えるのは、かわせる時だけ。崩しの足払いには、横へよけた足をすくわれる */
-    if (id === 'b') { const m = line(plan(view(rig(w, gapOf(w, min(1, st.d))), i), 'b', null)), xs = max(.01, ...m.keys.map(k => abs(k.x || 0))), one = R.ret[i] ? STEP : .18; m.keys = m.keys.map(k => k.x === undefined ? k : { ...k, x: k.x / xs * one }); return { ...m, W: L[i].W }; }
+    if (id === 'x') { const th = c || .42, m = R.leap === i ? leapOver(th, abs(g1[i][K.rx] - g0[i][K.rx]), st.room[i] <= 0) : R.how[i] === 'evade' && F?.legs ? sidestep(L[i].W, F, th, zs[i], R.ret[i] * STEP) : dodge(L[i].W, th, zs[i], R.ret[i] * STEP); return { ...m, W: L[i].W }; } /* 足もとの技を跳び越えるのは、かわせる時だけ。崩しの足払いには、横へよけた足をすくわれる */
+    if (id === 'b') return { ...backstep(L[i].W, R.ret[i] ? STEP : .18), W: L[i].W };
     if (C[i] && !c) { const Wd = L[i].W, m = lure(Wd); return { ...(Wd.mir ? side(Wd, m) : m), W: Wd }; } // 返す構え：攻めてこなければ、待ってゆるめる
     { const Wd = L[i].W, th = c || .34, k = SCALE[sz(w[i])], u = LEGS[sz(w[i])]; let y = 1.14, q = 0, low = false; // 弾く・カウンター：来る武器の、当たる高さと向きに合わせて、自分の武器を横切らせる（guard.js）
       if (F && !F.toss) { const p = new Line(st.p[j], L[j].W, L[j].yaw, st.p[j][K.rx]).play(F).at(F.hit), foot = /kick|body|grab/.test(F.kind), P = foot ? (F.kind === 'kick' ? sole(p, L[j].W, F.foot) : palm(p, L[j].yaw, L[j].W)) : tip(p, L[j].W, F.kind === 'thrust' ? .80 : .72); y = clamp(P[1], .30, 1.70); if (!foot) { kin(p, KP); q = atan2(KP.d[1], hypot(KP.d[0], KP.d[2])) / D; } low = y < .62; }
-      const m = guard(Wd, [SPACE(Wd), y / k - .76 * u], th, 180 - q, low, C[i]); return { ...(Wd.mir ? side(Wd, m) : m), W: Wd, ready: C[i] }; } });
+      const m = guard(Wd, [SPACE(Wd), y / k - .76 * u], th, 180 - q, low, C[i]), mm = Wd.mir ? side(Wd, m) : m; return { ...mm, ...(C[i] ? {} : { keys: [...mm.keys.filter(k => k.t < th + .12), ...finish(Wd, th)] }), W: Wd, ready: C[i] }; } });
   const turning = i => { // 背中を取られている人は、まず向き直る
     const m = r.m[i], y = wrap(st.p[i][K.ry] - y0[i]); if (abs(y) < 40 || m.hold) return m; const dt = .13, T = A[i] ? t => t > m.hit ? t : dt + t * max(.3, (m.hit - dt) / m.hit) : t => t + (m.hit < 9 ? min(dt, max(0, m.hit - .12)) * max(0, 1 - t / m.hit) : dt * .6), k0 = { t: dt * .9, x: 0, y: y * .34, hy: .78, hp: 10, sp: 12, np: -10, nw: 0, fl: [-.28, -.15, -40, 10], fr: [.20, .15, 12, 0] };
     const ks = m.keys.map(q => ({ ...q, t: T(q.t) })).filter(q => q.t > dt + .01); if (!ks.length) return m; ks[0] = { ...ks[0], y: ks[0].y ?? 0 }; return { ...m, ...(m.toss ? { toss: T(m.toss) } : {}), keys: [k0, ...ks] }; };
@@ -166,7 +169,7 @@ export function bout(st, ids, o = {}) {
     if (dead) { r.dead[i] = t; const f = q => foot ? sole(L[j].at(q), L[j].W) : tip(L[j].at(q), L[j].W), a = f(t - .008), b = f(t); if (m.slam) L[i].roll(t, .85, false); r.blow[i] = { pos, vel: m.slam ? [0, -6, 0] : [0, 1, 2].map(q => q === 2 ? 0 : clamp((b[q] - a[q]) / .008, -22, 22)), m: foot ? 6 : L[j].W.m }; } };
   const bump = (i, t, big) => say(t, 'wall', i, { pos: [-fwd(i) * EDGE, chest(L[i].at(t), L[i].W)[1], 0], big });
   const backTo = (i, t) => (L[i].at(t)[K.rx] - g1[i][K.rx]) * fwd(i); // いまの所から、次に立つ所までの、後ろ向きの長さ
-  const kneel = (i, t) => { const wall = R.room[i] <= 0 && st.room[i] <= 0, d = wall ? .40 : clamp(backTo(i, t), .14, 2.6); L[i].react('stagger', t, 1, 1, d); sunk[i] = t + .28; done[i] = t + .84; held[i] = 1; cutAt[i] = min(cutAt[i], t); r.log.push('broke' + i); say(t + .07, 'broke', i); if (wall) bump(i, t + .15); };
+  const kneel = (i, t, low) => { const wall = R.room[i] <= 0 && st.room[i] <= 0, d = wall ? .40 : clamp(backTo(i, t), .14, 2.6); L[i].react(low ? 'swept' : 'stagger', t, 1, 1, d); sunk[i] = t + (low ? .20 : .26); done[i] = t + .92; held[i] = 1; cutAt[i] = min(cutAt[i], t); r.log.push('broke' + i); say(t + .07, 'broke', i); if (wall) bump(i, t + .15); };
   const fly = (i, t, fall, low) => { const wall = R.fly === i || R.splat === i, x = L[i].at(t)[K.rx], xw = -fwd(i) * (EDGE - BACK), d = max(.10, wall ? (x - xw) * fwd(i) : backTo(i, t)), T = L[i][low ? 'roll' : 'blast'](t, d, wall, abs(g1[i][K.rx] - xw)); cutAt[i] = min(cutAt[i], t); r.log.push('fly' + i); say(t + .01, 'fly', i, { T, d }); if (wall) bump(i, t + T, 1); if (fall) { sunk[i] = t + T + .16; done[i] = t + T + .62; held[i] = 1; r.log.push('broke' + i); say(t + T + .10, 'broke', i); } else done[i] = t + T + .44; end = max(end, t + T + .08); };
   const wound = (i, t, s, n) => { cutAt[i] = min(cutAt[i], t); L[i].react('wound', t, s * max(1, n), 1, clamp(backTo(i, t), .16, 1.3)); if (st.room[i] <= 0 && n > 1) bump(i, t + .15); };
   const turnAway = (i, t, k = 1) => { cutAt[i] = min(cutAt[i], t); done[i] = t + L[i].spun(t, clamp(-backTo(i, t), -1.9, 3.6), k, swapped); held[i] = 2; say(t + .10, 'turn', i); };
@@ -176,7 +179,7 @@ export function bout(st, ids, o = {}) {
     if (M_.k === 'grab') { const T = M_.swap ? .52 : .40; say(t + .12, 'throw', i); if (M_.swap) { const X = (g1[j][K.rx] - L[j].at(t)[K.rx]) * fwd(j); done[j] = t + .12 + L[j].thrown(t + .12, X, T, .42, R.fall[j] || !R.back[j]) + .28; say(t + .12 + T, 'slam', j); held[j] = R.fall[j] ? 1 : R.back[j] ? 2 : 0; cutAt[j] = min(cutAt[j], t); if (R.fall[j]) sunk[j] = t + .12 + T; r.turn = [i, t + .10, T]; end = max(end, t + .12 + T); }
       else if (R.back[j]) turnAway(j, t + .10); else if (R.fall[j] && R.splat !== j) kneel(j, t + .10); else if (R.push[i] > 1 || R.splat === j) fly(j, t + .10, R.fall[j]); else wound(j, t + .08, 1, max(1, n)); return; }
     if (R.fly === j || R.splat === j || R.push[i] >= 2 && !R.back[j]) fly(j, t + .012, R.fall[j]);
-    else if (R.fall[j]) { say(t, M_.k === 'body' ? 'kick' : 'break', i, { pos: M_.k === 'body' ? m.kind === 'kick' ? sole(L[i].at(t), L[i].W, m.foot) : chest(L[j].at(t), L[j].W) : chest(L[j].at(t), L[j].W) }); if (R.push[i] < 0) { L[j].tug(t, -backTo(j, t)); sunk[j] = t + .40; done[j] = t + .80; held[j] = 1; cutAt[j] = min(cutAt[j], t); say(t + .30, 'broke', j); r.log.push('broke' + j); say(t, 'pull', i); } else kneel(j, t); }
+    else if (R.fall[j]) { say(t, M_.k === 'body' ? 'kick' : 'break', i, { pos: M_.k === 'body' ? m.kind === 'kick' ? sole(L[i].at(t), L[i].W, m.foot) : chest(L[j].at(t), L[j].W) : chest(L[j].at(t), L[j].W) }); if (R.push[i] < 0) { L[j].tug(t, -backTo(j, t)); sunk[j] = t + .40; done[j] = t + .80; held[j] = 1; cutAt[j] = min(cutAt[j], t); say(t + .30, 'broke', j); r.log.push('broke' + j); say(t, 'pull', i); } else kneel(j, t, m.legs); }
     else if (R.push[i] < 0 && !R.back[j]) { cutAt[j] = min(cutAt[j], t); done[j] = t + L[j].tug(t, -backTo(j, t)); say(t, 'pull', i); }
     else if (R.back[j]) { if (R.push[i] < 0) say(t, 'pull', i); turnAway(j, t, m.s >= 0 ? 1 : -1); }
     else { if (M_.k === 'body') say(t, 'kick', i, { pos: m.kind === 'kick' ? sole(L[i].at(t), L[i].W, m.foot) : chest(L[j].at(t), L[j].W) }); wound(j, t, m.s || 1, n); }
@@ -200,7 +203,7 @@ export function bout(st, ids, o = {}) {
     if (C[i] && h !== 'counter') say(.06, 'lure', i, { T: c || .5 });
     if (R.gain[i]) say(h === 'parry' || h === 'evade' ? c + .10 : max(.34, c + .06), 'gain', i); if (R.own[i]) say((h === 'counter' ? (r.m[i].hit || c) : max(at[i], c, .30)) + .06, 'own', i, { up: R.own[i] === 2, q: R.q[i], q0: R.q0[i] });
   }
-  for (const j of [0, 1]) if (snared[j]) { const t = snared[j]; say(t, 'trap', 1 - j, { pos: [L[j].at(t)[K.rx], .05, 0] }); if (!r.dead[j] && !(R.push[1 - j] < 0 || R.fly === j)) kneel(j, t); }
+  for (const j of [0, 1]) if (snared[j]) { const t = snared[j]; say(t, 'trap', 1 - j, { pos: [L[j].at(t)[K.rx], .05, 0] }); if (!r.dead[j] && !(R.push[1 - j] < 0 || R.fly === j)) kneel(j, t, 1); }
   for (const i of [0, 1]) { const j = 1 - i; if (R.self[i]) hurt(i, .10, R.self[i], { kind: 'cut', self: 1 }); if (!R.ring[i]) continue; const own = r.m[i].toss, t = own ? min(.16, own * .7) : .28, blocked = R.ring[i] === 2; say(.02, 'home', i, { t1: t, t2: own ? own - .02 : t + .20, end: blocked ? 'off' : 'hit', to: chest(L[j].at(t), L[j].W) }); if (!blocked && !r.dead[j]) hurt(j, t, 1, { kind: 'thrust', ring: 1, solo: 1 }); }
   for (const i of [0, 1]) { const m = r.m[i], j = 1 - i, t0 = m.toss; if (!t0 || cutAt[i] <= t0) continue; // 飛び道具：手を離れた所から、当たる所まで
     const from = m.fly && m.fly !== 'shot' ? tip(L[i].at(t0), L[i].W, .4) : palm(L[i].at(t0), fwd(i) < 0, L[i].W), h = R.how[j], me = R.how[i], hot_ = h === 'parry' || h === 'counter' || me === 'clash', far = at[i], hitP = ev.find(e => e.pos && (hot_ ? /^(parry|clash)$/ : /^(graze|cut|armor)$/).test(e.type) && abs(e.t - at[i]) < .03)?.pos, to = hitP ? hitP.slice() : [chest(L[j].at(far), L[j].W)[0], 1.18, 0]; say(t0, 'toss', i, { from, to, t1: far, end: hot_ ? 'off' : hitP ? 'hit' : h === 'evade' ? 'past' : 'gone', wall: facing(st, i) * EDGE, ...(m.fly === 'shot' ? { x: 'shot' } : m.fly ? { x: m.fly, t2: w[i] === 'chakram' && ids[i] === 't' ? 1e6 : max(far + .12, m.back || far + .30) } : {}) }); } // x=飛ぶもの（書かなければ、投げナイフ） t2=手もとへ戻る時刻
@@ -213,7 +216,7 @@ export function bout(st, ids, o = {}) {
       let free = R.leap === i ? (at[j] || .40) + .60 : R.fly === i || R.splat === i ? done[i] : ids[i] === 'b' && cutAt[i] > 8 ? .34 : R.fly === j ? max(at[i] + .30, end - .06) : max(t2 - (at[i] && cutAt[i] > 8 && at[i] < end ? .08 : 0), at[i] ? min(at[i], cutAt[i]) + .30 : 0, ids[j] === 'b' && ids[i] !== 'b' && R.how[i] !== 'hit' ? .72 : 0, done[i]);
       if (r.m[i].stay && cutAt[i] > 8) free = max(free, r.m[i].stay); if (r.turn?.[0] === i) free = r.turn[1] + .06; if (R.leap === j) free = max(free, (at[i] || .4) + .52); L[i].home(free, g1[i], y1[i], r.turn?.[0] === i ? r.turn[2] : .38); done[i] = L[i].done; if (done[i] - free > .42) runs[i] = done[i]; r.free[i] = free; for (const [t, type, v] of L[i].steps) say(t, type, i, { v }); }
     r.to = max(t2 + .12, ...runs.map(v => v - .14), ...done.map((v, i) => held[i] ? v - .20 : 0), R.fly >= 0 ? end + .24 : 0); r.end = max(...done, r.to + .02); }
-  const n = ceil(r.end * RZ) + 2; r.rec = L.map((q, i) => { const out = new Float32Array(n * N), lim = EDGE - BACK + .02; for (let f = 0; f < n; f++) { const t = f / RZ, p = q.at(held[i] ? min(t, done[i]) : t); if (sunk[i] < 9) sink(p, clamp((t - sunk[i]) / .36, 0, 1)); const x = p[K.rx], e = x > lim ? lim - x : x < -lim ? -lim - x : 0; if (e) for (const j of XS) p[j] += e; if (f) near(p, out, 0, f * N - N); out.set(p, f * N); } return out; });
+  const n = ceil(r.end * RZ) + 2; r.rec = L.map((q, i) => { const out = new Float32Array(n * N), lim = EDGE - BACK + .02; for (let f = 0; f < n; f++) { const t = f / RZ, p = q.at(held[i] ? min(t, done[i]) : t); if (sunk[i] < 9) collapse(p, q.W, t - sunk[i]); const x = p[K.rx], e = x > lim ? lim - x : x < -lim ? -lim - x : 0; if (e) for (const j of XS) p[j] += e; if (f) near(p, out, 0, f * N - N); out.set(p, f * N); } return out; });
   ev.sort((a, b) => a.t - b.t); const free_ = swapped || M.some((m, i) => m?.k === 'grab' && R.how[i] === 'hit'); if (R.win < 0 && !free_) spread(r); r.solo = true; clear(r, r.end); /* solo=自分の体だけをよける。相手の体・腕・武器は、奥行きをずらしてよける（lanes.js） */ if (R.win >= 0) return r;
   const P = t => [0, 1].map(i => absorb(pose(r, i, t, new Float64Array(N)))); r.p = P(r.to); r.last = P(r.end); return r;
 }

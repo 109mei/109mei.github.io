@@ -2,10 +2,10 @@
 // 床はマス（floor.js）：赤＝この手が当たるマス（はっきり＝その場から届く、うすい＝踏みこめば届く） 黄の矢印＝自分が進む道 青の矢印＝自分が下がる道 白い枠＝いま相手がいるマス
 // 罠は、床の決まったマスにずっと見えている（札に触れていなくても）
 import * as THREE from 'three';
-import { KEYS, K } from './keys.js?v=1224220010';
-import { ARMS } from './arms.js?v=1224220010';
-import { bout, pose, eff, reachOf, STEP, RULE, typeOf, facing, netX } from './fight.js?v=1224220010';
-import { Tiles } from './floor.js?v=1224220010';
+import { KEYS, K } from './keys.js?v=1224224332';
+import { ARMS } from './arms.js?v=1224224332';
+import { bout, pose, eff, reachOf, STEP, RULE, typeOf, facing, netX } from './fight.js?v=1224224332';
+import { Tiles } from './floor.js?v=1224224332';
 const { min, max, abs, sin, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), RED = [1, .16, .20], GREY = [.80, .78, .84], GOLD = [1, .80, .22], BLUE = [.30, .72, 1], WHITE = [1, .97, .90];
 const BODIES = 4, BLADES = 7, NL = 21; // 体の残像・刃の残像の枚数
 // 刃の残像：同じ形・同じ場所を、一色の半透明で。のびた蛇腹剣は、通り道の帯で

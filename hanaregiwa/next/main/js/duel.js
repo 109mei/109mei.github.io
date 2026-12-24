@@ -1,10 +1,10 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=1224220010';
-import { ARMS } from './arms.js?v=1224220010';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224220010'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224220010'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=1224224332';
+import { ARMS } from './arms.js?v=1224224332';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224224332'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224224332'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
@@ -13,7 +13,7 @@ export const arm = (st, i) => ARMS[st.w?.[i] || 'kata'];
 const FEET = { fl: [-.36, -.10, -38, 16], fr: [.24, .09, 2, 0] };
 const FL = ['fLx', 'fLz', 'fLw', 'fLp', 'fLy'].map(n => K[n]), FR = ['fRx', 'fRz', 'fRw', 'fRp', 'fRy'].map(n => K[n]), FOOT = [...FL.slice(0, 4), ...FR.slice(0, 4)], LOCAL = KEYS.filter(k => !/^(r[xzy]|f[LR])/.test(k)), BLADE_ = ['kx', 'ky', 'kz', 'kp', 'kw', 'kt', 'kr', 'wx', 'wy', 'wz', 'gl', 'gr', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz', 'jRx', 'jRy', 'jRz', 'jLx', 'jLy', 'jLz', 'gs', 'lp', 'lw', 'lt', 'lr', 'ex', 'ec', 'gv', 'lv', 'qo', 'lo'].map(k => K[k]), MASS = KEYS.map((_, i) => i).filter(i => !BLADE_.includes(i) && !/^f[LR]/.test(KEYS[i]) && i !== K.ry);
 // 振りの連鎖。腰がまず回り、上体・手が続き、刃はいちばん遅れて走る（切先がむちのように最後に加速する）。当たる瞬間に、すべてがそろう
-const GRP = new Uint8Array(N); for (const [g, L] of [[1, ['hx', 'hy', 'hz', 'hp', 'hr', 'hw']], [2, ['sp', 'sr', 'sw', 'np', 'nr', 'nw']], [3, ['kx', 'ky', 'kz', 'gs']], [4, ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'ex', 'ec']]]) for (const n of L) GRP[K[n]] = g;
+const GRP = new Uint8Array(N); for (const [g, L] of [[1, ['hx', 'hy', 'hz', 'hp', 'hr', 'hw']], [2, ['sp', 'sr', 'sw', 'np', 'nr', 'nw']], [3, ['kx', 'ky', 'kz', 'gs']], [4, ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'ex', 'ec', 'es']]]) for (const n of L) GRP[K[n]] = g;
 const SHIFT = [0, .046, .026, 0, -.030], CHAIN = [null, u => u * u * (3 - 2 * u), u => u * u * (2.2 - 1.2 * u), u => u * u * (1.6 - .6 * u), u => u * u * u * (1.6 - .6 * u)], GI = [0, 1, 2, 3, 4].map(g => [...GRP.keys()].filter(j => GRP[j] === g)); // SHIFT=先に出る（遅れる）時間
 const LEAD = { hit: u => u * (1.30 - .30 * u), in: u => u * (.62 + .38 * u) }, ROOT = [K.rx, K.rz, K.ry]; // 体は刀より先に出る
 // 左手が前の持ち方：右手が前の形で書いた動きを、鏡に映して使う
@@ -29,7 +29,7 @@ const ROUND = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'hp']; /* hp=宙�
 export const near = (p, a, o = 0, b = 0) => { for (const j of TURNS) { const d = p[o + j] - a[b + j]; if (d > 180 || d < -180) p[o + j] -= 360 * Math.round(d / 360); } return p; };
 export function weave(p0_, o, keys, vf) { // vf=足の速さの上限（m/秒）。書かなければ、歩くときの速さ。蹴りや、つま先で回る動きは速くする
   let p0 = p0_; for (const k of ROUND) if (abs(p0[K[k]]) > 180) { if (p0 === p0_) p0 = Float64Array.from(p0_); const q = keys.find(n => n[k] !== undefined)?.[k] ?? 0; p0[K[k]] = q + wrap(p0[K[k]] - q); }
-  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; cur.ex = cur.ec = 0; /* 刃の伸びと通り方は、書いてある間だけ */ const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
+  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; cur.ex = cur.ec = cur.es = 0; /* 刃の伸びと通り方は、書いてある間だけ */ const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
   const d0 = o[2] + y - p0[K.ry]; if (abs(d0) > 1) { P[0][K.ry] += d0; } let fl = FL.map(i => p0[i]), fr = FR.map(i => p0[i]); for (const f of [fl, fr]) f[2] = o[2] + y + wrap(f[2] - o[2] - y); FL.forEach((i, j) => P[0][i] = fl[j]); FR.forEach((i, j) => P[0][i] = fr[j]);
   const ways = []; for (const { t, via, e, arc, arc2, x: X, z: Z, y: Yw, fl: a, fr: b, ...ch } of keys) { // arc=手が通る弧のふくらみ（まっすぐな線から、いちばん離れる量） arc2=左手の弧 via=途中の通り道
     if (via) { ways.push([t, ch]); continue; } if (t <= T[T.length - 1] + 1e-4) continue; Object.assign(cur, ch); if (X !== undefined) x = X; if (Z !== undefined) z = Z; if (Yw !== undefined) y = Yw; const rx = o[0] + x * co - z * so, rz = o[1] + x * so + z * co, ry = o[2] + y, c = cos(ry * D), s = sin(ry * D), w = f => [rx + f[0] * c - f[1] * s, rz + f[0] * s + f[1] * c, ry + (f[2] ?? 0), f[3] ?? 0, f[4] ?? 0];
@@ -68,7 +68,7 @@ function lead(tr, L, q) { return { ...tr, T: [0, ...tr.T.map(t => t + L)], P: [q
 /* ---------- 力の伝わり方 ----------（調べたことと数は docs/force.md）
    重い所から先へ：踏み込む足・体の進み → 腰 → 胸 → 手 → 刃。先の部分ほど遅れて動きだし、速さの山が高い。腰と胸は、当たる前に減速して、その勢いを武器へ渡す（胴と腰のねじれの差が、ばねになる）
    当たったあとは、武器の勢いがそのまま続く。重い武器ほど、止まるまでに長くかかり、行き過ぎてから戻る。hv=武器の重さの感じ 0〜1（arms.js） */
-const A3 = ['kx', 'ky', 'kz', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz'].map(k => K[k]), A4 = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr'].map(k => K[k]), A5 = [K.ex, K.ec, K.gs], A0 = KEYS.map((_, i) => i).filter(j => !A3.includes(j) && !A4.includes(j) && !A5.includes(j) && !GI[1].includes(j) && !GI[2].includes(j) && !ROOT.includes(j) && !FL.includes(j) && !FR.includes(j)), ss = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const A3 = ['kx', 'ky', 'kz', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz'].map(k => K[k]), A4 = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr'].map(k => K[k]), A5 = [K.ex, K.ec, K.gs, K.es], A0 = KEYS.map((_, i) => i).filter(j => !A3.includes(j) && !A4.includes(j) && !A5.includes(j) && !GI[1].includes(j) && !GI[2].includes(j) && !ROOT.includes(j) && !FL.includes(j) && !FR.includes(j)), ss = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 const herm = (h, u, a, b, m0, m1) => { const v = 1 - u; return a * v * v * (1 + 2 * u) + b * u * u * (3 - 2 * u) + h * u * v * (m0 * v - m1 * u); };
 const ahead = (tr, t, L) => { let w = 0; const { T, hits } = tr; for (const H of hits) { const a = max(0, T[H - 1] - .17), b = max(a + .02, min(T[H] - .03, a + .19)), c = T[H] + .04, e = c + .14 + L * 1.6, v = t <= a || t >= e ? 0 : t < b ? ss((t - a) / (b - a)) : t < c ? 1 : 1 - ss((t - c) / (e - c)); w = max(w, v * min(1, (b - a) * .55 / L)); } return L * w; }; // その部分が、刃よりどれだけ先に進んでいるか（秒）
 const body_ = (tr, x, L, out) => { const { T, P, M } = tr, n = T.length; x = clamp(x, 0, T[n - 1]); let i = 0; while (i < n - 2 && x >= T[i + 1]) i++; const h = T[i + 1] - T[i], u = (x - T[i]) / h; for (const j of L) out[j] = herm(h, u, P[i][j], P[i + 1][j], M[i][j], M[i + 1][j]); }; // 腰・胸・体の進み：鍵と鍵のあいだを、止まらずになめらかに

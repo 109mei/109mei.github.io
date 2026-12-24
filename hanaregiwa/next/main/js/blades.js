@@ -1,16 +1,16 @@
 // 武器：どれも刃物。人ごとに形も色も全部ちがう。形の道具と塗りは smith.js、あとから足した12種は blades2.js
 import * as THREE from 'three';
-import { CAST } from './cast.js?v=1224220010';
-import { shared } from './shared.js?v=1224220010';
-import { INK, mix, ss, pw, Forge, lathe, plate, tube, shell, gem, both, warp, at, join, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=1224220010';
-import { steel, kit, line, solid } from './metal.js?v=1224220010';
-import { STEEL2, FORM2, DRESS } from './blades2.js?v=1224220010';
+import { CAST } from './cast.js?v=1224224332';
+import { shared } from './shared.js?v=1224224332';
+import { INK, mix, ss, pw, Forge, lathe, plate, tube, shell, gem, both, warp, at, join, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=1224224332';
+import { steel, kit, line, solid } from './metal.js?v=1224224332';
+import { STEEL2, FORM2, DRESS } from './blades2.js?v=1224224332';
 export { INK, solid }; export const kd0 = g => g; // solid・kd0 は、投げナイフ（knife.js）用
 export const BLADE = .715;
 const { sin, cos, min, max, abs, PI } = Math;
 export const STEEL = {
   kuro: { lift: .016, wave: [.0022, .034, 0, .52], flat: ['#585d76', '#262838'], edge: '#eef2ff', root: '#3a1530', glow: '#e8293c', mark: [.0034, .46, 1, 0], metal: ['#7d829c', '#2c2f46'], dark: ['#2a2c40', '#11121f'], grip: ['#2c2838', '#120f1c'], trim: ['#e0303e', '#7a0f28'], gem: ['#ff4a50', '#9c1230'], rim: ['#e3b04e', 1], forge: [.9, .25, .8] },
-  shiro: { hole: [-.044, .150, .322, .0115], lift: .016, wave: [.0042, .085, 0, .55], gloss: .72, flat: ['#f2f6ff', '#a9b8e2'], edge: '#ffffff', panel: ['#4f6cba', '#2a3a78'], root: '#b9c9f2', rootK: .5, glow: '#2f7fe8', mark: [.0078, .62, 13, 0], metal: ['#e6ebf6', '#7b86a8'], dark: ['#334680', '#18214a'], grip: ['#33437a', '#161f45'], trim: ['#3f8fe8', '#1b4a98'], wrap: [.0150, .5], gem: ['#4fa0ff', '#1c4fb0'], rim: ['#efc662', 1], forge: [.35, .1, .8] },
+  shiro: { hole: [-.066, .190, .436, .0170], lift: .020, wave: [.0060, .120, 0, .55], gloss: .72, flat: ['#f2f6ff', '#a9b8e2'], edge: '#ffffff', panel: ['#4f6cba', '#2a3a78'], root: '#b9c9f2', rootK: .5, glow: '#2f7fe8', mark: [.0078, .62, 13, 0], metal: ['#e6ebf6', '#7b86a8'], dark: ['#334680', '#18214a'], grip: ['#33437a', '#161f45'], trim: ['#3f8fe8', '#1b4a98'], wrap: [.0150, .5], gem: ['#4fa0ff', '#1c4fb0'], rim: ['#efc662', 1], forge: [.35, .1, .8] },
   sui: { wave: [.0010, .046, 0, .50], flat: ['#3f6b63', '#1b373a'], edge: '#ecfff6', root: '#0f2c2c', glow: '#2fd098', mark: [.0054, .56, 14, 0], metal: ['#e9c05a', '#855618'], dark: ['#2f4a48', '#132425'], grip: ['#1f3633', '#0b1818'], trim: ['#37c896', '#0f6a48'], cloth: ['#2a8d6c', '#114436'], wrap: [.0145, .6], gem: ['#58e0b0', '#12805a'], rim: ['#ffe39a', .5], forge: [.8, .2, .7] },
   fuji: { wave: [.0026, .030, 1, .52], flat: ['#7c68c4', '#3c3074'], edge: '#f8f2ff', root: '#2a1c5c', glow: '#cf7cf4', mark: [.0026, .74, 4, 0], metal: ['#d9cfee', '#6c5c9c'], dark: ['#4b3c8a', '#231a4c'], grip: ['#342a58', '#171030'], trim: ['#b868e8', '#5f2898'], wrap: [.0135, .7], gem: ['#c98cff', '#6a30b0'], rim: ['#e6b85e', 1], forge: [.6, .1, .8] },
   rosa: { lift: .014, wave: [.0026, .036, 1, .50], gloss: .72, flat: ['#fdeaf1', '#dba0ba'], edge: '#ffffff', root: '#ff9dc0', rootK: .75, glow: '#ee4484', mark: [.0046, .33, 5, 0], metal: ['#f6d284', '#a5691f'], dark: ['#c98a3a', '#7a4a1c'], grip: ['#4a2c42', '#1e101b'], trim: ['#f0609a', '#a02858'], wrap: [.0110, .5], rim: ['#fff0c4', .4], forge: [.3, 0, .6] },
@@ -47,10 +47,10 @@ const FORM = {
   },
   // 大剣：幅の広い片刃。白い刃と紺の背を、金と青の雷文（らいもん）の象嵌が分ける。背には、段になった切れ込み
   shiro(W, K) {
-    const L = W.len, y0 = .038, b = W.butt, Y = t => y0 + (L - y0) * t, a = t => mix(.048, .090, ss(.01, .10, t)) * (1 + .07 * sin(PI * t)), sl = t => t < .77 ? 1 : 1 - ((t - .77) / .23) ** 1.3, bk = t => (.052 + .022 * ss(.070, .095, t) - .028 * (ss(.385, .399, t) - ss(.462, .492, t)) - .015 * (ss(.545, .556, t) - ss(.596, .618, t))) * mix(1, .70, ss(.955, 1, t));
-    const pw_ = W => min(.050, W * .34), X = (t, w) => { const k = min(1, w / .07), A = .038 * k, c = .007 * k, p = pw_(w), h = mix(.0135, .0085, t) * min(1, w / .04); return [[0, 0], [A, h], [w - c - p - .003 * k, h], [w - c - p, h - .0022 * k], [w - c, h - .0022 * k], [w, h * .45]]; };
+    const L = W.len, y0 = .038, b = W.butt, Y = t => y0 + (L - y0) * t, a = t => mix(.050, .142, ss(.012, .085, t)) * (1 + .05 * sin(PI * t)), sl = t => t < .77 ? 1 : 1 - ((t - .77) / .23) ** 1.3, bk = t => (.054 + .056 * ss(.050, .080, t) - .040 * (ss(.385, .399, t) - ss(.462, .492, t)) - .022 * (ss(.545, .556, t) - ss(.596, .618, t))) * mix(1, .72, ss(.955, 1, t)); // 身の丈ほどある、幅広の大剣
+    const pw_ = W => min(.074, W * .34), X = (t, w) => { const k = min(1, w / .07), A = .058 * k, c = .009 * k, p = pw_(w), h = mix(.0175, .0110, t) * min(1, w / .04); return [[0, 0], [A, h], [w - c - p - .003 * k, h], [w - c - p, h - .0022 * k], [w - c, h - .0022 * k], [w, h * .45]]; };
     K.blade({ E: t => [mix(-.034, a(t), sl(t)), Y(t)], B: t => [-bk(t), Y(t)], X, K: [0, 1, 3, 6, 2], n: 44, ts: [.070, .095, .385, .399, .462, .492, .545, .556, .596, .618, .97, .985], g: t => { const w = mix(-.034, a(t), sl(t)) + bk(t); return w - .007 - pw_(w) - .0110; }, s: [.045, .73] });
-    { const [hx, y0, y1, r] = [-.044, .150, .322, .0115], ring = z => tube(xyz([...arc(hx, y1, r + .0012, 0, 180, 8), ...arc(hx, y0, r + .0012, 180, 360, 8)], z), .0030, { seg: 5, closed: true }); K.add(both(s => ring(s * .0118)), 'metal', { crease: 80, line: .7 }); K.add(shell((u, v) => { const a = u * 2 * PI, c = sin(a) >= 0 ? y1 : y0; return [hx + cos(a) * r, c + sin(a) * r, mix(-.0118, .0118, v)]; }, 24, 1, -.001), 'dark', { line: 0 }); } // 青い背をくり抜いた長穴のふち（穴そのものは塗りの側で抜く。STEEL の hole）
+    { const [hx, y0, y1, r] = [-.066, .190, .436, .0170], ring = z => tube(xyz([...arc(hx, y1, r + .0012, 0, 180, 8), ...arc(hx, y0, r + .0012, 180, 360, 8)], z), .0040, { seg: 5, closed: true }); K.add(both(s => ring(s * .0158)), 'metal', { crease: 80, line: .7 }); K.add(shell((u, v) => { const a = u * 2 * PI, c = sin(a) >= 0 ? y1 : y0; return [hx + cos(a) * r, c + sin(a) * r, mix(-.0158, .0158, v)]; }, 24, 1, -.001), 'dark', { line: 0 }); } // 青い背をくり抜いた長穴のふち（穴そのものは塗りの側で抜く。STEEL の hole）
     K.add(plate([[.046, -.016], [.066, -.012], [.090, .006], [.106, .054], [.080, .058], [.060, .038], [-.050, .038], [-.062, .062], [-.090, .056], [-.084, .004], [-.064, -.012], [-.042, -.016]], (x, y) => mix(.044, .026, ss(.035, .10, abs(x))), { bev: .0048 }), 'metal');
     K.add(both(s => at(plate([[.036, -.008], [.060, .004], [.076, .038], [.056, .027], [.030, .026], [-.030, .026], [-.052, .028], [-.068, .036], [-.066, .006], [-.036, -.008]], .004, { bev: .0012 }), { z: s * .0200 })), 'dark', { line: .6 });
     K.add(both(s => tube(xyz(arc(0, .009, .0168, 0, 345, 23), s * .0232), .0030, { seg: 5, closed: true })), 'metal', { line: .5, crease: 80 }); K.add(both(s => gem(arc(0, .009, .0125, 0, 315, 7), s * .0217, .0045, .5)), 'gem', { line: 0 });

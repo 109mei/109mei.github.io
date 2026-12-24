@@ -4,8 +4,8 @@
 //       いつも room[0] + room[1] + d = cells。下がるのは、壁に着くまで何度でもできる。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
 // 技の働きは、種類の印（moves.js の TYPES）で決まる。だれの技かでは変わらない。その人だけの力（OWN）は、q[i]＝ためた数として持ち、下の MOD（技の数を変える）と grow（たまり方）に書く
-import { MOVES, OWN, TYPES } from './moves.js?v=1224220010';
-import { sz } from './size.js?v=1224220010';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224224332';
+import { sz } from './size.js?v=1224224332';
 export { MOVES, OWN, TYPES, sz };
 const env = k => globalThis.process?.env?.[k];
 export const RULE = {
