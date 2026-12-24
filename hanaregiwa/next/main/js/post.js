@@ -3,10 +3,10 @@
 // 塗りは TSL。WebGPU でも、代わりの WebGL 2 でも同じ物が動く。波紋の計算（wave.js）だけは、計算シェーダーのある WebGPU の側だけ
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, floor, fract, int, interleavedGradientNoise, length, max, min, mix, mod, positionGeometry, pow, screenCoordinate, screenUV, sin, smoothstep, sqrt, step, texture, textureSize, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from './shared.js?v=1224183457';
-import { mat, num, v4 } from './tsl.js?v=1224183457';
-import { GFX } from './gfx.js?v=1224183457';
-import { fog, soften } from './gl/stage.js?v=1224183457';
+import { shared } from './shared.js?v=1224183858';
+import { mat, num, v4 } from './tsl.js?v=1224183858';
+import { GFX } from './gfx.js?v=1224183858';
+import { fog, soften } from './gl/stage.js?v=1224183858';
 // 層：0 二人・効果・両端の壁 3 街と見物人 4 手前の路面 5 ぼかした街の一枚絵 6 路地の路面（1・2 は割り込みの絵が使う）
 export const L = { street: 3, road: 4, back: 5, lane: 6 };
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
@@ -57,8 +57,8 @@ export const post = new class {
     const n = fine ? 6 : 4, s = fine ? 2 : 4; this.dn = []; this.up = []; for (let i = 0; i < n; i++) { this.dn.push(add(small, 1 / (s * 2 ** i))); if (i < n - 1) this.up.push(add(small, 1 / (s * 2 ** i))); }
     this.qDn = this.dn.map((_, i) => quad('にじみ 縮' + i, down(i ? this.dn[i - 1].texture : this.main.texture, !i, i || fine ? 1 : 1.5))); this.qUp = this.up.map((_, i) => quad('にじみ 広' + i, up(i === n - 2 ? this.dn[n - 1].texture : this.up[i + 1].texture, this.dn[i].texture, .92)));
     if (fine) { this.r0 = add(small, .25); this.r1 = add(small, .25); this.qR0 = quad('光の筋 1', rays(this.dn[1].texture, U.sun, 8, .62)); this.qR1 = quad('光の筋 2', rays(this.r0.texture, U.sun, 8, .62 / 8)); }
-    this.hit = add(see, 1); this.comp = add(hdr, 1); this.qHit = quad('強い一撃', blast(this.main.texture)); const T = this.T = [0, 1].map(() => texture(this.main.texture)), g = t => grade(t, texture(this.up[0].texture), fine ? texture(this.r1.texture) : null, U);
-    this.qFin = quad('仕上げ', Fn(() => encode(g(T[0])))()); this.qMid = quad('仕上げ（割り込みの絵の前）', Fn(() => vec4(g(T[1]), 1))()); this.qOut = quad('画面へ', Fn(() => encode(at(texture(this.comp.texture), screenUV).rgb))());
+    this.hit = add(see, 1); this.qHit = quad('強い一撃', blast(this.main.texture)); const T = this.T = [0, 1].map(() => texture(this.main.texture)), g = t => grade(t, texture(this.up[0].texture), fine ? texture(this.r1.texture) : null, U);
+    this.qFin = quad('仕上げ', Fn(() => encode(g(T[0])))());
   }
   size(w, h) { if (this.w === w && this.h === h && this.q === GFX.q) return; this.w = w; this.h = h; this.q = GFX.q; const S = (r, k) => r.setSize(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))); for (const [r, k] of this.sizes) S(r, k); S(this.mir, [.05, .25, .4, .5][this.q]); }
   run(R, m, to) { R.setRenderTarget(to); R.render(m, eye1); }
@@ -69,22 +69,22 @@ export const post = new class {
     const sw = shared.uScr.value.w; m.layers.set(L.street); if (this.q >= 2) m.layers.enable(0); u.map.value = this.black; u.uMs.value.set(1 / this.w, 1 / this.h, 0, 0); world.uIn.value = 1; shared.uScr.value.w = 0; R.setRenderTarget(this.mir); R.render(scene, m); shared.uScr.value.w = sw; world.uIn.value = 0; u.map.value = this.mir.texture; u.uMs.value.z = 1; u.uMs.value.w = GFX.fine ? Math.log2(Math.max(1, this.mir.width / 160)) : 0;
   }
   // 層の選び方。bg=街だけ front=ぼかした街の一枚絵と、二人・手前 all=全部いっしょに
-  view(cam, k) { if (this.solo >= 0) { cam.layers.set(1 + this.solo); return; } /* 超必殺の映像：その人と、うしろの幕だけ（層1・2。cutin.js の solo） */ cam.layers.set(k === 'bg' ? L.street : 0); if (k === 'bg') cam.layers.enable(L.lane); else { cam.layers.enable(L.road); if (k === 'front') cam.layers.enable(L.back); else { cam.layers.enable(L.street); cam.layers.enable(L.lane); } } }
+  view(cam, k) { cam.layers.set(k === 'bg' ? L.street : 0); if (k === 'bg') cam.layers.enable(L.lane); else { cam.layers.enable(L.road); if (k === 'front') cam.layers.enable(L.back); else { cam.layers.enable(L.street); cam.layers.enable(L.lane); } } }
   // to=描く先（null＝画面）。返り値 'srgb'＝画面の色に直したあとの値で書いた、という印（確かめる道具が見る）
   draw(R, { scene, back, cam, world, fx, F, cut, to = null }) {
     if (!this.main) this.make(R, world); const w = R.domElement.width, h = R.domElement.height, cs = R.outputColorSpace, U = this.u, fine = GFX.fine, imp = shared.uImp.value > .5; this.size(w, h); if (this.back && this.back.parent !== scene) scene.add(this.back); R.outputColorSpace = THREE.ColorManagement.workingColorSpace; // 画面の色への直しは、最後の一枚の中で自分でする
-    world.before(R, { cam, fx, F, back, prev: this.prev }); this.mirror(R, scene, cam, world); this.solo = cut?.solo ?? -1; const deep = this.q >= 3 && this.solo < 0; world.U.uThick.value = deep ? 1 : 0;
+    world.before(R, { cam, fx, F, back, prev: this.prev }); this.mirror(R, scene, cam, world); const deep = this.q >= 3; world.U.uThick.value = deep ? 1 : 0;
     if (deep) { this.view(cam, 'bg'); R.setRenderTarget(this.bg); R.render(scene, cam); U.on.value = imp ? 0 : 1; U.lens.value = 6.5 * h / 1080; if (!imp) { this.run(R, this.qHalf, this.half); this.run(R, this.qDof, this.dof); this.run(R, this.qF0, this.f0); this.run(R, this.qF1, this.f1); } }
     this.view(cam, deep ? 'front' : 'all'); R.setRenderTarget(this.main); R.render(scene, cam); cam.layers.set(0); if (this.prev) { this.run(R, this.qPrev, this.prev); world.after(cam); }
     let src = this.main; if (shared.uBlast.value.z > .001 && !imp) { this.run(R, this.qHit, this.hit); src = this.hit; } this.T[0].value = this.T[1].value = src.texture;
     if (!imp) { for (let i = 0; i < this.dn.length; i++) this.run(R, this.qDn[i], this.dn[i]); for (let i = this.up.length - 1; i >= 0; i--) this.run(R, this.qUp[i], this.up[i]); if (fine) { const p = world.glow(cam); U.sun.value.set(p.x, p.y, 0, 0); this.run(R, this.qR0, this.r0); this.run(R, this.qR1, this.r1); } }
-    if (cut?.live) { this.run(R, this.qMid, this.comp); cut.draw(cam, this.comp); this.run(R, this.qOut, to); } else this.run(R, this.qFin, to); // 割り込みの絵は、仕上げのあとの絵に重ねる
+    this.run(R, this.qFin, to);
     R.setRenderTarget(null); R.outputColorSpace = cs; return 'srgb';
   }
   // 先に塗りを作っておく（読み込みの表示の中で）。どの描く先・どの画質の段・一撃のぶれ・割り込みの絵でも、戦いの途中で初めて作る物がないようにする
   async warm(R, o) {
     const { scene, back, cam, cut, world } = o; if (!this.main) this.make(R, world); this.size(R.domElement.width, R.domElement.height); if (this.back && this.back.parent !== scene) scene.add(this.back); const go = async (rt, s, c) => { R.setRenderTarget(rt); await R.compileAsync(s, c); R.setRenderTarget(null); }, lay = cam.layers.mask;
     await go(world.sunRT, back, world.sun); this.mc.layers.set(L.street); if (GFX.fine) this.mc.layers.enable(0); await go(this.mir, scene, this.mc); for (let q = GFX.q; q >= GFX.floor; q--) { if (q >= 3) { this.view(cam, 'bg'); await go(this.bg, scene, cam); this.view(cam, 'front'); } else this.view(cam, 'all'); await go(this.main, scene, cam); if (q < 3) break; }
-    cam.layers.mask = lay; if (cut) { cut.wipe.m.visible = true; await go(this.comp, cut.sc, cut.oc); cut.clear(); } for (const [m, to] of [[this.qHit, this.hit], [this.qMid, this.comp]]) this.run(R, m, to); R.setRenderTarget(null);
+    cam.layers.mask = lay; cut?.clear(); this.run(R, this.qHit, this.hit); R.setRenderTarget(null);
   }
 }();

@@ -1,6 +1,6 @@
 // 札の詳しい説明。文は技の表（moves.js）から毎回作るので、数を変えても食い違わない
-import { MOVES, PASSIVE, cost } from './fight.js?v=1224183457';
-import { chips } from './ui.js?v=1224183457';
+import { MOVES, PASSIVE, cost } from './fight.js?v=1224183858';
+import { chips } from './ui.js?v=1224183858';
 const N = n => '０１２３４５６７８９'[n] || n;
 // 技の表から、短い文を作る
 export function tell(w, id) {

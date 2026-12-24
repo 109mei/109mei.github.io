@@ -1,11 +1,11 @@
 // キャラを選ぶ画面。左（縦長では上）に本人が構えて立ち、右（下）に顔の札と、その人の戦い方・間合い・特徴・技が出る。押すとすぐ替わり、「決定」で閉じる
-import { CAST, IDS } from './cast.js?v=1224183457';
-import { MOVES, PASSIVE } from './rules.js?v=1224183457';
-import { VERBS } from './moves.js?v=1224183457';
-import { tell } from './info.js?v=1224183457';
+import { CAST, IDS } from './cast.js?v=1224183858';
+import { MOVES, PASSIVE } from './rules.js?v=1224183858';
+import { VERBS } from './moves.js?v=1224183858';
+import { tell } from './info.js?v=1224183858';
 const $ = q => document.querySelector(q), ROW = [['k', '斬る', 'atk'], ['t', '突く', 'atk'], ['f', '崩す', 'atk'], ['g', '剛撃', 'ga'], ['s', 'カウンター', 'ga'], ['z', '超必殺', 'ga']];
 const far = m => Math.min(3, m.r + m.a), dots = n => `<i class="rng" aria-label="届く間合い ${n}歩">${[0, 1, 2, 3].map(d => `<b class="${d <= n ? 'on' : ''}"></b>`).join('')}</i>`;
-export const face = id => `assets/face_${id}.webp?v=1224183457`;
+export const face = id => `assets/face_${id}.webp?v=1224183858`;
 export class Select {
   // on={ pick(id) 押された人に替える, done() 閉じる }
   constructor(on) {

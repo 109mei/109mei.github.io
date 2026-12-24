@@ -1,7 +1,7 @@
 // 遊び方。数は、決まり（rules.js の RULE）から書き出す
-import { RULE, LIFE, MOVES } from './fight.js?v=1224183457';
-import { VERBS } from './moves.js?v=1224183457';
-import { icon, chips } from './ui.js?v=1224183457';
+import { RULE, LIFE, MOVES } from './fight.js?v=1224183858';
+import { VERBS } from './moves.js?v=1224183858';
+import { icon, chips } from './ui.js?v=1224183858';
 export function helpHTML(arm) {
   const M = MOVES[arm] || MOVES.kata, [k, t, f] = VERBS[arm] || VERBS.kata, ga = `<i class="ef ga"><q>＋</q>${chips(1, 'ga')}</i>`, use = n => `<i class="ef use">${chips(n, 'ga')}<q>使う</q></i>`;
   const mv = (r, m, name, ef, note) => `<li class="${r}">${icon(m, '', arm)}<div><b>${name}</b>${ef}<p>${note}</p></div></li>`;

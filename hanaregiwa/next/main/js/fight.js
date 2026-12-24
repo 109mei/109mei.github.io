@@ -1,15 +1,15 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=1224183457';
-import { ARMS } from './arms.js?v=1224183457';
-import { RULE, ATTACK, MOVES, judge, isTech, lifeOf, reachOf } from './rules.js?v=1224183457';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224183457';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=1224183457';
-import { ACTS } from './acts.js?v=1224183457';
-import { kick, clutch, toss } from './acts_lib.js?v=1224183457';
-import { sin, cos } from './dm.js?v=1224183457';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224183457';
-export * from './rules.js?v=1224183457'; export { pose };
+import { KEYS, K } from './keys.js?v=1224183858';
+import { ARMS } from './arms.js?v=1224183858';
+import { RULE, ATTACK, MOVES, judge, isTech, lifeOf, reachOf } from './rules.js?v=1224183858';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224183858';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=1224183858';
+import { ACTS } from './acts.js?v=1224183858';
+import { kick, clutch, toss } from './acts_lib.js?v=1224183858';
+import { sin, cos } from './dm.js?v=1224183858';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224183858';
+export * from './rules.js?v=1224183858'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき
@@ -61,10 +61,10 @@ function sidestep(W, A, th, s, bk) { // かわす：前へは出ず、横へ一�
     { t: th + .16, x: -.12 - bk, z: .60 * s, y: -tw, hy: .745, hp: 5, sp: 9, hr: 3 * s, sr: 3 * s, nr: -3 * s, nw: tw * .5, ...(s > 0 ? { fl: [-.36, -.10, -34, 10] } : { fr: [.24, .09, 4, 0] }) }] };
 }
 function leapOver(th, far, wall) { // 壁を蹴って、相手の頭の上を跳び越える。far=着地までの長さ
-  const a = max(.05, th - .22); return { kind: 'step', dodge: 1, s: 1, hit: 9, fade: th - .10, over: 1, hop: [a, th + .52, 1.22], kickAt: wall ? th + .02 : 0, ev: [[a, 'cloth'], [th + .54, 'step', 1]], keys: [{ t: a, x: -.06, hy: .72, hp: 12, sp: 14, np: -10 }, { t: th - .02, x: -.20, hy: .80, hp: -10, sp: 6, np: 4, fl: [-.34, -.12, -34, 20], fr: [.10, .10, 6, 30, .14] }, { t: th + .16, x: far * .34, hy: .74, hp: 30, sp: 26, np: -20, fl: [-.20, -.12, -20, 40, .16], fr: [.12, .10, 6, 40, .22] }, { t: th + .38, x: far * .84, y: 120, hy: .76, hp: 24, sp: 20, np: -18, fl: [-.10, -.12, -20, 30, .10], fr: [.16, .10, 6, 20, .10] }, { t: th + .54, x: far, y: 180, hy: .68, hp: 16, sp: 16, np: -14, fl: [-.34, -.12, -34, 10], fr: [.24, .10, 4, 0] }] };
+  const a = max(.05, th - .22); return { kind: 'step', dodge: 1, s: 1, hit: 9, fade: th - .10, over: 1, hop: [a, th + .52, 1.22, 1], kickAt: wall ? th + .02 : 0, ev: [[a, 'cloth'], [th + .54, 'step', 1]], keys: [{ t: a, x: -.06, hy: .72, hp: 12, sp: 14, np: -10 }, { t: th - .02, x: -.20, hy: .80, hp: -10, sp: 6, np: 4, fl: [-.34, -.12, -34, 20], fr: [.10, .10, 6, 30, .14] }, { t: th + .16, x: far * .34, hy: .74, hp: 30, sp: 26, np: -20, fl: [-.20, -.12, -20, 40, .16], fr: [.12, .10, 6, 40, .22] }, { t: th + .38, x: far * .84, y: 120, hy: .76, hp: 24, sp: 20, np: -18, fl: [-.10, -.12, -20, 30, .10], fr: [.16, .10, 6, 20, .10] }, { t: th + .54, x: far, y: 180, hy: .68, hp: 16, sp: 16, np: -14, fl: [-.34, -.12, -34, 10], fr: [.24, .10, 4, 0] }] };
 }
 /* ---------- 一人ぶんの動きを、つなぎながら書いていく ---------- */
-const hopAt = (h, t) => { if (!h || t <= h[0] || t >= h[1]) return 0; const u = (t - h[0]) / (h[1] - h[0]); return h[2] * 4 * u * (1 - u); };
+const hopAt = (h, t) => { if (!h || t <= h[0] || t >= h[1]) return 0; const u = (t - h[0]) / (h[1] - h[0]); return (h[3] || h[2] <= .42 ? h[2] : .42 + (h[2] - .42) * .20) * 4 * u * (1 - u); }; // 高い跳びは、画面の上へ出ないように抑える（カメラは動かさない）。h[3]=相手を跳び越えるので、そのまま
 // 体格の違う相手に当てるとき、当たる前後だけ、腰と手を上げ下げして、相手の胸の高さに合わせる。y=上げ下げする高さ（自分の体の寸法で）
 const aim = (p, y, u, m) => { const k = u < -.30 || u > .42 ? 0 : u < 0 ? ease(1 + u / .30) : u < .10 ? 1 : ease(1 - (u - .10) / .32); if (!k) return p; const h = clamp(y * .45, -.15, .05) * k, a = y * k - h; p[K.hy] += h; p[K.ky] += h + (m.kind === 'kick' || m.kind === 'body' ? 0 : a); p[K.ly] += h; p[K.qy] += h; if (m.kind === 'grab') p[K.ly] += a; if (m.kind === 'kick') { const f = (m.foot || 'fL') + 'y'; if (p[K[f]] > .25) p[K[f]] = max(.12, p[K[f]] + y * .8 * k); } p[K.sp] -= clamp(y * 30, -9, 4) * k; return p; };
 const LIFTS = at_(['hy', 'ky', 'ly', 'qy']), raise = (p, h) => { if (h > 0) { for (const j of LIFTS) p[j] += h; p[K.fLy] += h + min(.20, h * .34); p[K.fRy] += h + min(.10, h * .16); p[K.fLp] += min(34, h * 60); } return p; };

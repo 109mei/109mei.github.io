@@ -8,12 +8,11 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224183457';
-import { ARMS } from './arms.js?v=1224183457';
-import { MOVES, PASSIVE } from './moves.js?v=1224183457';
-import { K, KEYS } from './keys.js?v=1224183457';
-import { beat } from './fx.js?v=1224183457';
-import { LEAD } from './film.js?v=1224183457';
+import { HUE, CAST } from './cast.js?v=1224183858';
+import { ARMS } from './arms.js?v=1224183858';
+import { MOVES, PASSIVE } from './moves.js?v=1224183858';
+import { K, KEYS } from './keys.js?v=1224183858';
+import { beat } from './fx.js?v=1224183858';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -128,20 +127,18 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     // 超必殺が当たった：長い止めのあと、ゆっくり動く。二人が見える画面のまま
     finisher(w, p, c) { if (M.calm || again_()) return; hold(.26); ramp([[.30, .08], [.55, .20], [.16, .5]]); if (c.win < 0) invert(w, 1); buzz([60, 20, 80, 20, 40]); },
   };
-  /* ---- 技の知らせ ---- 二人が見えている所には、何も重ねない。剛撃・カウンター＝体力ゲージの下のすみに、技の名の札。超必殺＝始まる前だけ、顔の寄り。そのあとは二人の全身が見える画面に戻り、斬られる所は、はじめから終わりまで見せる */
-  const NAME = { g: '剛撃', s: 'カウンター', z: '超必殺' }, nameOf = (i, m) => MOVES[arms()[i]]?.[m]?.n || CAST[S.who[i]].tech[m] || ''; let turn_ = 0;
+  /* ---- 技の知らせ ---- 二人が見えている所には、何も重ねない。剛撃・カウンター＝体力ゲージの下のすみに、技の名の札。超必殺＝二人の後ろに、その人の旗。カメラは動かさず、斬られる所をはじめから終わりまで見せる */
+  const NAME = { g: '剛撃', s: 'カウンター', z: '超必殺' }, nameOf = (i, m) => MOVES[arms()[i]]?.[m]?.n || CAST[S.who[i]].tech[m] || '';
   function skillCut(sp, r) {
     const big = sp.filter(i => r.ids[i] === 'z'), calm = M.calm; r.shown = true; snd.hush(); snd.swish(1.2); for (const [k, i] of sp.entries()) { nameCut(k, i, nameOf(i, r.ids[i]), NAME[r.ids[i]]); const [t, ok, text] = verdict(r, i); r.ev.push({ t, type: 'mark', who: i, k, ok, text }); r.to = Math.max(r.to, t + .55); /* 技の結果を見届けるまで、次の手へ進まない */ }
     if (big.length) { snd.sting('ougi', 1); snd.voices('ooh', .5, .1); } else { snd.sting('glint', .8); snd.drop(.7, 1.1); } buzz(big.length ? [30, 30, 80, 20, 40] : [20, 30, 40]); for (const i of sp) glint(i);
-    if (big.length === 1 && !calm) { film(big[0], r); return; }
-    if (!calm) { for (const i of sp) { M.fx.charge(i, M.F[i], r.ids[i] === 'z'); M.fx.motes(chest(i), 40, V(side(i) * .3, .4, 0), { c: HUE[skin(i)].glow, j: .5 }); } ramp([[big.length ? .5 : .16, .10], [.14, .5]]); } // ためる間だけ、時をゆるめる
+    if (big.length && !calm) { banner(big.length > 1 && r.how[1] === 'hit' ? 1 : big[0], r); return; }
+    if (!calm) { for (const i of sp) { M.fx.charge(i, M.F[i], false); M.fx.motes(chest(i), 40, V(side(i) * .3, .4, 0), { c: HUE[skin(i)].glow, j: .5 }); } ramp([[.16, .10], [.14, .5]]); } // ためる間だけ、時をゆるめる
   }
-  // 超必殺の始まり：顔の寄りだけ（film.js）。戦いの計算と時刻には触れず、カメラと時間の流れだけで作る。画面を押せば飛ばせる
-  const LEN = [.62];
-  function film(i, r) {
-    const h = due(r, i, .10), t0 = LEAD + LEN[0]; turn_ ^= 1; M.gust = side(i) * 1.2; ramp([[t0 + LEAD, .02], [.10, .5]]);
-    const cue = k => { if (k === 0) { M.fx.petals(i, chest(i), 26, 1.1, V(side(i) * .3, .4, 0)); M.fx.motes(chest(i), 60, V(side(i) * .4, .3, 0), { c: HUE[skin(i)].glow, j: .6, life: 1.4 }); M.fx.motes(chest(i).setY(.5), 80, V(side(i) * .3, 1, 0), { c: EMBER, j: 1.1, life: 1.7, v: 1.8 }); } };
-    M.cut.film(i, { len: LEN, hit: h, alt: turn_, now: () => S.clip === r ? S.t : 99, dir: () => side(i), fx: M.fx, cue, end: skipped => { if (skipped) { M.flow = []; M.stop = 0; snd.swish(1); } else { snd.slash(); kick(0, 0, 1.2); M.fx.charge(i, M.F[i], true); } } });
+  // 超必殺：カメラはそのまま。二人の後ろに、その人の旗が広がる。ためる間だけ時をゆるめ、技が終わると旗をしまう
+  function banner(i, r) {
+    const h = due(r, i, .10), end = Math.max(h, r.hit || 0) + .80; M.gust = side(i) * 1.2; snd.swish(1); ramp([[.44, .04], [.16, .5]]); M.cut.open(i, side(i), () => S.clip !== r || S.t > end);
+    M.fx.petals(i, chest(i), 26, 1.1, V(side(i) * .3, .4, 0)); M.fx.motes(chest(i), 60, V(side(i) * .4, .3, 0), { c: HUE[skin(i)].glow, j: .6, life: 1.4 }); M.fx.motes(chest(i).setY(.5), 60, V(side(i) * .3, 1, 0), { c: EMBER, j: 1.1, life: 1.7, v: 1.8 }); M.fx.charge(i, M.F[i], true); wait(440).then(() => { if (S.clip === r) snd.slash(); });
   }
   // 技が決まったか：いつ分かるか・決まったか・ひとこと
   function verdict(r, i) {

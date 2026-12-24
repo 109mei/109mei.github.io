@@ -1,30 +1,30 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=1224183457';
-import { passive, infoHTML } from './info.js?v=1224183457';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=1224183457';
-import { dep, gpu } from './shared.js?v=1224183457';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224183457';
-import { VERBS } from './moves.js?v=1224183457';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, MOVES, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224183457';
-import { wrap, kin, pts } from './duel.js?v=1224183457';
-import { finale } from './scene.js?v=1224183457';
-import { ARMS as WPN } from './arms.js?v=1224183457';
-import { makeStage } from './stage.js?v=1224183457';
-import { FX } from './fx.js?v=1224183457';
-import { Sound } from './audio.js?v=1224183457';
-import { Foe, LEVELS, loadMind } from './ai.js?v=1224183457';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224183457';
-import { Knives } from './knife.js?v=1224183457';
-import { ACTS } from './acts.js?v=1224183457';
-import { Preview } from './preview.js?v=1224183457';
-import { Cutin } from './cutin.js?v=1224183457';
-import { makeFire } from './fire.js?v=1224183457';
-import { lessons, dummy } from './keiko.js?v=1224183457';
-import { Online } from './online.js?v=1224183457';
-import { Select } from './select.js?v=1224183457';
-import { canNet, newRoom, tidy } from './net.js?v=1224183457';
+import { helpHTML } from './help.js?v=1224183858';
+import { passive, infoHTML } from './info.js?v=1224183858';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=1224183858';
+import { dep, gpu } from './shared.js?v=1224183858';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224183858';
+import { VERBS } from './moves.js?v=1224183858';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, MOVES, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224183858';
+import { wrap, kin, pts } from './duel.js?v=1224183858';
+import { finale } from './scene.js?v=1224183858';
+import { ARMS as WPN } from './arms.js?v=1224183858';
+import { makeStage } from './stage.js?v=1224183858';
+import { FX } from './fx.js?v=1224183858';
+import { Sound } from './audio.js?v=1224183858';
+import { Foe, LEVELS, loadMind } from './ai.js?v=1224183858';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224183858';
+import { Knives } from './knife.js?v=1224183858';
+import { ACTS } from './acts.js?v=1224183858';
+import { Preview } from './preview.js?v=1224183858';
+import { Cutin } from './cutin.js?v=1224183858';
+import { makeFire } from './fire.js?v=1224183858';
+import { lessons, dummy } from './keiko.js?v=1224183858';
+import { Online } from './online.js?v=1224183858';
+import { Select } from './select.js?v=1224183858';
+import { canNet, newRoom, tidy } from './net.js?v=1224183858';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -36,7 +36,7 @@ const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound();
 let W = 1, H = 1, ui = 0, F, world, fx, knives, cut, prev, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 const back = new THREE.Scene(); // 二人の奥行きだけを先に描く場面（shared.js の dep へ）
-import { post } from './post.js?v=1224183457'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
+import { post } from './post.js?v=1224183858'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(post.ratio(ratio)); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
 function draw(to = null) { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); if (F) for (const f of F) f.flush(R); R.setRenderTarget(dep); R.render(back, cam); return post.draw(R, { scene, back, cam, world, fx, F, cut, to }); } // to=描く先（ふだんは画面。確かめる道具だけが、別の絵へ描く）。返り値 'srgb'＝画面の色に直したあとの値
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { if (sel.open) framing(); else { half = .2; shot(shots.title()); } } else if (F && playing()) measure(); });
@@ -47,7 +47,7 @@ snd.setVol(store.get('sv', store.get('sound', true) ? 8 : 0)); snd.setMusic(stor
 const poseA = [new Float64Array(KEYS.length), new Float64Array(KEYS.length)], tmp = new Float64Array(KEYS.length);
 /* ---------- カメラ ---------- 見せたい幅と高さから距離を決める */
 const C = { tx: 0, ty: 1.15, tz: 0, w: 1.7, h: 1.6, az: 0, el: 3, roll: 0 }, G = { ...C }, shake = { a: 0, x: 0, y: 0 }, kk = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let half = .22, uiC = 0, uiT = 0, uiS = 0, top = 0, side_ = 0, narrow = 0, uiN = 0; // ui=下 top=上 の、札や目盛りが占める高さ。横に持ったスマホでは札を左右の端に縦に並べる：narrow=左右から同じだけ狭める幅 side_=右だけ余分に占める幅
-const kick = (x, y, z = 0) => { if (calm || S.clip?.again) return; kk.vx += x; kk.vy += y; kk.vz += z; };
+const kick = (x, y, z = 0) => { if (calm || S.clip?.again) return; kk.vx += x; kk.vy += y; kk.vz += z * .45; };
 const shot = (o, snap) => { Object.assign(G, o); if (snap) { Object.assign(C, G); uiC = ui; uiT = top; uiS = side_; uiN = narrow; } };
 function camera(dt, rdt) {
   for (let q = Math.min(rdt, .05); q > 0; q -= .008) { const h = Math.min(q, .008); for (const [p, v] of [['x', 'vx'], ['y', 'vy'], ['z', 'vz']]) { kk[v] += (-430 * kk[p] - 25 * kk[v]) * h; kk[p] += kk[v] * h; } } uiC += (ui - uiC) * (1 - 2 ** (-dt / .09)); uiT += (top - uiT) * (1 - 2 ** (-dt / .09)); uiS += (side_ - uiS) * (1 - 2 ** (-dt / .09)); uiN += (narrow - uiN) * (1 - 2 ** (-dt / .09));
@@ -71,8 +71,8 @@ const shots = {
 };
 // 格闘ゲームの画面：真横から、二人の真ん中を追う。壁より外へは寄らない
 function follow(snap) {
-  const a = poseA[0][K.rx], b = poseA[1][K.rx], p = portrait(), c = S.clip, d = Math.abs(b - a), big = c?.fly >= 0 && S.phase === 'exec', near = c?.win >= 0 && S.t > c.hit - .30 && S.t < c.hit + .7;
-  G.w = Math.max(p ? 2.86 : 4.5, d + (p ? 1.16 : 2.5) + long() * .3) * (near && !calm ? .86 : 1); G.h = (p ? 2.12 : 2.2) + (big ? .34 : 0); G.ty = (p ? .98 : 1.02) + (big ? .14 : 0); G.tz = 0; G.az = 0; G.el = 3.4; G.roll = 0; half = near ? .10 : c?.win >= 0 || S.phase === 'end' ? .3 : .13;
+  const a = poseA[0][K.rx], b = poseA[1][K.rx], p = portrait(), c = S.clip, d = Math.abs(b - a);
+  G.w = Math.max(p ? 2.86 : 4.5, d + (p ? 1.16 : 2.5) + long() * .3) ; { const k = F.some(f => f.fr.b.size > 1.05) ? 1.11 : 1; G.h = (p ? 2.12 : 2.2) * k; G.ty = (p ? .98 : 1.02) * k; } /* 大柄な人がいるときは、頭が切れないように少し広く */ /* 技やとどめでも、寄ったり引いたりしない */ G.tz = 0; G.az = 0; G.el = 3.4; G.roll = 0; half = c?.win >= 0 || S.phase === 'end' ? .3 : .13;
   const free = Math.max(120, H - ui - top), vis = Math.max(G.w, G.h * (W - side_ - narrow) / free), lim = Math.max(0, EDGE + .42 - vis / 2); G.tx = clamp((a + b) / 2, -lim, lim); if (snap) Object.assign(C, G);
 }
 /* ---------- 姿勢 ---------- */
@@ -154,7 +154,7 @@ function frame(dt) {
   facing(); for (const i of [0, 1]) { const f = F[i]; f.pose(poseA[i], g > 0 ? g : 0, rdt); f.ghost.update(S.phase === 'pick' ? Math.max(g, rdt * .8) : g); if (swing[i] > 0) swing[i] -= g; if (g > 0) { const on = swing[i] > 0 ? Math.min(1, swing[i] / .06) : 0; fx.trail(i, on, f.base, f.tip, tech[i]); if (f.off) fx.trail(i + 2, on, f.base2, f.tip2, tech[i]); } if (f.hit) { const u = f.u.uBlood; u.value = Math.min(S.blood ? 1 : 0, u.value + g * 1.6); }
     breathT[i] -= g; if (breathT[i] < 0 && !f.hit) { breathT[i] = S.phase === 'title' ? 3 : 1.7 + Math.random() * 1.1; const d = lagV.set(1, 0, 0).transformDirection(f.B.head); fx.breath(f.headPos, d); } }
   { const c = S.clip, on = c?.win >= 0 && S.t > c.hit - .30 && S.t < c.hit + .16 ? (calm ? .4 : 1) : 0, d = shared.uDim; d.value += (on - d.value) * (1 - 2 ** (-rdt / (on ? .035 : .16))); if (d.value < .004) d.value = 0; for (const t of shared.trees) t.material.color.setScalar(1 - .78 * d.value); for (const t of world.mist) t.material.opacity = .26 * (1 - d.value) * t.userData.k; }
-  if (S.phase !== 'title' && G.auto) follow(); camera(dt, rdt); fx.update(g, cam); knives.update(g, cam); prev?.update(rdt); { const a = F[0].chestPos, b = F[1].chestPos; world.update(dt, cam, (a.x + b.x) / 2); } for (const i of [0, 1]) { const q = F[i].sword.userData.glint; if (q.value >= 0) { q.value += dt * 2.6; if (q.value > 1.15) q.value = -1; } }
+  if (S.phase !== 'title' && G.auto) follow(); camera(dt, rdt); fx.update(g, cam); knives.update(g, cam); prev?.update(rdt); cut?.place(cam); { const a = F[0].chestPos, b = F[1].chestPos; world.update(dt, cam, (a.x + b.x) / 2); } for (const i of [0, 1]) { const q = F[i].sword.userData.glint; if (q.value >= 0) { q.value += dt * 2.6; if (q.value > 1.15) q.value = -1; } }
   { if (seq.length && (seq[0][0] -= rdt) <= 0) seq.shift(); const q = seq[0], on = q ? 1 : 0; if (q) { shared.uInk.value.setRGB(...q[1]); shared.uBg.value.setRGB(...q[2]); } shared.uImp.value = on; for (const t of shared.trees) t.visible = !on; for (const t of world.mist) t.visible = !on && t.userData.k > .01; }
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt || .008) <= 0) { const r = timers.splice(i, 1)[0].r; r(); }
 }
@@ -291,7 +291,7 @@ $('#room').addEventListener('input', e => { const v = tidy(e.target.value); if (
 const pool = {}, actor = (id, i) => { const f = pool[id] ||= new Fighter(scene, id, back, CAST[id.replace('2', '')].arm); f.put(true, i); return f; }; 
 // 名札どおりの二人を立たせる。造形の読み込みがまだなら、終わるのを待つ
 async function seat() {
-  const who = S.who.slice(); await Promise.all(who.map(loadLook)); if (who.some((w, j) => w !== S.who[j])) return false; const L = looks(who); if (L.every((w, j) => F[j] === pool[w])) return true;
+  const who = S.who.slice(); loadIcons(arms()).catch(() => { }); await Promise.all(who.map(loadLook)); if (who.some((w, j) => w !== S.who[j])) return false; const L = looks(who); if (L.every((w, j) => F[j] === pool[w])) return true;
   for (const f of F) f.put(false); F = L.map(actor); meet(F[0], F[1]); S.intro = intro(arms()); fx.dress(L); S.st = start(arms()); S.tail = null; for (const j of [0, 1]) poseA[j].set(S.st.p[j]); facing(); for (const j of [0, 1]) { F[j].first = true; F[j].pose(poseA[j], 0); } return true;
 }
 // キャラを選ぶ画面を開く。i=だれを選ぶか（友達との対戦では、自分だけ）

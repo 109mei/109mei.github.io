@@ -50,7 +50,7 @@ export const MOVES = {
   // 大斧：当たれば大きい。壁ぎわで無類の強さ
   axe: {
     k: { n: 'ランバースイング', v: 12, r: 0, a: 1, d: 4, p: 1, hv: T, hi: T }, t: { n: 'フックプル', v: 12, r: 1, a: 1, d: 2, p: -1, lt: T, ch: T }, f: { n: 'ヘッドバット', v: 13, r: 0, a: 1, d: 0, p: 0, k: 'body', fall: T },
-    g: { n: 'ジャイアントリープ', c: 1, v: 18, r: 0, a: 3, d: 3, p: 0, ar: 2, fall: T, hv: T }, s: { n: 'マウンテンガード', c: 1, d: 3, p: 1 }, z: { n: 'アースクエイク', v: 7, r: 2, a: 1, d: 4, p: 0, fall: T }, pas: 'kabe',
+    g: { n: 'ジャイアントリープ', c: 1, v: 18, r: 0, a: 3, d: 3, p: 9, ar: 2, fall: T, hv: T }, s: { n: 'マウンテンガード', c: 1, d: 3, p: 1 }, z: { n: 'アースクエイク', v: 7, r: 2, a: 1, d: 4, p: 0, fall: T }, pas: 'kabe',
   },
   // 大鎌：引き寄せて、背中を刈る
   scythe: {
@@ -90,7 +90,7 @@ export const MOVES = {
   // 大鉈：打たれ強い。つかんで放り投げる
   cleaver: {
     k: { n: 'チョップ', v: 12, r: 0, a: 1, d: 3, p: 0, hv: T }, t: { n: 'バックブロー', v: 14, r: 0, a: 2, d: 1, p: 1, ch: T, hi: T }, f: { n: 'パワーボム', v: 13, r: 0, a: 1, d: 0, p: 2, k: 'grab', splat: T, fall: T },
-    g: { n: 'ブッチャーラッシュ', c: 1, v: 16, r: 0, a: 2, d: 2, p: 1, ar: 2, fall: T }, s: { n: 'アイアンボディ', c: 1, d: 3, p: 1 }, z: { n: 'フルコース', v: 6, r: 0, a: 2, d: 4, p: 0, ch: T, fall: T }, pas: 'buatsu',
+    g: { n: 'ブッチャーラッシュ', c: 1, v: 16, r: 0, a: 2, d: 2, p: 9, ar: 2, fall: T }, s: { n: 'アイアンボディ', c: 1, d: 3, p: 1 }, z: { n: 'フルコース', v: 6, r: 0, a: 2, d: 4, p: 0, ch: T, fall: T }, pas: 'buatsu',
   },
   // 光剣：ゲージをためるほど鋭くなる
   beam: {
