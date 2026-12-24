@@ -2,12 +2,12 @@
 // 形は build/style.py が書き出す（髪の房と、顔の右半分の格子）。塗りの式は gl/face.js・gl/hair.js、人ごとの違いは looks_face.js、調べたことは docs/face.md
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, distance, dot, exp, float, fwidth, instanceIndex, int, length, max, min, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=1224183858';
-import { mat, num, v2, v3, v4 } from './tsl.js?v=1224183858';
-import paint from './gl/toon.js?v=1224183858';
-import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=1224183858';
-import { strands } from './gl/hair.js?v=1224183858';
-import { faceOf } from './looks_face.js?v=1224183858';
+import { shared, gpu } from './shared.js?v=1224195349';
+import { mat, num, v2, v3, v4 } from './tsl.js?v=1224195349';
+import paint from './gl/toon.js?v=1224195349';
+import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=1224195349';
+import { strands } from './gl/hair.js?v=1224195349';
+import { faceOf } from './looks_face.js?v=1224195349';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = x => float(x), ss = (a, b, x) => a < b ? smoothstep(a, b, x) : F(1).sub(smoothstep(b, a, x)), sst = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clp = (x, a, b) => Math.min(b, Math.max(a, x));
 const HEAD = V(-.004, 1.53, 0), NECK = V(-.012, 1.44, 0); // 作ったときの体の、頭と首の骨の場所
 /* ---------- 形 ---------- a(名)=書き出した配列。j.head=[段,列]：顔の右半分の格子から、左半分・三角形・面の向き・骨の重みを作って、髪の網の後ろにつなぐ
@@ -134,23 +134,27 @@ export class Head {
   }
   // 短い髪：組ごとに一つの重り。付け根の動きに遅れてつき、2〜3回ゆれて収まる（固有の揺れ 2.6 回/秒・減り .30）
   locks(H, dt, fresh) {
-    const a = this._a ||= V(), g = this._g ||= V(), down = this._dn ||= V(); down.set(0, -1, 0).sub(g.set(0, -1, 0).transformDirection(H)).multiplyScalar(.055); // 頭が傾くと、重さで下へ寄る
-    this.sw.forEach((s, i) => { a.copy(s.at).applyMatrix4(H).add(down); if (fresh || dt <= 0 && !s.on) { s.on = true; s.p.copy(a); s.x.copy(a); s.v.set(0, 0, 0); s.o.copy(down); return; } if (dt <= 0) return; const w = i === 1 ? 17.5 : 14, z = .30, n = Math.max(1, Math.ceil(dt / .007)), h = dt / n; for (let k = 1; k <= n; k++) { g.lerpVectors(s.p, a, k / n).sub(s.x).multiplyScalar(w * w).addScaledVector(s.v, -2 * z * w); s.v.addScaledVector(g, h); s.x.addScaledVector(s.v, h); } s.p.copy(a); s.o.copy(s.x).sub(a).clampLength(0, i === 1 ? .055 : .085).add(down); });
+    const a = this._a ||= V(), g = this._g ||= V(), down = this._dn ||= V(); down.set(0, -1, 0).sub(g.set(0, -1, 0).transformDirection(H)).multiplyScalar(.055); const fw = (this._fw ||= V()).set(1, 0, 0).transformDirection(H), front = (o, i) => { const k = o.dot(fw), m = [.012, .010, .003, .003][i]; if (k > m) o.addScaledVector(fw, m - k); }; // 頭が傾くと、重さで下へ寄る。ただし、顔の前へは出さない（横髪が、くちばしのように見えないように）
+    this.sw.forEach((s, i) => { a.copy(s.at).applyMatrix4(H).add(down); if (fresh || dt <= 0 && !s.on) { s.on = true; s.p.copy(a); s.x.copy(a); s.v.set(0, 0, 0); s.o.copy(down).multiplyScalar(i ? .5 : .9); front(s.o, i); return; } if (dt <= 0) return; const w = i === 1 ? 17.5 : 14, z = .30, n = Math.max(1, Math.ceil(dt / .007)), h = dt / n; for (let k = 1; k <= n; k++) { g.lerpVectors(s.p, a, k / n).sub(s.x).multiplyScalar(w * w).addScaledVector(s.v, -2 * z * w); s.v.addScaledVector(g, h); s.x.addScaledVector(s.v, h); } s.p.copy(a); s.o.copy(s.x).sub(a).multiplyScalar(.55).addScaledVector(down, i ? .5 : .9); front(s.o, i); s.o.clampLength(0, [.050, .024, .028, .028][i]); });
   }
-  // 長い髪：節をつないだ鎖。節ごとにばねで元の垂れ方へ戻ろうとし、頭・首・肩・背中・地面の外で止まる
+  // 長い髪：節をつないだ鎖。頭の動きの7割には、いっしょについて動き、残りの3割だけ遅れてなびく（全部を受けると、踏みこむたびに棒のように真横へ伸び、止まると顔へかぶさる）。
+  // 節ごとに、元の垂れ方からの曲がりに限りがあり、顔の前へは出ない。頭・首・肩・背中・地面の外で止まる
   hang(c, B, dt, fresh) {
-    const H = B.head, S = this._s ||= Array.from({ length: 11 }, () => V()), [d, e, g, hc, nk, ch, hp, h, sc, sr, sl] = S, R = this._r ||= new THREE.Quaternion(), Y = this._y ||= new THREE.Quaternion(), qa = this._q ||= new THREE.Quaternion(), X = c.x, W = c.v, n = X.length - 1; H.decompose(d, R, sc); const k = sc.x; e.set(1, 0, 0).applyQuaternion(R); Y.setFromAxisAngle(d.set(0, 1, 0), Math.atan2(-e.z, e.x)); // Y=頭の向き（左右だけ）
+    const H = B.head, S = this._s ||= Array.from({ length: 12 }, () => V()), [d, e, g, hc, nk, ch, hp, h, sc, sr, sl, r0] = S, R = this._r ||= new THREE.Quaternion(), Y = this._y ||= new THREE.Quaternion(), qa = this._q ||= new THREE.Quaternion(), Hi = this._hi ||= new THREE.Matrix4(), M = this._m ||= new THREE.Matrix4(), X = c.x, W = c.v, n = X.length - 1; H.decompose(d, R, sc); const k = sc.x; e.set(1, 0, 0).applyQuaternion(R); Y.setFromAxisAngle(d.set(0, 1, 0), Math.atan2(-e.z, e.x)); // Y=頭の向き（左右だけ）
     h.copy(c.q[0]).applyMatrix4(H); const rest = (i, o) => { const f = [.62, .36, .22, .15, .12, .1][i]; return o.copy(c.d[i]).applyQuaternion(Y).multiplyScalar(1 - f).addScaledVector(g.copy(c.d[i]).applyQuaternion(R), f).normalize(); };
-    if (fresh || !c.on) { c.on = true; X[0].copy(h); for (let i = 1; i <= n; i++) { X[i].copy(X[i - 1]).addScaledVector(rest(i - 1, d), c.l[i - 1] * k); W[i].set(0, 0, 0); } } hc.set(0, .075, 0).applyMatrix4(H); nk.setFromMatrixPosition(B.neck); ch.setFromMatrixPosition(B.chest); hp.setFromMatrixPosition(B.hips); sr.setFromMatrixPosition(B.uaR); sl.setFromMatrixPosition(B.uaL);
+    if (fresh || !c.on) { c.on = true; X[0].copy(h); for (let i = 1; i <= n; i++) { X[i].copy(X[i - 1]).addScaledVector(rest(i - 1, d), c.l[i - 1] * k); W[i].set(0, 0, 0); } (c.H0 ||= new THREE.Matrix4()).copy(H); c.D ||= X.map(() => V()); } hc.set(0, .075, 0).applyMatrix4(H); nk.setFromMatrixPosition(B.neck); ch.setFromMatrixPosition(B.chest); hp.setFromMatrixPosition(B.hips); sr.setFromMatrixPosition(B.uaR); sl.setFromMatrixPosition(B.uaL);
     const steps = fresh ? 30 : dt > 0 ? Math.max(1, Math.ceil(dt / .007)) : 0, dq = fresh ? .02 : dt / Math.max(1, steps), p0 = this._p ||= V(); p0.copy(X[0]); const hr = (c.r ?? .012) * k, b = this.b;
+    if (steps && !fresh) { M.copy(c.H0).invert().premultiply(H); for (let i = 1; i <= n; i++) { const f = 1 - [.22, .28, .33, .38, .42, .45][i - 1]; c.D[i].copy(X[i]).applyMatrix4(M).sub(X[i]).multiplyScalar(f / steps); } } else for (const q of c.D) q.set(0, 0, 0); if (steps) c.H0.copy(H); Hi.copy(H).invert();
     for (let s = 1; s <= steps; s++) {
       X[0].lerpVectors(p0, h, s / steps); for (let i = 1; i <= n; i++) {
-        const w = (c.k ?? 11) * [1.35, 1.05, .86, .74, .66][i - 1], z = fresh ? 1.2 : c.z ?? .26, L = c.l[i - 1] * k; rest(i - 1, d); const top = (d.y + .12) * L; d.multiplyScalar(L).add(X[i - 1]); e.copy(d).sub(X[i]).multiplyScalar(w * w).addScaledVector(W[i], -2 * z * w); { const up = X[i].y - X[i - 1].y - top; if (up > 0) e.y -= up * w * w * 1.6; } // 跳ねても、棒のように立ち上がらない
-        W[i].addScaledVector(e, dq); e.copy(X[i]); X[i].addScaledVector(W[i], dq);
+        X[i].add(c.D[i]); const w = (c.k ?? 11) * [1.15, .90, .74, .64, .58, .54][i - 1], z = fresh ? 1.2 : Math.max(.42, c.z ?? .42), L = c.l[i - 1] * k; rest(i - 1, d); r0.copy(d); d.multiplyScalar(L).add(X[i - 1]); e.copy(d).sub(X[i]).multiplyScalar(w * w).addScaledVector(W[i], -2 * z * w); { const up = X[i].y - d.y; if (up > 0) e.y -= up * w * w * 1.2; } // 持ち上がった髪は、重さで早めに落ちる
+        W[i].addScaledVector(e, dq); if (W[i].lengthSq() > 9) W[i].setLength(3); e.copy(X[i]); X[i].addScaledVector(W[i], dq);
         const ball = (o, r) => { d.subVectors(X[i], o); const l = d.length(); if (l < r) X[i].addScaledVector(d, r / (l || 1) - 1); }, rod = (a, o, r0, r1) => { g.subVectors(o, a); const t = clp(d.subVectors(X[i], a).dot(g) / g.lengthSq(), 0, 1); g.multiplyScalar(t).add(a); ball(g, r0 + (r1 - r0) * t); };
         ball(hc, .116 * k + hr); rod(nk, ch, .066 * b.nk + hr, .128 * b.chest + hr); rod(ch, hp, .128 * b.chest + hr, .136 * b.hip + hr); rod(sr, sl, .060 * b.arm + hr, .060 * b.arm + hr); // 頭・首〜胸・胸〜腰・肩
+        { const q = d.copy(X[i]).applyMatrix4(Hi), lim = c.q[i].x + .028 + Math.max(0, -.08 - q.y) * .30; if (q.x > lim) { q.x = lim + .15 * Math.tanh((q.x - lim) / .15) * .12; X[i].copy(q.applyMatrix4(H)); } } // 顔の前へ、かぶさらない
         if (X[i].y < .03) X[i].y = .03;
-        d.subVectors(X[i], X[i - 1]); X[i].copy(X[i - 1]).addScaledVector(d, c.l[i - 1] * k / (d.length() || 1)); W[i].subVectors(X[i], e).multiplyScalar(1 / dq); if (W[i].lengthSq() > 400) W[i].setLength(20);
+        d.subVectors(X[i], X[i - 1]).normalize(); { const A = [.70, 1.0, 1.25, 1.45, 1.6, 1.7][i - 1], cs = clp(d.dot(r0), -1, 1), a = Math.acos(cs); if (a > A) { const t = (A + .10 * Math.tanh((a - A) / .10 * .5)) / a, sn = Math.sin(a) || 1e-6; d.multiplyScalar(Math.sin(t * a) / sn).addScaledVector(r0, Math.sin((1 - t) * a) / sn).normalize(); } } // 元の垂れ方から、曲がりすぎない
+        X[i].copy(X[i - 1]).addScaledVector(d, c.l[i - 1] * k); W[i].subVectors(X[i], e).multiplyScalar(1 / dq); if (W[i].lengthSq() > 16) W[i].setLength(4);
       } }
     for (let i = 0; i < n; i++) { d.copy(c.d[i]).applyQuaternion(R); e.subVectors(X[i + 1], X[i]).normalize(); qa.setFromUnitVectors(d, e).multiply(R); this.bones[c.b + i].matrixWorld.compose(X[i], qa, sc); }
   }

@@ -1,10 +1,10 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=1224183858';
-import { ARMS } from './arms.js?v=1224183858';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224183858'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224183858'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=1224195349';
+import { ARMS } from './arms.js?v=1224195349';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224195349'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224195349'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
@@ -497,9 +497,25 @@ export function room(p, o, W = ARMS.kata) {
     let best = .0015, bx = 0, by = 0, bz = 0; for (const [x, y, m] of FL_) { const P = [0, 1, 2].map(i => p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y); let R = Rc, O = c, y0 = 1.2, L = [0, 1, 2].map(i => P[i] - O[i]), ly = R[1] * L[0] + R[4] * L[1] + R[7] * L[2] + y0; if (ly < 1.10) { R = Rh; O = h; y0 = .93; L = [0, 1, 2].map(i => P[i] - O[i]); ly = R[1] * L[0] + R[4] * L[1] + R[7] * L[2] + y0; } if (ly > 1.48 || ly < .80) continue;
     const lx = R[0] * L[0] + R[3] * L[1] + R[6] * L[2], lz = R[2] * L[0] + R[5] * L[1] + R[8] * L[2], A = lerpT(TA, ly) + m, B = lerpT(TB, ly) + m, r = hypot(lx / A, lz / B); if (r >= 1) continue; let ux = lx / (A * A) + 14 * (1 - r), uz = lz / (B * B); const l = hypot(ux, uz); ux /= l; uz /= l; const e = ux * lx / (A * A) + uz * lz / (B * B), f = ux * ux / (A * A) + uz * uz / (B * B), d = (-e + sqrt(max(0, e * e - f * (r * r - 1)))) / f; if (d > best) { best = d; bx = R[0] * ux + R[2] * uz; by = R[3] * ux + R[5] * uz; bz = R[6] * ux + R[8] * uz; } }
     const got = bx || bz; if (got) { o[0] += bx * best; o[1] += by * best * .4; o[2] += bz * best; }
-    let far = 0; for (const [x, y, z, sd] of WL_) { const v = [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd - (p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y + Z_[i] * z)), l = hypot(...v), e = l - .548; if (e > .001) { far = 1; for (let i = 0; i < 3; i++) o[i] += v[i] / l * e; } }
+    let far = 0; for (const [x, y, z, sd] of WL_) { const v = [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd - (p[K.kx + i] + o[i] + X_[i] * x + Y_[i] * y + Z_[i] * z)), l = hypot(...v), e = l - .612; if (e > .001) { far = 1; for (let i = 0; i < 3; i++) o[i] += v[i] / l * e; } }
     if (!got && !far) break; }
   return o;
+}
+// 振っている間、腕を伸ばす：握った手が肩に近すぎると、腕が縮こまって見える。武器ごと、肩から離れる向きへ送り、ひじの曲がりを deg 度にする（u=きき具合 0〜1）
+// 肩と手首の場所は、絵の骨と同じ組み立て。両手で握るときは、もう片方の手が届く所まで
+const LA_ = .265, LB_ = .244, FAR = (d, W) => sqrt(LA_ * LA_ + LB_ * LB_ + 2 * LA_ * LB_ * cos(d * D)) + (W.one || W.dual ? .066 : .106); // 後ろの足し分＝肩が前へ出る分と、手首から握る所までの分（絵で測って合わせた）
+const AXES = (kp, kr, kt, kw, own, p) => { const a = kp * D, q = kr * D, ax = [sin(a) * cos(q), -cos(a) * cos(q), -sin(q)], ay = [cos(a), sin(a), 0], az = [sin(a) * sin(q), -cos(a) * sin(q), cos(q)], M = mul(eul(kw, 0, 0), eul(0, 0, kt)), o = [ax, ay, az].map(v => [0, 1, 2].map(i => M[i * 3] * v[0] + M[i * 3 + 1] * v[1] + M[i * 3 + 2] * v[2])); if (own && (p[K.wx] || p[K.wy] || p[K.wz])) for (const v of o) turnBy(p[K.wx], p[K.wy], p[K.wz], v); return o; };
+export const bladeAxes = p => AXES(p[K.kp], p[K.kr], p[K.kt], p[K.kw], 1, p); // 武器の三つの向き（刃の向き・切先の向き・厚みの向き）。体の座標で
+export function stretch(p, W, u, deg, set = 0) {
+  if (u < .01) return p; const Rh = eul(p[K.hw], p[K.hp], p[K.hr]), Rs = mul(Rh, eul(p[K.sw] * .45, p[K.sp] * .5, p[K.sr] * .5)), Rc = mul(Rs, eul(p[K.sw] * .55, p[K.sp] * .5, p[K.sr] * .5)), h = [p[K.hx], p[K.hy], p[K.hz]], c = [0, 1, 2].map(i => h[i] + Rh[i * 3 + 1] * .07 + Rs[i * 3 + 1] * .20), S = sd => [0, 1, 2].map(i => c[i] + Rc[i * 3 + 1] * .165 + Rc[i * 3 + 2] * .17 * sd);
+  const axes = (kp, kr, kt, kw, own) => AXES(kp, kr, kt, kw, own, p);
+  const push = (hold, X, Y, Z, at, need) => { // hold=[[手の場所 y, 左右], …]（はじめが、主役の手）
+    const V = hold.map(([y, sd]) => { const s = S(sd); return [0, 1, 2].map(i => p[at[i]] + (W.punch ? Y[i] * (y - .070) : X[i] * -.070 + Y[i] * (y - .020) + Z[i] * .030 * sd) + (W.dual && at[0] === K.kx && i === 2 ? .105 : 0) - s[i]); }), v = V[0], l = hypot(...v); if (l >= need) return; const d = [v[0], v[1] * .55, v[2]]; { const m = hypot(...d) || 1; for (let i = 0; i < 3; i++) d[i] /= m; }
+    let g = 0; { const b = v[0] * d[0] + v[1] * d[1] + v[2] * d[2]; g = -b + sqrt(max(0, b * b - l * l + need * need)); } for (const q of V.slice(1)) { const b = q[0] * d[0] + q[1] * d[1] + q[2] * d[2], m2 = q[0] * q[0] + q[1] * q[1] + q[2] * q[2], t = b * b - m2 + .605 * .605; g = min(g, t <= 0 ? 0 : max(0, -b + sqrt(t))); } g = min(g, .34) * u; for (let i = 0; i < 3; i++) p[at[i]] += d[i] * g; };
+  const A = axes(p[K.kp], p[K.kr], p[K.kt], p[K.kw], 1), gR = p[K.gr] > .5, gL = p[K.gl] > .5, need = set || FAR(deg, W), KK = [K.kx, K.ky, K.kz], yR = W.R - (W.pole && !W.mir ? p[K.gs] : 0), yL = W.L - (W.pole && W.mir ? p[K.gs] : 0), two = gL && !W.dual && !W.one;
+  if (p[K.gv] < .5) push(!gR ? [[yL, -1]] : !two ? [[yR, 1]] : W.mir ? [[yL, -1], [yR, 1]] : [[yR, 1], [yL, -1]], ...A, KK, need); // 主役は、刃に近い方の手
+  if (W.dual && !gL && !(p[K.jLx] || p[K.jRx]) && p[K.lv] < .5) { const B_ = p[K.lp] || p[K.lw] || p[K.lt] || p[K.lr] ? axes(p[K.lp], p[K.lr], p[K.lt], p[K.lw]) : A; push([[W.L, -1]], ...B_, [K.lx, K.ly, K.lz], need); }
+  return p;
 }
 // 当たっていない刀が体を通り抜けないように、体の脇へ逃がす。刀を振る向きは変えず、切先だけを左右へ開く
 const Q0 = new Float64Array(N), k0 = pts(); const tilt = (p, a) => { const c = cos(p[K.kp] * D), n = sin(p[K.kp] * D); p[K.kw] += a * c * abs(c); p[K.kt] += a * n * abs(n); p[K.kz] += a * .0011; };
@@ -528,7 +544,7 @@ export function clear(r, T = r.end, t0 = 0, t1 = 0) { // t0=見始める時刻 t
   const HEM = [0, 1].map(i => P[i].map(p => [(p[FL[0]] + p[FR[0]]) / 2, .12, (p[FL[1]] + p[FR[1]]) / 2])), sweep = i => { const g = r.m?.[i]?.legs && r.ev.find(e => /^(graze|cut|kick|break)$/.test(e.type) && e.who === i && e.pos); return g ? HEM[1 - i].map((h, f) => abs(f / 60 - g.t) < .34 ? null : h) : HEM[1 - i]; }, soft = (v, w) => v.map((_, f) => { let m = 0; for (let j = -w; j <= w; j++) m += v[clamp(f + j, 0, n - 1)]; return m / (2 * w + 1); });
   for (const i of [0, 1]) { const cut = r.win >= 0 && r.dead[1 - i] ? r.dead[1 - i] - .075 : 99, W = ARMS[r.w?.[i]] || ARMS.kata, through = new Set(); long_ = W.id === 'whip' ? 0 : 1; // 横に払って当たっている間は、よけずに振り抜く
     if (r.m?.[i]?.wide || r.m?.[i]?.legs) for (const e of r.ev) if (/^(graze|again|kick|break)$/.test(e.type) && e.who === i && e.pos) { const c = Math.round(e.t * 60), into = f => f >= 0 && f < n && depth(P[i][f], 0, 0, B[1 - i][f], null, W.len, null) > .012; let a = c, b = c; while (c - a < 9 && into(a - 1)) a--; while (b - c < 10 && into(b + 1)) b++; for (let f = a; f <= b; f++) through.add(f); }
-    const near = f => !through.has(f) && (f / 60 < cut || f / 60 > cut + .30), w = route(P[i], B[1 - i], sweep(i), B[i], i, W.len, F0[i], min(n - 1, F1[i]), n, near, f => f === 0 || hold.some(h => abs(f / 60 - h) < .012), t0 ? [C[i][F0[i]], Up[i][F0[i]]] : null); if (!w) continue; any = true; // 斬り抜ける間だけ、刀は相手の体を通ってよい
+    const near = f => !r.solo && !through.has(f) && (f / 60 < cut || f / 60 > cut + .30), w = route(P[i], B[1 - i], sweep(i), B[i], i, W.len, F0[i], min(n - 1, F1[i]), n, near, f => f === 0 || hold.some(h => abs(f / 60 - h) < .012), t0 ? [C[i][F0[i]], Up[i][F0[i]]] : null); if (!w) continue; any = true; // 斬り抜ける間だけ、刀は相手の体を通ってよい
     const grow = v => v.map((x, f) => { let m = x; for (let j = -4; j <= 4; j++) { const y = v[clamp(f + j, 0, n - 1)]; if (abs(y) > abs(m) && (!x || y * x > 0)) m = y; } return m; }), [q, a] = w.map(v => soft(soft(grow(v), 3), 2)), hm = sweep(i); // 前後へ広げてからなめらかにする（ならしても、当たる所では必要なだけ開いているように）
     // なめらかにした道でまだ当たる所は、そのまわりだけ「もう少し開く・立てる」を試し、前後の収まりまで含めて、いちばん当たらない直し方を選ぶ
     const last = min(n - 1, F1[i]), kf = P[i].map((_, f) => free(f / 60) * (t0 ? 1 : min(1, f / 4))), into = (f, dq, da) => max(0, depth(P[i][f], (q[f] + dq) * kf[f], clamp(a[f] + da, 0, 1) * kf[f], near(f) ? B[1 - i][f] : null, B[i][f], W.len, hm[f]) - .010);

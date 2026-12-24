@@ -1,7 +1,7 @@
 // 光る刃（TSL）：芯・ふち・にじみ と、蛇腹剣の芯の線。武器ごとの値は mesh.userData.pal（g=色 S=[にじみの始まり, 終わり, 半径] ex={value: 伸び(m)} len=刃の長さ Q=引きのばし）。色は 1 より明るい（にじみは仕上げでかかる）
 import * as THREE from 'three';
 import { Fn, attribute, varying, vec2, vec3, vec4, float, abs, clamp, cross, distance, dot, floor, fract, length, max, mix, normalize, select, sin, smoothstep, uv, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, positionGeometry, normalGeometry } from 'three/tsl';
-import { shared } from './shared.js?v=1224183858'; import { mat, AA, clip } from './tsl.js?v=1224183858'; import { own, smear } from './metal.js?v=1224183858';
+import { shared } from './shared.js?v=1224195349'; import { mat, AA, clip } from './tsl.js?v=1224195349'; import { own, smear } from './metal.js?v=1224195349';
 const G = () => own(new THREE.Color(), p => p.g), ink = c => mix(c, shared.uInk, shared.uImp), W1 = vec3(1), eyeM = cameraViewMatrix.mul(modelWorldMatrix);
 // 芯の線：いつもカメラを向く細い帯。遠くても消えないよう、画面での太さに下限をつける
 export const cord = (() => { const q = eyeM.mul(vec4(positionGeometry, 1)).xyz, t = eyeM.mul(vec4(attribute('dir', 'vec3'), 0)).xyz, s = cross(t, q), sd = attribute('sd', 'float'), v = varying(sd, 'bV'); return mat({ side: THREE.DoubleSide, vert: cameraProjectionMatrix.mul(vec4(q.add(s.div(max(length(s), 1e-6)).mul(sd).mul(max(.0034, length(q).mul(.00115)))), 1)), frag: vec4(ink(mix(G().mul(1.6), W1.mul(1.6), smoothstep(.35, .55, abs(v)).oneMinus())), 1) }); })();

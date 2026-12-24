@@ -8,21 +8,26 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224183858';
-import { ARMS } from './arms.js?v=1224183858';
-import { MOVES, PASSIVE } from './moves.js?v=1224183858';
-import { K, KEYS } from './keys.js?v=1224183858';
-import { beat } from './fx.js?v=1224183858';
+import { HUE, CAST } from './cast.js?v=1224195349';
+import { ARMS } from './arms.js?v=1224195349';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224195349';
+import { K, KEYS } from './keys.js?v=1224195349';
+import { beat } from './fx.js?v=1224195349';
+import { mark } from './ui.js?v=1224195349';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
-  const mass = i => ARMS[arms()[i]].m, len = i => ARMS[arms()[i]].len, techOf = (c, i) => /^[gsz]$/.test(c?.ids?.[i] || '') ? c.ids[i] : '', heft = (c, i, n) => M.fx.heft(mass(i), n ?? c?.dmg?.[1 - i] ?? 1, techOf(c, i)), chest = i => M.F[i].chestPos.clone(), at = e => e.pos ? V().fromArray(e.pos) : chest(e.who < 2 ? e.who : 0);
+  const mass = i => ARMS[arms()[i]].m, len = i => ARMS[arms()[i]].len, techOf = (c, i) => { const id = c?.ids?.[i] || ''; if (!/^[gsz]$/.test(id)) return ''; if (id === 'z') return id; const y = MOVES[arms()[i]]?.[id]?.ty || ''; return /[HDJN]/.test(y) ? 'g' : /[CLS]/.test(y) ? 's' : ''; }, /* 絵と音の大きさ：z=超必殺 g=重い必殺 s=軽い必殺 */ heft = (c, i, n) => M.fx.heft(mass(i), n ?? c?.dmg?.[1 - i] ?? 1, techOf(c, i)), chest = i => M.F[i].chestPos.clone(), at = e => e.pos ? V().fromArray(e.pos) : chest(e.who < 2 ? e.who : 0);
   const scr = () => { const e = M.cam.matrixWorld.elements; return e[0] < 0 ? -1 : 1; }; // 画面の右が、舞台の右か（カメラが裏へ回ると逆になる）
   const wayOf = e => e.stab ? 't' : e.flat ? 'f' : e.rise ? 'r' : 'd', color = c => new THREE.Color(c).toArray(), again_ = () => !!S.clip?.again;
   const recent = (c, key, dt = .12) => { const t = c?.seen?.[key]; return t !== undefined && abs(S.t - t) < dt; };
   const once = (c, key, dt = .05) => { const q = c.seen ||= {}, t = q[key]; if (t !== undefined && abs(S.t - t) < dt) return false; q[key] = S.t; return true; }; // 同じ時に重なった出来事（剛撃と傷など）は、絵を一度だけ出す
   // その人の攻めが、いつ相手に届くか（軌跡の長さと、突きの光を、当たる時間に合わせるため）
   const due = (c, i, t) => { for (const e of c.ev) if (e.t > t - .004 && (e.who === i && /^(graze|cut|smash|kick|break|grab|whiff|miss)$/.test(e.type) || e.who === 1 - i && /^(parry|evade)$/.test(e.type) || e.type === 'clash')) return e.t; return t + .13; };
+  // 短銃：銃口の火、流れる煙、まっすぐ走る弾のあと
+  const shotOf = e => { const i = e.who, s = side(i), fx = M.fx, p = M.F[i].gun?.visible ? V(.235, .058, 0).applyMatrix4(M.F[i].gun.matrix) : V().fromArray(e.from), to = V().fromArray(e.to), L = max(.4, abs(to.x - p.x) - .1), hot = [1, .80, .42]; snd.gun(pan(p)); buzz([36, 24, 16]); kick(-s * .7, .1, .45);
+    fx.put('burst', p.clone().add(V(s * .10, 0, 0)), .62, { tone: 2, dur: .11, rot: s > 0 ? 0 : PI, koma: 20, at: 'front', v: [.8, 7, 2.6, .7] }); fx.put('line', V(p.x + s * (L / 2 + .05), (p.y + to.y) / 2, 0), [L * 1.06, .16], { tone: i, dur: .13, rot: Math.atan2(to.y - p.y, L) * (s > 0 ? 1 : -1) + (s > 0 ? 0 : PI), v: [.05, .2, 7] });
+    fx.streaks(p, 22, V(s, .03, 0), { v: 6.5, sp: .20, life: .15, w: .010, len: 3, c: hot }); fx.sparks(p, 12, .5, V(s * .8, .25, 0)); for (const [k, x] of [.10, .24, .02].entries()) fx.puff(V(p.x + s * x, p.y + .02 * k, p.z), { vx: s * (1.0 - .3 * k), vy: .22 + .08 * k, s: .05, s1: .30 + .06 * k, life: .8, o: .42, c: '#d9d4cc' }); if (e.end === 'off') wait(40).then(() => { fx.sparks(to, 14, .7, V(-s, .5, 0)); snd.clank(.9, pan(to)); }); };
   /* ---- 止め ---- */
   const drag = [null, null]; // 一人ずつの、時計のずれ
   function stick(i, n, rate, creep) { if (!M.calm && !again_()) drag[i] = { c: S.clip, s: S.t, o: 0, n, rate, creep }; } // n=止めのあと、ゆっくり動く長さ rate=その速さ creep=止めの間に進む速さ
@@ -45,7 +50,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
   const FIRE = {
     // 武器を振る。軌跡は、振り始めから当たって抜けるまで。当たるコマで、帯がいちばん長い
     swing(e, c) {
-      const i = e.who, m = c?.m?.[i], kind = e.x === 'k' && m?.kind !== 'thrust' ? 'cut' : m?.kind; if (/kick|body|grab/.test(kind) || /[hxb]/.test(e.x)) { snd.whoosh(gusts(c, i, e.t).map(u => u * .8), 1 / 60, { pan: pan(chest(i)), g: .6 }); return; } // 体で当てる攻めは、風の音だけ
+      const i = e.who, m = c?.m?.[i], kind = e.x === 'k' && m?.kind !== 'thrust' ? 'cut' : m?.kind; if (/kick|body|grab|step/.test(kind) || /[hxb]/.test(e.x)) { snd.whoosh(gusts(c, i, e.t).map(u => u * .8), 1 / 60, { pan: pan(chest(i)), g: .6 }); return; } // 体で当てる攻めは、風の音だけ
       const id = techOf(c, i), q = heft(c, i), th = due(c, i, e.t), T = clamp(th - e.t, .05, .30), F = M.F, fx = M.fx; fx.swing(i, { t: q.t, id, T: T + [.03, .05, .08][q.t] });
       if (kind === 'thrust') { swing[i] = 0; const n = S.n; until(() => S.t >= th - .075 || S.clip !== c || S.n !== n).then(() => { if (S.clip === c) fx.spin(i, F[i].sword, { t: q.t, len: len(i) }); }); } else swing[i] = T + [.05, .08, .13][q.t];
       snd.whoosh(gusts(c, i, e.t).map(u => u * [1.20, 1, .80][q.t]), 1 / 60, { groove: i === 1, pan: pan(F[i].tip), g: [.62, .92, 1.35][q.t] }); if (id) { fx.petals(i, F[i].tip, 9, .7); M.gust = side(i) * .6; }
@@ -81,7 +86,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
       M.fx.hit(w, p, { way: wayOf(e), t: q.t, dir: side(w), cam: M.cam, id }); clang(q, e.stab, p, id); jar(w, l, q, wayOf(e), id); if (q.t > 1 || id) lines.go(p, .16 + .05 * q.t, .5 + .25 * q.t); if (id === 'z') FIRE.finisher(w, p, c);
     },
     // 剛撃：体ごと打ち砕く
-    smash(e, c) { const w = e.who, l = 1 - w, p = V().fromArray(e.pos), m = c.m?.[w] || {}, way = /kick|body/.test(m.kind) ? 'f' : m.kind === 'thrust' ? 't' : m.flat ? 'f' : m.rise ? 'r' : 'd', q = heft(c, w, max(2, c.dmg[l])); once(c, 'hit' + w); snd.smash(pan(p)); clang(q, way === 't', p); M.fx.hit(w, p, { way, t: max(1, q.t), dir: side(w), cam: M.cam, id: 'g' }); jar(w, l, { ...q, t: max(1, q.t) }, way, 'g', 1.1); lines.go(p, .28, 1.1); invert(w); },
+    smash(e, c) { const w = e.who, l = 1 - w, p = V().fromArray(e.pos), m = c.m?.[w] || {}; if (/kick|body|grab/.test(m.kind)) { if (once(c, 'body' + w)) FIRE.body(w, p, 1.35); lines.go(p, .24, 1); return; } const way = /kick|body/.test(m.kind) ? 'f' : m.kind === 'thrust' ? 't' : m.flat ? 'f' : m.rise ? 'r' : 'd', q = heft(c, w, max(2, c.dmg[l])); once(c, 'hit' + w); snd.smash(pan(p)); clang(q, way === 't', p); M.fx.hit(w, p, { way, t: max(1, q.t), dir: side(w), cam: M.cam, id: 'g' }); jar(w, l, { ...q, t: max(1, q.t) }, way, 'g', 1.1); lines.go(p, .28, 1.1); invert(w); },
     // 二つめからの当たり（双剣・連続の技）。数が進むほど、音が高くなる
     again(e, c) { const w = e.who, p = V().fromArray(e.pos), q = heft(c, w), k = c.nth = (c.nth || 0) + 1, t = max(0, q.t - 1); M.fx.hit(w, p, { way: wayOf(e), t, dir: side(w), cam: M.cam, z: .82, dry: k > 2 }); snd.play(e.stab ? 'stab' : 'cut', .8, { pan: pan(p), rate: 1.10 + .07 * k, send: .2 }); snd.play('body2', .42, { pan: pan(p), rate: 1.12 + .04 * k }); buzz(16); hold(.034 + .014 * t, .5, .03); shock(1 - w, .008, 3); kick(side(w) * .8, 0, .3); },
     // 体の当たり（蹴り・体当たり・頭突き）
@@ -97,7 +102,11 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     pull(e) { const i = e.who, a = chest(1 - i), b = chest(i); snd.whoosh([20, 30, 26, 18, 10, 5], 1 / 60, { pan: pan(a), g: 1 }); snd.cloth(1.3); M.fx.pull(a, b); kick(-side(i) * 1.5, 0, .3); M.gust = -side(i) * 1.6; buzz([14, 12, 22]); }, // 引き寄せた
     drain(e, c) { const i = e.who; snd.gauge(3); snd.play('hum', .5, { rate: 1.5, send: .5 }); M.fx.drain(i, chest(1 - i), chest(i)); M.tally(c, 1); }, // ゲージを奪った
     gain(e, c) { const i = e.who; snd.gauge(c?.sp?.[i] || 1); M.fx.gain(i, chest(i)); M.tally(c, 1); }, // 必殺ゲージがたまった
-    pas(e) { const i = e.who, p = chest(i); snd.play('glint', .30, { rate: 1.25, send: .2 }); M.fx.pas(i, p); const n = PASSIVE[e.x]?.[0]; if (n) FIRE.word({ who: 3, at: i, text: n, n: 0, sub: '', low: 1 }); }, // 特技が働いた：小さく短く
+    own(e) { const i = e.who, p = chest(i), o = OWN[arms()[i]]; M.gauges[i].stock(e.q); if (e.up) { snd.play('glint', .30, { rate: 1.1 + .16 * e.q, send: .2 }); M.fx.pas(i, p); return; } snd.play('glint', .34, { rate: 1.45, send: .3 }); M.fx.pas(i, p); if (o) FIRE.word({ who: 3, at: i, text: o.n, n: 0, sub: '', low: 1 }); }, // その人だけの力：up=たまった（ゲージの粒が灯る）。そうでなければ、働いた（名前を小さく出す）
+    blood(e) { const i = e.who, p = chest(i); M.gauges[i].life(e.left); snd.play('body2', .4, { pan: pan(p), rate: 1.2 }); M.fx.motes(p, 26, V(0, .8, 0), { c: [2.2, .12, .18], j: .5, life: .8 }); }, // 自分の体力を使った
+    heal(e) { const i = e.who, p = chest(i); M.gauges[i].life(e.left); snd.sting('kime', .4); M.fx.motes(p, 40, V(0, 1.1, 0), { c: [.5, 2.0, .7], j: .6, life: 1.1 }); FIRE.word({ who: i, at: i, text: '＋' + e.n, n: 1, sub: '' }); }, // 体力が戻った
+    trap(e) { const i = e.who, p = V().fromArray(e.pos); snd.clank(1, pan(p)); snd.play('clash', .7, { rate: .72, pan: pan(p) }); M.fx.put('ring', p.setY(.1), 1.5, { tone: i, dur: .4, at: 'back', v: [.14, .5, .2, 1] }); M.fx.streaks(p, 26, V(0, 1.4, 0), { v: 3, sp: .5, life: .4, w: .010, len: 2.6, c: HUE[skin(i)].glow }); hold(.10, .4, .12); shock(1 - i, .010, 3); buzz([16, 20, 30]); FIRE.word({ who: 3, at: 1 - i, text: '罠', n: 0, sub: '' }); }, // 罠にかかった
+    home(e) { const i = e.who; M.knives.home(M.F[i], e, (k, o) => { if (k !== 'back') { snd.clank(.5, pan(o)); if (!M.calm) M.fx.put('ring', o, .5, { tone: i, dur: .18, at: 'back', v: [.14, .5, .2, 1] }); } else if (e.end === 'off') snd.parry(.5, pan(o)); else snd.whoosh([10, 20, 26, 22, 14, 8], 1 / 60, { pan: pan(o), g: .6 }); }); }, // 投げた輪が、手もとへ戻る
     fly(e) { const i = e.who, p = chest(i); snd.whoosh([10, 26, 34, 30, 22, 14, 8], 1 / 60, { pan: pan(p), g: 1.2 }); M.fx.fly(p, -side(i)); M.gust = -side(i) * 2; }, // 吹き飛ばされる
     wall(e) { const i = e.who, p = V().fromArray(e.pos), b = e.big ? 1 : 0, d = side(i); snd.bang(b ? 1 : .5, pan(p), p.x > 0); M.fx.splat(p, d, b ? 1 : .62); kick(-d * (b ? 3.4 : 1.0), 0, .4 + b * .9); buzz(b ? [60, 20, 40] : 26); if (b) { snd.smash(pan(p)); hold(.11, .38, .16); shock(i, .018, 4); lines.go(p, .18, .8); } }, // 壁に当たる。big=叩きつけられた
     clank(e) { const p = M.F[e.who].tip; snd.clank(e.v, pan(p)); if (e.v > .3) { M.fx.dust(V(p.x, 0, p.z), 0, 1, .5); M.fx.sparks(V(p.x, .02, p.z), 5, .25); } }, // 手を離れた武器が、地面で跳ねる
@@ -109,9 +118,9 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     pulse(e) { const i = e.who, p = M.F[i].wrist.L.clone(), s = side(i), h = HUE[skin(i)], fx = M.fx; snd.kick(.7, pan(p)); snd.whoosh([10, 30, 40, 34, 22, 10], 1 / 60, { pan: pan(p), g: 1 }); buzz([16, 12, 24]); for (const [k, x] of [.15, .5, .95].entries()) wait(k * 40).then(() => fx.put('ring', p.clone().add(V(s * x, 0, 0)), .55 + x * .75, { tone: i, dur: .24 + x * .16, at: 'back', v: [.12, .5, .2, 1] })); fx.streaks(p, 24, V(s, .04, 0), { v: 6, sp: .22, life: .26, w: .010, len: 3, c: h.glow }); M.gust = s * 1.8; kick(s * .8, 0, .5); },
     // 投げる：手を離れて、相手へ飛ぶ。投げナイフは別の物が飛ぶ。斧と輪（e.x あり）は、持っている武器そのものが飛び、手もとへ戻る（knife.js の Flight）
     toss(e, c) {
-      const i = e.who, p = V().fromArray(e.from), h = HUE[skin(i)], q = heft(c, i), id = techOf(c, i); snd.whoosh([8, 24, 34, 26, 10], 1 / 60, { pan: pan(p), g: .8 }); M.fx.streaks(p, 8, V(side(i), .02, 0), { v: 4.2, sp: .16, life: .2, w: .008, len: 2.4, c: h.glow });
+      if (e.x === 'shot') { shotOf(e); return; } const i = e.who, p = V().fromArray(e.from), h = HUE[skin(i)], q = heft(c, i), id = techOf(c, i); snd.whoosh([8, 24, 34, 26, 10], 1 / 60, { pan: pan(p), g: .8 }); M.fx.streaks(p, 8, V(side(i), .02, 0), { v: 4.2, sp: .16, life: .2, w: .008, len: 2.4, c: h.glow });
       if (!e.x) { M.knives.go(e, h, (k, o) => { snd.clank(.8, pan(o)); M.fx.sparks(o, 8, .4, V(-side(i) * .6, .2, 0)); }); return; }
-      M.fx.swing(i, { t: q.t, id, T: .16 }); swing[i] = e.t2 - e.t + .04; // 軌跡は、飛んだ道にそって出る
+      M.fx.swing(i, { t: q.t, id, T: .16 }); swing[i] = min(e.t2 - e.t, .9) + .04; // 軌跡は、飛んだ道にそって出る
       M.knives.send(M.F[i], e, (k, o) => { if (k === 'back') { snd.whoosh([10, 20, 26, 22, 14, 8], 1 / 60, { pan: pan(o), g: .6 }); return; } snd.clank(.5, pan(o)); M.fx.streaks(o, 6, V(-side(i), .1, 0), { v: 1.8, sp: .5, life: .2, w: .008, len: 1.6, c: h.glow }); if (!M.calm) M.fx.put('ring', o, .55, { tone: i, dur: .20, at: 'back', v: [.14, .5, .2, 1] }); }); // 手もとで受ける：小さな輪
     },
     // 命を奪った：止め → 二色の反転 → ゆっくり → 散るかけらが残る
@@ -128,9 +137,9 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     finisher(w, p, c) { if (M.calm || again_()) return; hold(.26); ramp([[.30, .08], [.55, .20], [.16, .5]]); if (c.win < 0) invert(w, 1); buzz([60, 20, 80, 20, 40]); },
   };
   /* ---- 技の知らせ ---- 二人が見えている所には、何も重ねない。剛撃・カウンター＝体力ゲージの下のすみに、技の名の札。超必殺＝二人の後ろに、その人の旗。カメラは動かさず、斬られる所をはじめから終わりまで見せる */
-  const NAME = { g: '剛撃', s: 'カウンター', z: '超必殺' }, nameOf = (i, m) => MOVES[arms()[i]]?.[m]?.n || CAST[S.who[i]].tech[m] || '';
+  const tyOf = (i, m) => MOVES[arms()[i]]?.[m]?.ty || '', nameOf = (i, m) => MOVES[arms()[i]]?.[m]?.n || '';
   function skillCut(sp, r) {
-    const big = sp.filter(i => r.ids[i] === 'z'), calm = M.calm; r.shown = true; snd.hush(); snd.swish(1.2); for (const [k, i] of sp.entries()) { nameCut(k, i, nameOf(i, r.ids[i]), NAME[r.ids[i]]); const [t, ok, text] = verdict(r, i); r.ev.push({ t, type: 'mark', who: i, k, ok, text }); r.to = Math.max(r.to, t + .55); /* 技の結果を見届けるまで、次の手へ進まない */ }
+    const big = sp.filter(i => r.ids[i] === 'z'), calm = M.calm; r.shown = true; snd.hush(); snd.swish(1.2); for (const [k, i] of sp.entries()) { nameCut(k, i, nameOf(i, r.ids[i]), tyOf(i, r.ids[i])); const [t, ok, text] = verdict(r, i); r.ev.push({ t, type: 'mark', who: i, k, ok, text }); r.to = Math.max(r.to, t + .55); /* 技の結果を見届けるまで、次の手へ進まない */ }
     if (big.length) { snd.sting('ougi', 1); snd.voices('ooh', .5, .1); } else { snd.sting('glint', .8); snd.drop(.7, 1.1); } buzz(big.length ? [30, 30, 80, 20, 40] : [20, 30, 40]); for (const i of sp) glint(i);
     if (big.length && !calm) { banner(big.length > 1 && r.how[1] === 'hit' ? 1 : big[0], r); return; }
     if (!calm) { for (const i of sp) { M.fx.charge(i, M.F[i], false); M.fx.motes(chest(i), 40, V(side(i) * .3, .4, 0), { c: HUE[skin(i)].glow, j: .5 }); } ramp([[.16, .10], [.14, .5]]); } // ためる間だけ、時をゆるめる
@@ -142,12 +151,12 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
   }
   // 技が決まったか：いつ分かるか・決まったか・ひとこと
   function verdict(r, i) {
-    const j = 1 - i, id = r.ids[i], h = r.how[i], ok = id === 's' ? h === 'counter' : /^(hit|trade)$/.test(h), f = re => r.ev.find(e => e.t > .05 && re.test(e.type) && (e.who === i || e.who === j && /^(parry|evade|graze|cut|miss|over)$/.test(e.type) || e.who === 2)), e = ok ? id === 's' ? f(/^counter$/) : f(/^(smash|graze|cut|armor|kick|grab)$/) : f(/^(parry|evade|miss|clash|graze|cut|whiff|over|grab|kick)$/);
-    const no = id === 's' ? r.how[j] === 'hit' ? r.ids[j] === 'f' ? '崩された' : 'つぶされた' : r.how[j] === 'whiff' ? '相手が届かなかった' : '相手が攻めてこなかった' : { parry: '弾かれた', evade: 'かわされた', away: '届かなかった', counter: '返された' }[r.how[j]] || (h === 'clash' ? '相打ち' : h === 'cut' ? '先に当てられた' : '外れた');
-    return [e ? e.t : .62, ok, ok ? id === 's' ? 'カウンター成功！' : '命中！' : no];
+    const j = 1 - i, y = tyOf(i, r.ids[i]), C = y === 'C', U = /[UW]/.test(y), h = r.how[i], ok = U ? h === 'set' : C ? h === 'counter' : /^(hit|trade)$/.test(h), f = re => r.ev.find(e => e.t > .05 && re.test(e.type) && (e.who === i || e.who === j && /^(parry|evade|graze|cut|miss|over)$/.test(e.type) || e.who === 2)), e = U ? null : ok ? C ? f(/^counter$/) : f(/^(smash|graze|cut|armor|kick|grab)$/) : f(/^(parry|evade|miss|clash|graze|cut|whiff|over|grab|kick)$/);
+    const no = U ? '崩された' : C ? r.how[j] === 'hit' ? tyOf(j, r.ids[j]) === 'N' ? '崩された' : 'つぶされた' : r.how[j] === 'whiff' ? '相手が届かなかった' : '相手が攻めてこなかった' : { parry: '弾かれた', evade: 'かわされた', away: '届かなかった', counter: '返された' }[r.how[j]] || (h === 'clash' ? '相打ち' : h === 'cut' ? '先に当てられた' : '外れた');
+    return [e ? e.t : .62, ok, ok ? U ? y === 'W' ? '置いた' : 'ためた' : C ? 'カウンター成功！' : '命中！' : h === 'trap' ? '罠にかかった' : no];
   }
   function nameCut(k, i, text, sub) { // 出した人の側の、ゲージの下。k=0・1（二人が同時に出したとき用）
-    const e = $('#cn' + k), n = e.n = (e.n || 0) + 1; e.hidden = false; e.className = 'cn c' + i; e.dataset.c = crest(i); e.style.cssText = `top:${Math.round($('#g' + i).getBoundingClientRect().bottom) + 8}px`; e.innerHTML = `<small>${sub}</small><b>${text}</b><i hidden></i>`; e.setAttribute('aria-label', sub + ' ' + text); if (M.calm) return; animate(e, { opacity: [0, 1], translateX: [i ? 60 : -60, 0], duration: 180, ease: 'outExpo' });
+    const e = $('#cn' + k), n = e.n = (e.n || 0) + 1; e.hidden = false; e.className = 'cn c' + i; e.dataset.c = crest(i); e.style.cssText = `top:${Math.round($('#g' + i).getBoundingClientRect().bottom) + 8}px`; e.innerHTML = `${mark(sub)}<b>${text}</b><i hidden></i>`; e.setAttribute('aria-label', (TYPES[sub]?.n || '') + ' ' + text); if (M.calm) return; animate(e, { opacity: [0, 1], translateX: [i ? 60 : -60, 0], duration: 180, ease: 'outExpo' });
   }
   /* ---- 大きな合図 ---- ROUND・FIGHT・K.O.。K.O. は、一字ずつ違う傾きで叩きつけ、最後に少し沈む */
   const call = (text, T = .9, cls = '') => { const e = $('#call'), ko = cls === 'ko'; e.className = cls; e.innerHTML = [...text].map(c => c === ' ' ? '<i></i>' : `<b>${c}</b>`).join(''); e.setAttribute('aria-label', text); e.hidden = false; e.run?.cancel?.(); e.style.opacity = 1; const n = e.n = (e.n || 0) + 1, L = [...e.children]; if (!M.calm) { if (ko) L.forEach((b, k) => animate(b, { scale: [{ from: 3.4, to: .92, duration: 130, ease: 'inQuad' }, { to: 1, duration: 240, ease: 'outBack(3)' }], rotate: [[-26, 14, 22, -12][k % 4], 0], opacity: [0, 1], delay: k * 62, duration: 200, ease: 'outExpo' })); else animate(L, { scale: [2.6, 1], opacity: [0, 1], delay: stagger(28), duration: 190, ease: 'outExpo' }); } wait(T * 1000).then(() => { if (e.n !== n) return; if (M.calm) { e.hidden = true; return; } animate(e, { opacity: 0, scaleX: [1, 1.5], scaleY: [1, .2], duration: 170, ease: 'inQuad' }).then(() => { if (e.n === n) { e.hidden = true; e.style.transform = ''; } }); }); };

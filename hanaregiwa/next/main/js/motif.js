@@ -9,7 +9,7 @@ const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 /* ---------- 形 ---------- x右 y上、−1〜1。b=影の形 d=中の明るい線や面 */
 const poly = (x, P, open) => { P.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); if (!open) x.closePath(); }, star = (x, n, r1, r2, a0 = PI / 2) => poly(x, Array.from({ length: n * 2 }, (_, i) => { const a = a0 + i * PI / n, r = i % 2 ? r2 : r1; return [cos(a) * r, sin(a) * r]; }));
 const line = (x, w, f) => { x.lineWidth = w; x.beginPath(); f(x); x.stroke(); }, fill = (x, f, rule) => { x.beginPath(); f(x); x.fill(rule); };
-const SHAPE = [
+export const SHAPE = [
   { // 0 羽根：片側に切れ込みの入った、反った羽根
     b: x => { fill(x, x => { x.moveTo(-.10, -.98); x.quadraticCurveTo(-.52, -.40, -.46, .12); x.lineTo(-.30, .06); x.quadraticCurveTo(-.40, .55, .14, .98); x.quadraticCurveTo(.50, .50, .40, .08); x.lineTo(.25, .06); x.quadraticCurveTo(.36, -.20, .24, -.42); x.lineTo(.12, -.36); x.quadraticCurveTo(.10, -.70, -.10, -.98); }); },
     d: x => line(x, .09, x => { x.moveTo(-.06, -.86); x.quadraticCurveTo(-.10, .10, .12, .80); }) },

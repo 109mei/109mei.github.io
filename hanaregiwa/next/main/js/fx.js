@@ -5,17 +5,17 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE, CAST } from './cast.js?v=1224183858';
-import { ARMS } from './arms.js?v=1224183858';
-import { shared, gpu } from './shared.js?v=1224183858';
-import { GFX } from './gfx.js?v=1224183858';
-import { feed } from './body.js?v=1224183858';
-import { Grit } from './grit.js?v=1224183858';
-import { Flock } from './flock.js?v=1224183858';
-import { Air } from './air.js?v=1224183858';
-import { Rock } from './rock.js?v=1224183858';
-import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224183858';
-import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224183858';
+import { HUE, CAST } from './cast.js?v=1224195349';
+import { ARMS } from './arms.js?v=1224195349';
+import { shared, gpu } from './shared.js?v=1224195349';
+import { GFX } from './gfx.js?v=1224195349';
+import { feed } from './body.js?v=1224195349';
+import { Grit } from './grit.js?v=1224195349';
+import { Flock } from './flock.js?v=1224195349';
+import { Air } from './air.js?v=1224195349';
+import { Rock } from './rock.js?v=1224195349';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224195349';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224195349';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる

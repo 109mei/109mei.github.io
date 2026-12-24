@@ -1,6 +1,6 @@
 // 飛び道具。投げナイフ（Knives）と、手を離れてまた手もとへ戻ってくる斧と輪（Flight）
 import * as THREE from 'three';
-import { solid, kd0, INK } from './blades.js?v=1224183858';
+import { solid, kd0, INK } from './blades.js?v=1224195349';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), R = (a = 1, b = 0) => b + Math.random() * a;
 function shape() { // 切先は +Y。菱形の刃・細い握り・輪
   const P = [], I = [], a = [[0, .150, 0], [.0230, .040, 0], [0, .040, .0075], [-.0230, .040, 0], [0, .040, -.0075], [0, .006, 0]]; for (const [i, j, k] of [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]]) for (const q of [i, k, j]) { I.push(P.length / 3); P.push(...a[q]); }
@@ -25,6 +25,8 @@ export class Knives {
   }
   // 手に持っている武器そのものを飛ばす。f=投げた人 e=出来事（x=axe・ring・rings・wheel） cb(何が,場所)=音と光
   send(f, e, cb) { (this.men ||= new Set()).add(f); (f.fly ||= new Flight(this.scene)).go(f, e, cb); }
+  // 投げたまま、相手の後ろで回っている輪を呼び戻す。相手の背中を通って、手もとへ
+  home(f, e, cb) { const q = f.fly; if (q?.on && q.park) q.home(f, e, cb); }
   clear() { for (const f of this.men || []) f.fly?.stop(); for (const s of this.sets) { s.on = false; for (const k of s.k) { k.st = 'off'; k.g.visible = false; } } }
 }
 /* ---------- 手もとへ戻ってくる武器 ----------
@@ -36,15 +38,19 @@ const SPIN = { axe: { n: [0, .16, 1], out: 1.6, back: -1.4, w: .15 }, ring: { n:
 export class Flight {
   constructor(scene) { this.scene = scene; this.L = []; this.t = 0; this.on = false; this.a = V(); this.b = V(); this.p = V(); this.h = V(); this.k = V(); this.c1 = V(); this.c2 = V(); this.qh = new THREE.Quaternion(); this.qs = new THREE.Quaternion(); this.M = new THREE.Matrix4(); this.H = new THREE.Matrix4(); }
   go(f, e, cb) {
-    this.stop(); const s = Math.sign(e.to[0] - e.from[0]) || 1, two = /rings|wheel/.test(e.x); Object.assign(this, { on: true, t: 0, skip: true, s, x: e.x, T1: Math.max(.05, e.t1 - e.t), T2: Math.max(.14, e.t2 - e.t), end: e.end, wall: e.wall, cb, turned: false }); this.B = V(...e.to); if (e.end === 'gone') this.B.lerp(V(...e.from), .16);
+    this.stop(); const s = Math.sign(e.to[0] - e.from[0]) || 1, two = /rings|wheel/.test(e.x); Object.assign(this, { on: true, t: 0, skip: true, s, x: e.x, T1: Math.max(.05, e.t1 - e.t), T2: Math.max(.14, e.t2 - e.t), end: e.end, wall: e.wall, cb, turned: false }); this.B = V(...e.to); this.homing = false; this.park = e.t2 > 1e5 ? V(Math.max(-Math.abs(e.wall) + .3, Math.min(Math.abs(e.wall) - .3, this.B.x + s * 1.05)), 2.05, -.18) : null; if (e.end === 'gone') this.B.lerp(V(...e.from), .16);
     this.L = [f.sword, ...(two && f.off ? [f.off] : [])].map((m, i) => { const h = m.userData.hub || [0, .20, 0], hub = V(h[0], h[1], h[2]), P0 = hub.clone().applyMatrix4(m.matrix), Q0 = turnOf(new THREE.Quaternion(), m.matrix), n = V(...SPIN[e.x].n); n.z *= i ? -1 : 1; n.normalize(); const e1 = V(1, 0, 0).addScaledVector(n, -n.x).normalize(), e2 = V().crossVectors(n, e1), X = V(1, 0, 0).applyQuaternion(Q0); return { m, i, hub, P0, Q0, n, e1, e2, a0: Math.atan2(X.dot(e2), X.dot(e1)) }; });
     if (e.x === 'wheel') { // 本物の二つのほかに、風がつくる輪を六つ。形は使い回す
-      this.G ||= Array.from({ length: 6 }, () => { const g = new THREE.Group(); for (const c of f.sword.children) { const q = new THREE.Mesh(c.geometry, c.material); q.renderOrder = c.renderOrder; g.add(q); } g.matrixAutoUpdate = false; g.visible = false; this.scene.add(g); return g; }); for (const g of this.G) g.visible = true; }
+      this.G ||= Array.from({ length: 6 }, () => { const g = new THREE.Group(); for (const c of f.sword.children) { if (!c.isMesh || !c.geometry) continue; const q = new THREE.Mesh(c.geometry, c.material); q.renderOrder = c.renderOrder; q.userData = c.userData; q.frustumCulled = false; g.add(q); } g.matrixAutoUpdate = false; g.visible = false; this.scene.add(g); return g; }); for (const g of this.G) g.visible = true; }
   }
-  stop() { this.on = false; this.L = []; for (const g of this.G || []) g.visible = false; }
+  // 呼び戻す：いまいる所 → 相手の背中（T1） → 手（T2）
+  home(f, e, cb) { const o = this.L[0]; if (!o) return; o.P0 = this.at(o, this.t, V(), f, V()).clone(); turnOf(o.Q0, o.m.matrix); Object.assign(this, { t: 0, skip: true, park: null, homing: true, T1: Math.max(.05, e.t1 - e.t), T2: Math.max(.12, e.t2 - e.t), end: e.end, cb, turned: false, B: V(...e.to) }); this.s = Math.sign(f.chestPos.x - this.B.x) || this.s; }
+  stop() { this.on = false; this.park = null; this.L = []; for (const g of this.G || []) g.visible = false; }
   // 武器 o の、時刻 t の場所。H=いまの手の中の場所（輪の中心）
   at(o, t, H, f, out) {
     const { s, B, T1, T2, x, end } = this, A = o.P0, i = o.i, c1 = this.c1, c2 = this.c2, d = Math.abs(B.x - (x === 'wheel' ? f.chestPos.x : A.x)), lim = v => { const w = Math.abs(this.wall) - .16; return Math.min(w, Math.max(-w, v)); }, u = Math.min(1, t / T1), v = Math.min(1, Math.max(0, (t - T1) / (T2 - T1)));
+    if (this.homing) { if (t < T1) { c1.set(A.x + s * .1, A.y + .25, A.z - .5); c2.set(B.x - s * .8, B.y + .5, B.z - .3); return bez(A, c1, c2, B, u, out); } const k = end === 'off' ? 1.5 : .35; c1.set(B.x + s * .2, B.y + k, B.z + .3); c2.set(H.x - s * .6, H.y + k * .8, H.z + .4); return bez(B, c1, c2, H, v, out); }
+    if (this.park && t >= T1) { const P = this.park, q = Math.min(1, (t - T1) / .62); c1.set(B.x + s * 1.3, B.y + .1, B.z - .5); c2.set(P.x + s * .4, P.y - .5, P.z - .3); bez(B, c1, c2, P, sm(q), out); out.y += .06 * Math.sin(t * 2.4) * q; return out; } // 相手の後ろで、回りながら待つ
     if (x === 'wheel') { const c = f.chestPos, R1 = d, th = (u - 1) * Math.PI * 2.5 * s + v * Math.PI * 1.5 * s + i * Math.PI, r = (.45 + (R1 - .45) * u * u) * (1 - .8 * sm(v)), y = c.y + (i ? -.26 : .10) * Math.sin(u * Math.PI * .5) + .05 * Math.sin(th * 2); out.set(lim(c.x + s * Math.cos(th) * r), y, c.z + Math.sin(th) * r * .8); out.lerp(A, 1 - sm(t / .07)); return out.lerp(H, sm((v - .5) / .5)); }
     if (x === 'rings') { const K = this.k.set(lim(B.x + s * .28), B.y, 0), g = i ? -1 : 1; if (t < T1) { c1.set(lim(A.x + s * d * .9), i ? -.35 : 3.1, s * g * .55); c2.set(lim(K.x + s * 1.7), i ? .15 : 2.4, s * g * .35); return bez(A, c1, c2, K, u * (.80 + .20 * u), out); }
       c1.set(K.x - s * .25, i ? .35 : 2.15, s * g * .75); c2.set(H.x + s * .55, H.y + (i ? -.5 : .75), s * g * .45); return bez(K, c1, c2, H, v * (1.3 - .3 * v), out); }
@@ -55,7 +61,7 @@ export class Flight {
   }
   step(dt, f) {
     if (!this.on) return; if (this.skip) this.skip = false; else this.t += dt; const t = this.t, S = SPIN[this.x], v = Math.min(1, Math.max(0, (t - this.T1) / (this.T2 - this.T1))); if (!this.turned && t >= this.T1) { this.turned = true; this.cb?.('back', this.B); }
-    for (const o of this.L) { const m = o.m, h = this.h.copy(o.hub).applyMatrix4(m.matrix); turnOf(this.qh, m.matrix); if (t >= this.T2) { this.cb?.('catch', h); continue; } const p = this.at(o, t, h, f, this.p), ph = o.a0 - this.s * Math.PI * 2 * (S.out * Math.min(1, t / this.T1) + S.back * v * (this.end === 'off' && this.x === 'axe' ? 1.8 : 1)) * (o.i ? -1 : 1), c = Math.cos(ph), q = Math.sin(ph), a = this.a.copy(o.e1).multiplyScalar(c).addScaledVector(o.e2, q), b = this.b.copy(o.e2).multiplyScalar(c).addScaledVector(o.e1, -q);
+    for (const o of this.L) { const m = o.m, h = this.h.copy(o.hub).applyMatrix4(m.matrix); turnOf(this.qh, m.matrix); if (t >= this.T2) { this.cb?.('catch', h); continue; } const p = this.at(o, t, h, f, this.p), ph = o.a0 - this.s * Math.PI * 2 * (S.out * Math.min(1, t / this.T1) + S.back * v * (this.end === 'off' && this.x === 'axe' ? 1.8 : 1) + (this.park && t > this.T1 ? (t - this.T1) * 2.2 : 0)) * (o.i ? -1 : 1), c = Math.cos(ph), q = Math.sin(ph), a = this.a.copy(o.e1).multiplyScalar(c).addScaledVector(o.e2, q), b = this.b.copy(o.e2).multiplyScalar(c).addScaledVector(o.e1, -q);
       this.qs.setFromRotationMatrix(this.M.makeBasis(a, b, o.n)); this.qs.slerp(o.Q0, 1 - sm(t / .07)).slerp(this.qh, sm((t - this.T2 + .10) / .10)); m.matrix.makeRotationFromQuaternion(this.qs); m.matrix.multiply(this.H.makeTranslation(-o.hub.x, -o.hub.y, -o.hub.z)); const e = m.matrix.elements; e[12] += p.x; e[13] += p.y; e[14] += p.z; m.matrixWorld.copy(m.matrix); (o.i ? f.base2 : f.base).copy(p).y -= S.w; (o.i ? f.tip2 : f.tip).copy(p).y += S.w; } // 軌跡は、飛んだ道にそった帯
     if (this.x === 'wheel') for (const [i, g] of this.G.entries()) { const c = f.chestPos, u = Math.min(1, t / this.T1), k = sm((t - .02 * i) / .08) * (1 - sm((v - .2) / .4)), R1 = Math.abs(this.B.x - c.x) * (.52 + .12 * i), th = ((u - 1) * Math.PI * (2.5 + .2 * i) + i * 1.05 + v * 3) * this.s, r = .5 + (R1 - .5) * u * u + v * .5, y = .34 + .30 * [0, 4, 2, 5, 1, 3][i] * (.7 + .3 * u), q = this.qs.setFromUnitVectors(Z, this.a.set(Math.cos(th) * .35, .80, .55 + .2 * Math.sin(i)).normalize()); g.visible = k > .01; g.matrix.compose(this.p.set(c.x + Math.cos(th) * r * this.s, y, c.z + Math.sin(th) * r * .8), q, this.b.setScalar(Math.max(.01, k * 1.25))); g.matrix.multiply(this.H.makeRotationZ(-t * 30)).multiply(this.H.makeTranslation(0, -.17, 0)); g.matrixWorld.copy(g.matrix); g.matrixWorldNeedsUpdate = true; }
     if (t >= this.T2) this.stop();

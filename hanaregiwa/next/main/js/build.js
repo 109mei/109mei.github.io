@@ -22,7 +22,7 @@ export function frame(std, id = 'plain') {
   return { id, b, J, PIV, LA: R.S.distanceTo(R.E), LB: R.E.distanceTo(R.W), LT: R.H.distanceTo(R.K), LS: R.K.distanceTo(R.A), k: PIV.hips.y / P.hips.y };
 }
 // 骨ごとの、伸び縮みの割合（骨の座標。手足の骨は x=長さの向き y=前 z=横、胴の骨は x=前後 y=上 z=横）
-const scales = b => { const o = { hips: [b.hd, 1, b.hip], spine: [b.wd, b.torso, b.waist], chest: [b.cd, b.torso, b.chest], neck: [b.nk, b.neck, b.nk], head: [1, 1, 1] }; for (const s of 'RL') { o['ua' + s] = [1, b.arm, b.arm]; o['fa' + s] = [1, b.fore, b.fore]; o['th' + s] = [b.leg, b.thigh, b.thigh]; o['sh' + s] = [b.shin, b.calf, b.calf]; o['ft' + s] = [b.foot, b.foot, b.foot]; o['to' + s] = [b.foot, b.foot, b.foot]; } return o; };
+const scales = b => { const o = { hips: [b.hd, 1, b.hip], spine: [b.wd, b.torso, b.waist], chest: [b.cd, b.torso, b.chest], lum: [(b.hd + b.wd) / 2, b.torso, (b.hip + b.waist) / 2], rib: [(b.cd + b.wd) / 2, b.torso, (b.chest + b.waist) / 2], clR: [b.cd, b.torso, b.chest], clL: [b.cd, b.torso, b.chest], bust: [b.cd, b.torso, b.chest], neck: [b.nk, b.neck, b.nk], head: [1, 1, 1] }; for (const s of 'RL') { o['ua' + s] = [1, b.arm, b.arm]; o['fa' + s] = [1, b.fore, b.fore]; o['th' + s] = [b.leg, b.thigh, b.thigh]; o['sh' + s] = [b.shin, b.calf, b.calf]; o['ft' + s] = [b.foot, b.foot, b.foot]; o['to' + s] = [b.foot, b.foot, b.foot]; } return o; };
 // 造形の点と向きを、体格に合わせて動かした形を作る。B0・B1＝ふつうの体・その人の体の、作ったときの姿勢の骨
 export function warp(g, bones, B0, B1, b) {
   const S = scales(b), n = bones.length, M = [], N = []; for (let i = 0; i < n; i++) { const s = S[bones[i]] || [1, 1, 1], i0 = B0[bones[i]].clone().invert(); M.push(B1[bones[i]].clone().scale(V(...s)).multiply(i0).elements); N.push(B1[bones[i]].clone().scale(V(1 / s[0], 1 / s[1], 1 / s[2])).multiply(i0).elements); }
