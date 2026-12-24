@@ -1,7 +1,7 @@
 // 画面の部品：手札、体力と必殺ゲージ、短い言葉、題字、場面転換。動きは Anime.js
 import { animate, stagger } from 'animejs';
-import { SHAPE } from './motif.js?v=1224204838';
-import { TYPES } from './moves.js?v=1224204838';
+import { SHAPE } from './motif.js?v=1224205735';
+import { TYPES } from './moves.js?v=1224205735';
 export const still = { calm: false }, setCalm = v => { still.calm = v; document.body.classList.toggle('calm', v); };
 /* ---- 印と紋章 ---- 種類の印＝六角の金の台に一文字。紋章＝その人の柄（motif.js の形）を、金で打ち出したもの */
 export const mark = y => TYPES[y] ? `<i class="ty" data-y="${y}">${TYPES[y].m}</i>` : '';
@@ -14,7 +14,7 @@ export const bead = w => `<i class="bd" style="background-image:url(${emblem(w)}
 /* ---- 手札 ---- いつも同じ9枚。左=守る 中=攻める 右=必殺（スマホでは、上=必殺 中=攻める 下=守る）。
    絵は、その人がその技を出している一瞬（assets/card_武器.webp に9枚。tools/cards.py が書き出す）。左上=種類の印 右上=傷 その下=使うゲージ 下=名前 */
 const ROWS = [['tec', [6, 7, 8]], ['atk', [0, 1, 2]], ['def', [3, 4, 5]]], RN = { tec: '必殺', atk: '攻める', def: '守る' }, KEY = 'JKLASDUIO', role = s => s > 5 ? 'tec' : s > 2 ? 'def' : 'atk'; // KEY=キーボードで押すときの文字
-const got = new Set(), sheet = w => new URL(`../assets/card_${w}.webp?v=1224204838`, import.meta.url).href;
+const got = new Set(), sheet = w => new URL(`../assets/card_${w}.webp?v=1224205735`, import.meta.url).href;
 export const loadIcons = async arms => { await Promise.all([...new Set(arms)].filter(a => !got.has(a)).map(async a => { const im = new Image(); im.src = sheet(a); await im.decode(); got.add(a); })); };
 export const hearts = n => `<i class="ef life" role="img" aria-label="傷${n}"><q>${n}</q></i>`, chips = (n, cls = 'ga') => `<i class="ct ${cls}" aria-hidden="true">${'<b></b>'.repeat(n)}</i>`;
 const EF = { life: n => `<q>${n}</q>`, fall: () => '<em>崩す</em>', ga: () => '<b></b>' }, SAY = { life: n => `、傷${n}`, fall: () => '、決まると相手が崩れる', ga: () => '、決まると必殺ゲージがたまる' };

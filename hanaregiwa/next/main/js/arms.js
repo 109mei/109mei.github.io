@@ -3,7 +3,7 @@
 // R・L=手を置く場所 m=重さ com=重心 I=重心まわりの回りにくさ grd=弾き返しやすさ（長い柄は受け止めるのは得意だが、弾き返すには取り回しが利かない）
 // 武器ごとの違い：cost=振るだけで、自分の体勢がどれだけ崩れるか（g=剛撃は、だれでも三つ） push=押したとき（ki=削る体勢 far=下がらせる長さ lead=先手）dodge=かわし方（in=斜め前へ入る up=担ぐ back=斜め後ろへ引く round=回り込む）verb=この武器だけの手の名 hook=払いで、刀を引っ掛ける deep=この武器だけの深さ
 // 重さと持ち方から、振りの速さ・当たり負けのしにくさ・立て直しの早さが決まる（数字を直に書かない）
-import { p2_, pow_ } from './dm.js?v=1224204838';
+import { p2_, pow_ } from './dm.js?v=1224205735';
 const ARM = 3.2, { abs, sqrt } = Math; // 腕二本ぶんの、手先で感じる重さ
 const make = o => {
   const yh = (o.R + o.L) / 2, h = abs(o.R - o.L) / 2, M = o.m + ARM, c = (o.m * o.com + ARM * yh) / M, I = o.I + o.m * p2_(o.com - c) + ARM * (p2_(yh - c) + h * h * .6) + .02; // 腕と武器をひとつの棒とみなしたときの、重さ・重心・回りにくさ
@@ -42,4 +42,6 @@ Object.assign(A, {
 });
 for (const k of ['kata', 'shinobi']) A[k].fam = 'kata'; A.odachi.fam = 'heavy'; A.yari.fam = A.nagi.fam = 'pole'; A.soken.fam = 'dual';
 for (const k in A) { const a = A[k], b = A.kata; a.id = k; a.ex = a.len - b.len; a.slow = sqrt((a.Ic / a.tq) / (b.Ic / b.tq)); a.bs = sqrt(a.M / b.M); } // 振りにかかる時間（打刀を 1 とする）
+// 振ったときの重さの感じ（0〜1）。出だしの遅さ・止まりにくさ・体が引っぱられる大きさを、これで決める（duel.js の flow、force.js）。見た目の大きさにも合わせてある
+const HV = { dagger: 0, claw: .02, rapier: .04, chakram: .06, beam: .05, shinobi: .08, soken: .10, sabre: .14, whip: .18, kata: .24, hatchet: .38, yari: .48, nagi: .62, halberd: .78, scythe: .80, cleaver: .86, odachi: .92, axe: 1 }; for (const k in A) A[k].hv = HV[k] ?? .25;
 export const ARMS = A;

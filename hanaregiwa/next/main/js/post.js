@@ -3,10 +3,10 @@
 // 塗りは TSL。WebGPU でも、代わりの WebGL 2 でも同じ物が動く。波紋の計算（wave.js）だけは、計算シェーダーのある WebGPU の側だけ
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, floor, fract, int, interleavedGradientNoise, length, max, min, mix, mod, positionGeometry, pow, screenCoordinate, screenUV, sin, smoothstep, sqrt, step, texture, textureSize, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from './shared.js?v=1224204838';
-import { mat, num, v4 } from './tsl.js?v=1224204838';
-import { GFX } from './gfx.js?v=1224204838';
-import { fog, soften } from './gl/stage.js?v=1224204838';
+import { shared } from './shared.js?v=1224205735';
+import { mat, num, v4 } from './tsl.js?v=1224205735';
+import { GFX } from './gfx.js?v=1224205735';
+import { fog, soften } from './gl/stage.js?v=1224205735';
 // 層：0 二人・効果・両端の壁 3 街と見物人 4 手前の路面 5 ぼかした街の一枚絵 6 路地の路面（1・2 は割り込みの絵が使う）
 export const L = { street: 3, road: 4, back: 5, lane: 6 };
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
@@ -64,7 +64,7 @@ export const post = new class {
   run(R, m, to) { R.setRenderTarget(to); R.render(m, eye1); }
   // 路面に映る絵：上下をひっくり返した場所のカメラで描く。三角形の裏表が逆にならないよう、左右も返しておき、使う側で戻す
   mirror(R, scene, cam, world) {
-    const u = world.mir; if (!this.q) { u.map.value = this.black; u.uMs.value.set(1, 1, 0, 0); return; }
+    const u = world.mir; if (!this.q || world.dry) { u.map.value = this.black; u.uMs.value.set(1, 1, 0, 0); return; }
     const m = this.mc, e = cam.matrixWorld.elements, f = m.matrixWorld.elements; for (const [c, s] of [[0, -1], [4, 1], [8, 1], [12, 1]]) { f[c] = e[c] * s; f[c + 1] = -e[c + 1] * s; f[c + 2] = e[c + 2] * s; } f[3] = f[7] = f[11] = 0; f[15] = 1; m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.coordinateSystem = cam.coordinateSystem; m.projectionMatrix.copy(cam.projectionMatrix); m.projectionMatrix.elements[8] *= -1; m.projectionMatrixInverse.copy(m.projectionMatrix).invert(); m.near = cam.near; m.far = cam.far;
     const sw = shared.uScr.value.w; m.layers.set(L.street); if (this.q >= 2) m.layers.enable(0); u.map.value = this.black; u.uMs.value.set(1 / this.w, 1 / this.h, 0, 0); world.uIn.value = 1; shared.uScr.value.w = 0; R.setRenderTarget(this.mir); R.render(scene, m); shared.uScr.value.w = sw; world.uIn.value = 0; u.map.value = this.mir.texture; u.uMs.value.z = 1; u.uMs.value.w = GFX.fine ? Math.log2(Math.max(1, this.mir.width / 160)) : 0;
   }
@@ -75,7 +75,7 @@ export const post = new class {
     if (!this.main) this.make(R, world); const w = R.domElement.width, h = R.domElement.height, cs = R.outputColorSpace, U = this.u, fine = GFX.fine, imp = shared.uImp.value > .5; this.size(w, h); if (this.back && this.back.parent !== scene) scene.add(this.back); R.outputColorSpace = THREE.ColorManagement.workingColorSpace; // 画面の色への直しは、最後の一枚の中で自分でする
     world.before(R, { cam, fx, F, back, prev: this.prev }); this.mirror(R, scene, cam, world); const deep = this.q >= 3; world.U.uThick.value = deep ? 1 : 0;
     if (deep) { this.view(cam, 'bg'); R.setRenderTarget(this.bg); R.render(scene, cam); U.on.value = imp ? 0 : 1; U.lens.value = 6.5 * h / 1080; if (!imp) { this.run(R, this.qHalf, this.half); this.run(R, this.qDof, this.dof); this.run(R, this.qF0, this.f0); this.run(R, this.qF1, this.f1); } }
-    this.view(cam, deep ? 'front' : 'all'); R.setRenderTarget(this.main); R.render(scene, cam); cam.layers.set(0); if (this.prev) { this.run(R, this.qPrev, this.prev); world.after(cam); }
+    this.view(cam, deep ? 'front' : 'all'); R.setRenderTarget(this.main); R.render(scene, cam); cam.layers.set(0); if (this.prev && !world.dry) { this.run(R, this.qPrev, this.prev); world.after(cam); }
     let src = this.main; if (shared.uBlast.value.z > .001 && !imp) { this.run(R, this.qHit, this.hit); src = this.hit; } this.T[0].value = this.T[1].value = src.texture;
     if (!imp) { for (let i = 0; i < this.dn.length; i++) this.run(R, this.qDn[i], this.dn[i]); for (let i = this.up.length - 1; i >= 0; i--) this.run(R, this.qUp[i], this.up[i]); if (fine) { const p = world.glow(cam); U.sun.value.set(p.x, p.y, 0, 0); this.run(R, this.qR0, this.r0); this.run(R, this.qR1, this.r1); } }
     this.run(R, this.qFin, to);
@@ -84,7 +84,7 @@ export const post = new class {
   // 先に塗りを作っておく（読み込みの表示の中で）。どの描く先・どの画質の段・一撃のぶれ・割り込みの絵でも、戦いの途中で初めて作る物がないようにする
   async warm(R, o) {
     const { scene, back, cam, cut, world } = o; if (!this.main) this.make(R, world); this.size(R.domElement.width, R.domElement.height); if (this.back && this.back.parent !== scene) scene.add(this.back); const go = async (rt, s, c) => { R.setRenderTarget(rt); await R.compileAsync(s, c); R.setRenderTarget(null); }, lay = cam.layers.mask;
-    await go(world.sunRT, back, world.sun); this.mc.layers.set(L.street); if (GFX.fine) this.mc.layers.enable(0); await go(this.mir, scene, this.mc); for (let q = GFX.q; q >= GFX.floor; q--) { if (q >= 3) { this.view(cam, 'bg'); await go(this.bg, scene, cam); this.view(cam, 'front'); } else this.view(cam, 'all'); await go(this.main, scene, cam); if (q < 3) break; }
+    await go(world.sunRT, back, world.sun); this.mc.layers.set(L.street); if (GFX.fine) this.mc.layers.enable(0); if (!world.dry) await go(this.mir, scene, this.mc); for (let q = GFX.q; q >= GFX.floor; q--) { if (q >= 3) { this.view(cam, 'bg'); await go(this.bg, scene, cam); this.view(cam, 'front'); } else this.view(cam, 'all'); await go(this.main, scene, cam); if (q < 3) break; }
     cam.layers.mask = lay; cut?.clear(); this.run(R, this.qHit, this.hit); R.setRenderTarget(null);
   }
 }();

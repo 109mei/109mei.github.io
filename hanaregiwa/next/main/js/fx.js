@@ -5,17 +5,17 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE, CAST } from './cast.js?v=1224204838';
-import { ARMS } from './arms.js?v=1224204838';
-import { shared, gpu } from './shared.js?v=1224204838';
-import { GFX } from './gfx.js?v=1224204838';
-import { feed } from './body.js?v=1224204838';
-import { Grit } from './grit.js?v=1224204838';
-import { Flock } from './flock.js?v=1224204838';
-import { Air } from './air.js?v=1224204838';
-import { Rock } from './rock.js?v=1224204838';
-import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224204838';
-import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224204838';
+import { HUE, CAST } from './cast.js?v=1224205735';
+import { ARMS } from './arms.js?v=1224205735';
+import { shared, gpu } from './shared.js?v=1224205735';
+import { GFX } from './gfx.js?v=1224205735';
+import { feed } from './body.js?v=1224205735';
+import { Grit } from './grit.js?v=1224205735';
+import { Flock } from './flock.js?v=1224205735';
+import { Air } from './air.js?v=1224205735';
+import { Rock } from './rock.js?v=1224205735';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224205735';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224205735';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる
@@ -112,7 +112,7 @@ export class FX {
     if (big) this.put('ring', p, (1.7 + .35 * t) * z, { tone: i, dur: .40, wait: .03, at: 'back', v: [.13, .5, R(), 1.0] });
   }
   // 重い一撃が、地面まで響く：ひび・石・砂ぼこり。必殺では、柱も突き上がる
-  quake(p, i, k = 1, dir = 0, big = 0) { const g = V(p.x + dir * .10, 0, p.z + .06), c = this.calm, own = i < 2; this.put('crack', g, 2.7 * k, { tone: i, dur: big ? 1.9 : 1.3, at: 'flat', v: [0, 11, big ? .22 : .10] }); if (c) return; if (big) { g.z = -.26; g.y = .40 * k; this.put('crown', g, [2.3 * k, .80 * k], { tone: own ? i : T_.road, dur: .44, at: 'in', order: 4, v: [own && CROWN[this.mot[i]] === 3 ? 7 : 9, .55, 0, own ? CROWN[this.mot[i]] : 0] }); } { const G = this.glows[i] || this.glows[4]; this.rock.put(p.x + dir * .08, p.z + .02, (big ? .98 : .62) * k, lampC.setRGB(G[0], G[1], G[2]), big ? 1 : .35, big ? 3.0 : 2.3); } g.set(p.x, 0, p.z + .08); this.petals(T_.road, g, round(6 * k + 5 * big), 1.0 + .3 * k, null, { big: 1.1 + .2 * big, up: 1.35 }); this.streaks(g, round(26 * k + 30 * big), UPW, { v: 5.2 * k + big, sp: .62, j: .25, life: .62, w: .013, len: .7, g: 13, c: DIRT }); if (this.air) { this.air.put(e1.set(p.x, .06, p.z), { ring: .26 * k, r: .17 * k, push: 3.6 * k, d: .85 * k, c: SAND, flat: 1.5, v: [0, .7 * k, 0], T: .06 }); this.air.put(e1.set(p.x, .10, p.z), { r: .20 * k, v: [dir * 1.0, 2.4 * k, 0], d: .55 * k, c: SAND, T: .04 }); } else for (const s of [-1, 1]) this.dust(e1.set(p.x + s * .32 * k, 0, p.z), s * 1.5 * k, 2 + big, .85 + .4 * k); }
+  quake(p, i, k = 1, dir = 0, big = 0) { const g = V(p.x + dir * .10, 0, p.z + .06), c = this.calm, own = i < 2; this.put('crack', g, 2.7 * k, { tone: i, dur: big ? 1.9 : 1.3, at: 'flat', v: [0, 11, big ? .22 : .10] }); if (c) return; for (let n = 0; n < 1 + big; n++) this.put('ring', V(p.x + dir * .10, 0, p.z + .04), (3.1 + 1.5 * n + 1.2 * big) * k, { tone: i, dur: .34 + .10 * n + .08 * big, wait: .02 + .06 * n, at: 'flat', v: [.050 - .012 * n, .6, R(), 1] }); /* 煙の代わりに、地面を走る細い輪で、力の大きさを見せる */ if (big) { g.z = -.26; g.y = .40 * k; this.put('crown', g, [2.3 * k, .80 * k], { tone: own ? i : T_.road, dur: .44, at: 'in', order: 4, v: [own && CROWN[this.mot[i]] === 3 ? 7 : 9, .55, 0, own ? CROWN[this.mot[i]] : 0] }); } { const G = this.glows[i] || this.glows[4]; this.rock.put(p.x + dir * .08, p.z + .02, (big ? .98 : .62) * k, lampC.setRGB(G[0], G[1], G[2]), big ? 1 : .35, big ? 3.0 : 2.3); } g.set(p.x, 0, p.z + .08); this.petals(T_.road, g, round(6 * k + 5 * big), 1.0 + .3 * k, null, { big: 1.1 + .2 * big, up: 1.35 }); this.streaks(g, round(26 * k + 30 * big), UPW, { v: 5.2 * k + big, sp: .62, j: .25, life: .62, w: .013, len: .7, g: 13, c: DIRT }); if (this.air) { this.air.put(e1.set(p.x, .06, p.z), { ring: .26 * k, r: .17 * k, push: 3.6 * k, d: .85 * k, c: SAND, flat: 1.5, v: [0, .7 * k, 0], T: .06 }); this.air.put(e1.set(p.x, .10, p.z), { r: .20 * k, v: [dir * 1.0, 2.4 * k, 0], d: .55 * k, c: SAND, T: .04 }); } else for (const s of [-1, 1]) this.dust(e1.set(p.x + s * .32 * k, 0, p.z), s * 1.5 * k, 2 + big, .85 + .4 * k); }
   // 人にあたる街の明かりを、当てた人の色に染める（顔と体のふちが、その色に光る）
   tint(i, T = .24) { if (this.calm || shared.lamps) return; /* 光の共有があるときは、そちらで照らす */ const g = this.glows[i] || this.glows[2]; this.tintC.setRGB(g[0], g[1], g[2]); this.tintK = 1; this.tintT = T; }
   /* ---- 斬撃の軌跡 ---- 帯の外のふちが刃先。古いほど細く、かすれて、人ごとの柄がふちに立つ */

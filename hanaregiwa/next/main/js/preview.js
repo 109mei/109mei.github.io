@@ -1,11 +1,11 @@
 // 札に触れているあいだ、その攻めの道すじを場面の中に描く。本物の動き（fight.js）から、刃・足・手・飛び道具が通る所を取り出し、本当の速さでくり返し見せる
 // 帯＝地面の、当たる所まで（1歩ごとに区切り。相手が中にいれば光る） 弧＝刃が通る面と、その先の線 矢印＝終わりの向き
 import * as THREE from 'three';
-import { KEYS, K } from './keys.js?v=1224204838';
-import { ARMS } from './arms.js?v=1224204838';
-import { bout, pose, eff, reachOf, STEP, typeOf } from './fight.js?v=1224204838';
-import { kin, pts } from './duel.js?v=1224204838';
-import { fitTo } from './size.js?v=1224204838';
+import { KEYS, K } from './keys.js?v=1224205735';
+import { ARMS } from './arms.js?v=1224205735';
+import { bout, pose, eff, reachOf, STEP, typeOf } from './fight.js?v=1224205735';
+import { kin, pts } from './duel.js?v=1224205735';
+import { fitTo } from './size.js?v=1224205735';
 const N = 44, { min, max, abs, hypot } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), RED = [1, .20, .26], HOT = [1, .82, .52], GREY = [.94, .34, .36];
 const strip = (n, order) => { const g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 8), 4).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < n - 1; i++) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); m.frustumCulled = false; m.renderOrder = order; m.visible = false; return m; };
 export class Preview {

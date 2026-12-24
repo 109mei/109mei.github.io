@@ -2,10 +2,10 @@
 // 手は、先に「封をした印」だけを渡し、二人とも決めてから中身を明かす。相手が選び終わるまでは、何度でも選びなおせる（封に番号 r をつけて、渡しなおす）
 // どの封で決まりにするかは、先に部屋へ来た人が決めて知らせる（l）。そのときには両方の封が渡っているので、相手の手を見てから変えることはできない。時間の制限はない
 // 斬り合いの結果は、二人の端末がそれぞれ同じ計算をして出す（dm.js のおかげで、どのブラウザでも同じ数になる）。念のため、毎回照らし合わせる
-import { Link, digest } from './net.js?v=1224204838';
-import { start, bout, after, resume, settled, RULE } from './fight.js?v=1224204838';
-import { turnState, turnClip } from './turn.js?v=1224204838';
-import { CAST, IDS } from './cast.js?v=1224204838';
+import { Link, digest } from './net.js?v=1224205735';
+import { start, bout, after, resume, settled, RULE } from './fight.js?v=1224205735';
+import { turnState, turnClip } from './turn.js?v=1224205735';
+import { CAST, IDS } from './cast.js?v=1224205735';
 export const VER = '14'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'ktfhxbgsz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [...s.room, s.d, s.flip, f(s.off || 0), ...s.back, ...s.life, ...s.sp, ...s.og, ...s.q, ...s.fall, ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };

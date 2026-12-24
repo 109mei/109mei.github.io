@@ -1,6 +1,6 @@
 // オンラインで、あとから来た方の端末に見せる形へ直す。計算は二人とも同じ並び（0=先の人 1=あとの人）で行い、
 // あとの人の画面では、二人を入れ替えて通りを裏返す。だれの画面でも、自分が左に立つ
-import { KEYS, K } from './keys.js?v=1224204838';
+import { KEYS, K } from './keys.js?v=1224205735';
 const N = KEYS.length, XZ = ['rx', 'rz', 'fLx', 'fLz', 'fRx', 'fRz'].map(k => K[k]), YAW = ['ry', 'fLw', 'fRw'].map(k => K[k]);
 const sw = a => a && [a[1], a[0]], half = p => { const o = Float64Array.from(p); for (const j of XZ) o[j] = -p[j]; for (const j of YAW) o[j] += 180; return o; }, vec = v => Array.isArray(v) && v.length === 3 ? [-v[0], v[1], -v[2]] : v, who = i => i === 0 || i === 1 ? 1 - i : i;
 export function turnState(st) { return { ...st, p: sw(st.p).map(half), life: sw(st.life), fall: sw(st.fall), w: sw(st.w), sp: sw(st.sp), og: sw(st.og), q: sw(st.q), back: sw(st.back), room: sw(st.room), off: -(st.off || 0) }; } // flip（左右が入れ替わった印）は、二人を入れ替えて裏返すと同じ値のまま

@@ -1,9 +1,9 @@
 // 弾く動き。来る武器の、当たる所 P（守る人の胸の前）へ、自分の武器を横切らせて、払いのける。18人とも、振り出し・受ける形・払った先が違う
 // 書き方：kp=受ける瞬間の武器の角度（0=前 90=真上 -=下向き） g=[前, 高さ]＝そのとき手を置きたい所 y=[近い, 遠い]＝自分の武器の、どこで受けてよいか（鍔からの長さ）
 //         pre=[角度の引き, 前後, 上下]（振り出しの形。受ける形からの差） post=[角度の行き過ぎ, 前後, 上下] body=受ける瞬間の体 b0=振り出しの体 b1=払ったあとの体 lo=足もとへの攻めを受けるとき
-import { kin, pts } from './duel.js?v=1224204838';
-import { K, KEYS } from './keys.js?v=1224204838';
-import { sin, cos } from './dm.js?v=1224204838';
+import { kin, pts } from './duel.js?v=1224205735';
+import { K, KEYS } from './keys.js?v=1224205735';
+import { sin, cos } from './dm.js?v=1224205735';
 const { min, max, abs } = Math, D = Math.PI / 180, clamp = (x, a, b) => min(b, max(a, x)), N = KEYS.length;
 const LOW = { kp: -52, g: [.32, 1.06], pre: [70, -.06, .10], post: [-18, .06, -.04], body: { hy: .70, hp: 14, sp: 14, np: -8 } };
 const S = {
@@ -47,14 +47,19 @@ const S = {
 const p0 = new Float64Array(N), KP = pts(); const chestAt = b => { p0.fill(0); for (const k in b) if (K[k] !== undefined) p0[K[k]] = b[k]; kin(p0, KP); return KP.ch; };
 const BASE = { hx: 0, hz: 0, hr: 0, sr: 0, nr: 0, hw: 0, sw: 0, nw: 0, hy: .76, hp: 6, sp: 6, np: -8 };
 export const FAR = W => S[W.id].step ? .50 : W.len < .5 ? .42 : .48; // 胸から、受ける所までの前の長さ
+// 返す技（カウンター）だけの構え：腰を深く落とし、武器を体の後ろへ引いて、わざと前をあける。片手の武器と二つ持ちは、空いた手・もう片方の武器で相手をさそう
+const LURE = { body: { hw: 26, sw: 24, hy: .665, hp: 5, sp: 5, np: -10 } }, grip = (W, _, d = 0) => W.pole ? { kx: .10 - d, ky: .90 - d, kz: -.16, kp: -28, kt: 10, kw: 0, kr: 0, gs: 0, gl: 1 } : W.one ? { kx: .02 - d, ky: .84 - d, kz: .20, kp: -40, kt: 12, kw: 14, kr: 0, gl: 0, lx: .47, ly: 1.18, lz: -.16 } : W.dual ? { kx: .06 - d, ky: .82 - d, kz: .26, kp: -34, kt: 14, kw: 10, kr: 0, gl: 1 } : { kx: .04 - d, ky: .86 - d, kz: .16, kp: -38, kt: 8, kw: 10, kr: 0, gl: 1 };
+// 攻めてこなかったとき：さそいの構えのまま待って、ゆるめる
+export const lure = W => { const f = b => ({ ...BASE, ...b, nw: clamp(-(b.hw + b.sw), -60, 60) }), B = LURE.body; return { kind: 'parry', s: 1, hit: .40, tw: .3, ev: [[.03, 'cloth'], [.10, 'step', .7]], keys: [{ t: .10, e: 'out', x: -.07, ...f(B), ...grip(W), fr: [.40, .12, 6, 0], fl: [-.48, -.14, -44, 18] }, { t: .34, x: -.09, ...f({ ...B, hy: B.hy - .025, np: -14 }), ...grip(W, 0, .02) }, { t: .56, ...f({ ...B, hy: B.hy + .02 }), ...grip(W) }] }; };
 // 受ける形をつくる。W=守る人の武器 P=[胸からの前の長さ, 高さ]（ふつうの体の寸法で） th=受ける時刻 q=来る武器の角度（度。守る人から見て、水平なら0）
-export function guard(W, P, th, q = 0, low = false) {
+export function guard(W, P, th, q = 0, low = false, lure = false) {
   const s0 = S[W.id], s = low ? { ...s0, ...LOW, y: [max(.10, s0.y[0]), max(.24, s0.y[1])] } : s0, body = { ...BASE, ...s.body }, st = s.step || .06; body.nw = clamp(-(body.hw + body.sw), -60, 60); const ch = chestAt(body), C = [ch[0] + P[0], P[1]];
   let kp = s.kp; { let d = ((q - kp) % 180 + 180) % 180; if (d > 90) d -= 180; if (abs(d) < 38) kp -= (d < 0 ? -1 : 1) * (38 - abs(d)); } // 来る武器と平行になりすぎない（交わる角度を38度より開く）
   const at = (kp, g) => { const c = cos(kp * D), n = sin(kp * D), y = clamp((C[0] - g[0]) * c + (C[1] - g[1]) * n, s.y[0], s.y[1]); return [C[0] - c * y, C[1] - n * y]; }, G = at(kp, s.g), hold = s.one ? { gl: 0, lx: s.off[0], ly: s.off[1], lz: s.off[2] } : W.one || W.dual ? {} : { gl: 1 }; G[0] = clamp(G[0], .24, .74); G[1] = clamp(G[1], W.pole ? .74 : .66, 1.56);
   const [a0, x0, y0] = s.pre, [a1, x1, y1] = s.post, t0 = max(.05, th - min(.20, th * .55)), feet = low ? {} : { fr: [.30 + st * .5, .10, 4, 0], fl: [-.40, -.12, -38, 14] }, kz = W.pole ? -.06 : W.one || W.dual ? .06 : 0, nw = b => ({ nw: clamp(-((b.hw ?? body.hw) + (b.sw ?? body.sw)), -60, 60) }), full = b => ({ ...body, ...b, ...nw(b) }), { x: xe = 0, ...B1 } = s.b1 || {};
-  return { kind: 'parry', s: 1, hit: th, tw: t0, ev: [[.03, 'cloth'], [max(.04, th - .09), 'swing', .9], [max(.05, th - .03), 'step', .8]], keys: [
-    { t: t0, x: -.03, ...full(s.b0 || {}), kx: G[0] + x0, ky: G[1] + y0, kz: kz + .06, kp: kp + a0, kt: (s.kt || 0) * .5, kw: 0, kr: 0, gs: 0, ...hold },
+  const tb = max(.17, th - .13), wait_ = lure ? [{ t: .10, e: 'out', x: -.07, ...full(LURE.body), ...grip(W, LURE), ...(low ? {} : { fr: [.40, .12, 6, 0], fl: [-.48, -.14, -44, 18] }) }, { t: tb, x: -.09, ...full({ ...LURE.body, hy: LURE.body.hy - .025, np: -14 }), ...grip(W, LURE, .02) }] : [];
+  return { kind: 'parry', s: 1, hit: th, tw: lure ? tb : t0, ev: [[.03, 'cloth'], [max(.04, th - .09), 'swing', .9], [max(.05, th - .03), 'step', .8]], keys: [...wait_, 
+    { t: lure ? tb + .04 : t0, x: -.03, ...full(s.b0 || {}), kx: G[0] + x0, ky: G[1] + y0, kz: kz + .06, kp: kp + a0, kt: (s.kt || 0) * .5, kw: 0, kr: 0, gs: 0, ...hold },
     { t: th, e: 'hit', arc: [.05, abs(a0) > 100 ? .10 : .02, .04], x: st * .7, ...body, kx: G[0], ky: G[1], kz, kp, kt: s.kt || 0, kw: 0, kr: 0, ...hold, ...feet },
     { t: th + .10, e: 'out', x: st + xe, ...full(B1), kx: G[0] + x1, ky: G[1] + y1, kz: kz - .08, kp: kp + a1, kt: 0, kw: W.pole ? 0 : -14, kr: 0 },
     { t: th + .30, x: st + xe * .8, ...full({ ...B1, hy: (B1.hy ?? body.hy) - .02 }), kx: G[0] + x1 * .7, ky: G[1] + y1 * .6, kz, kp: kp + a1 * .66 }] };

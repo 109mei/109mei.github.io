@@ -4,12 +4,12 @@
 //       いつも room[0] + room[1] + d = cells。下がるのは、壁に着くまで何度でもできる。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
 // 技の働きは、種類の印（moves.js の TYPES）で決まる。だれの技かでは変わらない。その人だけの力（OWN）は、q[i]＝ためた数として持ち、下の MOD（技の数を変える）と grow（たまり方）に書く
-import { MOVES, OWN, TYPES } from './moves.js?v=1224204838';
-import { sz } from './size.js?v=1224204838';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224205735';
+import { sz } from './size.js?v=1224205735';
 export { MOVES, OWN, TYPES, sz };
 const env = k => globalThis.process?.env?.[k];
 export const RULE = {
-  life: 10, gauge: 3, cells: 6, last: 3, sp0: 1, // last=この体力以下なら、超必殺をゲージなしで出せる（超必殺は、勝負を通して1回だけ） sp0=はじめに持っている必殺ゲージ
+  life: 10, gauge: 3, cells: 8, last: 3, sp0: 1, // last=この体力以下なら、超必殺をゲージなしで出せる（超必殺は、勝負を通して1回だけ） sp0=はじめに持っている必殺ゲージ
   step: 3, // 1歩踏み込むのにかかる速さ（v と同じ単位）
   wall: 1, // 壁を背にした相手への、傷の上乗せ
   crash: +(env('CRASH') || 2), // 崩されて、壁に叩きつけられたときの傷（崩すそのものには、傷がない）
@@ -152,12 +152,12 @@ function grow(w, q, o) {
     case 'rapier': return atk || hurt ? 0 : held ? 1 : q;
     case 'axe': return (/[kg]/.test(id) ? 0 : q) + (hurt ? 1 : 0);
     case 'scythe': return q + (dealt ? 1 : 0);
-    case 'halberd': return q - (o.r.shell === o.i ? 1 : 0) + (o.how === 'parry' ? 1 : 0);
+    case 'halberd': return q - (o.r.shell === o.i ? 1 : 0) + (land && atk ? 1 : 0);
     case 'whip': return id === 's' && !o.broke ? 1 : o.r.trap === 1 - o.i ? 0 : q;
     case 'dagger': return o.how === 'evade' ? 1 : atk ? 0 : q;
     case 'claw': return atk ? q + 1 : GUARD.test(id) ? q - 1 : q;
     case 'chakram': return id === '_' ? q : id === 't' ? 1 : 0;
     case 'cleaver': if (land && q >= 2) { o.r.heal[o.i] = 3; o.r.own[o.i] = 1; return 0; } return land ? q + 1 : q;
-    case 'beam': return q - (/[ktg]/.test(id) ? 1 : 0) + (held ? 1 : 0);
+    case 'beam': return q - (/[ktg]/.test(id) ? 1 : 0) + (held && o.how !== 'away' ? 1 : 0);
   } return q;
 }

@@ -1,30 +1,30 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
-import { lanes, laneAt } from './lanes.js?v=1224204838';
+import { lanes, laneAt } from './lanes.js?v=1224205735';
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=1224204838';
-import { infoHTML, ownHTML } from './info.js?v=1224204838';
-import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=1224204838';
-import { dep, gpu } from './shared.js?v=1224204838';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224204838';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224204838';
-import { wrap, kin, pts } from './duel.js?v=1224204838';
-import { finale } from './scene.js?v=1224204838';
-import { ARMS as WPN } from './arms.js?v=1224204838';
-import { makeStage } from './stage.js?v=1224204838';
-import { FX } from './fx.js?v=1224204838';
-import { Sound } from './audio.js?v=1224204838';
-import { Foe, LEVELS, loadMind } from './ai.js?v=1224204838';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224204838';
-import { Knives } from './knife.js?v=1224204838';
-import { ACTS } from './acts.js?v=1224204838';
-import { Preview } from './preview.js?v=1224204838';
-import { Cutin } from './cutin.js?v=1224204838';
-import { makeFire } from './fire.js?v=1224204838';
-import { course, dummy } from './keiko.js?v=1224204838';
-import { Online } from './online.js?v=1224204838';
-import { Select } from './select.js?v=1224204838';
-import { canNet, newRoom, tidy } from './net.js?v=1224204838';
+import { helpHTML } from './help.js?v=1224205735';
+import { infoHTML, ownHTML } from './info.js?v=1224205735';
+import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=1224205735';
+import { dep, gpu } from './shared.js?v=1224205735';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224205735';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224205735';
+import { wrap, kin, pts } from './duel.js?v=1224205735';
+import { finale } from './scene.js?v=1224205735';
+import { ARMS as WPN } from './arms.js?v=1224205735';
+import { makeStage } from './stage.js?v=1224205735';
+import { FX } from './fx.js?v=1224205735';
+import { Sound } from './audio.js?v=1224205735';
+import { Foe, LEVELS, loadMind } from './ai.js?v=1224205735';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224205735';
+import { Knives } from './knife.js?v=1224205735';
+import { ACTS } from './acts.js?v=1224205735';
+import { Preview } from './preview.js?v=1224205735';
+import { Cutin } from './cutin.js?v=1224205735';
+import { makeFire } from './fire.js?v=1224205735';
+import { course, dummy } from './keiko.js?v=1224205735';
+import { Online } from './online.js?v=1224205735';
+import { Select } from './select.js?v=1224205735';
+import { canNet, newRoom, tidy } from './net.js?v=1224205735';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -36,7 +36,7 @@ const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound();
 let W = 1, H = 1, ui = 0, F, world, fx, knives, cut, prev, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 const back = new THREE.Scene(); // 二人の奥行きだけを先に描く場面（shared.js の dep へ）
-import { post } from './post.js?v=1224204838'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
+import { post } from './post.js?v=1224205735'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(post.ratio(ratio)); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
 function draw(to = null) { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); if (F) for (const f of F) f.flush(R); R.setRenderTarget(dep); R.render(back, cam); return post.draw(R, { scene, back, cam, world, fx, F, cut, to }); } // to=描く先（ふだんは画面。確かめる道具だけが、別の絵へ描く）。返り値 'srgb'＝画面の色に直したあとの値
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { if (sel.open) framing(); else { half = .2; shot(shots.title()); } } else if (F && playing()) measure(); });
@@ -81,9 +81,11 @@ function idle() { // 向き合っているあいだ。止まって見える体�
   const st = S.st;
   for (const i of [0, 1]) {
     const v = poseA[i], I = { rate: 2.1, bob: 1, sway: 1, lean: 0, blade: 1, tic: 0, ...ACTS[st.w[i]]?.idle }, down = st.fall?.[i], weak = down ? .8 : clamp((3.6 - st.life[i]) / 4, 0, .6), br = Math.sin(clock * (I.rate + weak * 2.2) + i * 1.9), bob = down ? 0 : Math.sin(clock * I.rate * 2 + i * 2.3) * I.bob, sd = side(i); if (S.tail) pose(S.tail.c, i, S.tail.t, v); else v.set(st.p[i]);
-    F[i].breath = br * (.75 + .5 * weak); v[K.ky] += br * (.006 + .008 * weak); v[K.kp] += nz(clock * (.8 + weak * .9), i * 5) * (1.1 * I.blade + weak * 4.2) + br * .5; v[K.kw] += nz(clock * 1.1, 31 + i) * weak * 3; if (!down) { v[K.hy] -= .030 * weak; v[K.sp] += 5 * weak; v[K.np] += 3 * weak; } v[K.kx] += .004 * Math.sin(clock * .9 + i * 2.2); v[K.hx] += .012 * bob * (calm ? .4 : 1) * I.sway;
-    v[K.hy] += br * .003 - .007 * Math.abs(bob); v[K.sp] += br * (.8 + weak * 1.8); v[K.np] -= br * .5; v[K.sr] += nz(clock * .8, 4 + i) * (.5 + weak); v[K.hr] += nz(clock * .6, 9 + i) * weak * 1.2;
-    if (I.lean && !down && !calm) { const l = Math.sin(clock * I.rate * .5 + i); v[K.hz] += .020 * I.lean * l; v[K.hr] += 2.2 * I.lean * l; v[K.sr] -= 1.6 * I.lean * l; } // 左右への体の振り
+    F[i].breath = br * (.75 + .5 * weak); v[K.kp] += nz(clock * (.8 + weak * .9), i * 5) * (1.1 * I.blade + weak * 4.2) + br * .5; v[K.kw] += nz(clock * 1.1, 31 + i) * weak * 3; if (!down) { v[K.hy] -= .030 * weak; v[K.sp] += 5 * weak; v[K.np] += 3 * weak; }
+    // 体の揺れ：腰の前後・左右・沈み、背中の傾き。手と武器は、体につながっているので、少し遅れて同じだけ動く（手だけが宙に止まって見えないように）
+    const q = calm ? .4 : 1, B = t => { const b = Math.sin(t * (I.rate + weak * 2.2) + i * 1.9), o = down ? 0 : Math.sin(t * I.rate * 2 + i * 2.3) * I.bob * q, l = down || calm ? 0 : Math.sin(t * I.rate * .5 + i) * I.lean; return [.014 * o * I.sway, b * .004 - .009 * Math.abs(o), .022 * l, b * (.9 + weak * 1.8), 2.4 * l, -1.7 * l]; }, [bx, by, bz, bp, r0, r1] = B(clock); v[K.hx] += bx; v[K.hy] += by; v[K.hz] += bz; v[K.sp] += bp; v[K.np] -= br * .5; v[K.hr] += r0 + nz(clock * .6, 9 + i) * weak * 1.2; v[K.sr] += r1 + nz(clock * .8, 4 + i) * (.5 + weak);
+    const arm = (lag, amp, x, y, z) => { const [hx, hy, hz, sp, hr, sr] = B(clock - lag), w = clock * I.rate - lag * 3 + i * 1.3, g = down ? 0 : amp * Math.min(1.3, .45 + .5 * I.blade) * q; v[x] += hx + .44 * Math.sin((sp + weak * 3) * .01745) + .007 * g * Math.sin(w * .83); v[y] += hy + br * (.008 + .008 * weak) + .008 * g * Math.sin(w * 1.31 + 1.1); v[z] += hz + .44 * Math.sin((hr + sr) * .01745) + .006 * g * Math.sin(w * .62 + 2); };
+    arm(.09, 1, K.kx, K.ky, K.kz); arm(.13, 1.2, K.lx, K.ly, K.lz); arm(.13, 1.2, K.qx, K.qy, K.qz); if (!down) { const g = Math.min(1.4, .35 + .6 * I.blade) * q, w = (clock - .17) * I.rate + i * 1.3; v[K.kp] += 2.0 * g * Math.sin(w * 2 + 2.3 * i) * Math.min(1, I.bob + .25); v[K.kr] += 1.8 * g * Math.sin(w * .83); if (v[K.gl] < .5) v[K.lp] += v[K.lp] ? 2.2 * g * Math.sin(w * 2 - .6) : 0; } // 刃先は、手よりさらに遅れて揺れる
     if (I.tic && !down && !S.tail) { const u = (clock + i * 2.7) % I.tic / .7; if (u < 1) { const q = Math.sin(u * Math.PI); v[K.kr] += 16 * q * sd; v[K.kp] += 5 * q; v[K.nw] += 6 * q; } } // ときどき、手首を返す
   }
 }
@@ -106,7 +108,7 @@ function gusts(c, i, t0) { // その一振りの、切先の速さの移り変�
   const U = []; let q = null; for (let n = 0; n < 21; n++) { kin(pose(c, i, t0 - .04 + n / 60, tq), tk); const p = [0, 1, 2].map(j => tk.b[j] + tk.d[j] * (F[i].W.len + tq[K.ex])); if (q) U.push(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 60 / (c.speed || 1)); q = p; } return U; }
 const at = e => e.pos ? a0.fromArray(e.pos).clone() : crossing().clone(), mid = () => crossing().clone();
 // 起きたことを、絵・音・振動・止め・カメラにする（中身は fire.js）。warp=止めのあと、当てた側だけ遅らせる時間
-const aura = [0, 0], { FIRE, warp, skillCut, nameCut, call, again, tempo } = makeFire({ $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint: i => glint(i), wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long, pose, shot, G, cam, tally: (...a) => tally(...a), get words() { return words; }, get gauges() { return gauges; }, get F() { return F; }, get fx() { return fx; }, get knives() { return knives; }, get cut() { return cut; }, get calm() { return calm; }, get W() { return W; }, get H() { return H; }, get top() { return top; }, get ui() { return ui; }, set ui(v) { ui = v; }, set half(v) { half = v; }, set gust(v) { gust = v; }, set seq(v) { seq = v; }, set flow(v) { flow = v; }, set stop(v) { stop = v; } });
+const aura = [0, 0], { FIRE, warp, skillCut, nameCut, call, again, tempo } = makeFire({ $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint: i => glint(i), wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long, pose, shot, G, cam, tally: (...a) => tally(...a), get words() { return words; }, get gauges() { return gauges; }, get F() { return F; }, get fx() { return fx; }, get knives() { return knives; }, get cut() { return cut; }, get calm() { return calm; }, get W() { return W; }, get H() { return H; }, get top() { return top; }, get ui() { return ui; }, set ui(v) { ui = v; }, set half(v) { half = v; }, set gust(v) { gust = v; }, set seq(v) { seq = v; }, set flow(v) { flow = v; }, set stop(v) { stop = v; }, set dusk(v) { dusk = v; } }); let dusk = 0; // dusk=まわりを沈めておく、残りの秒数（返しが決まったとき）
 // 言葉：who=した人（2は両方） at=言葉を出す所 n=奪った命
 function talk(r) {
   const L = [], put = (t, who, text, at = who, n = 0, sub = '') => L.push({ t, type: 'word', who, text, at, n, sub }), I = r.ids;
@@ -160,8 +162,8 @@ function frame(dt) {
   if (S.bl < 1) { S.bl = Math.min(1, S.bl + g / S.blT); const k = S.bl * S.bl * (3 - 2 * S.bl); for (const i of [0, 1]) { const a = S.from[i], w = Math.round((poseA[i][K.ry] - a[K.ry]) / 360) * 360; if (w) for (const j of [K.ry, K.fLw, K.fRw]) a[j] += w; /* 近い回りでつなぐ */ } for (const i of [0, 1]) for (let j = 0; j < tmp.length; j++) poseA[i][j] = S.from[i][j] + (poseA[i][j] - S.from[i][j]) * k; } // 前の姿勢からなめらかにつなぐ
   facing(); laneStep(rdt); for (const i of [0, 1]) { const f = F[i]; f.pose(posed[i], g > 0 ? g : 0, rdt); f.ghost.update(S.phase === 'pick' ? Math.max(g, rdt * .8) : g); if (swing[i] > 0) swing[i] -= g; if (g > 0) { const on = swing[i] > 0 ? Math.min(1, swing[i] / .06) : 0; fx.trail(i, on, f.base, f.tip, tech[i]); if (f.off) fx.trail(i + 2, on, f.base2, f.tip2, tech[i]); } if (f.hit) { const u = f.u.uBlood; u.value = Math.min(S.blood ? 1 : 0, u.value + g * 1.6); }
     breathT[i] -= g; if (breathT[i] < 0 && !f.hit) { breathT[i] = S.phase === 'title' ? 3 : 1.7 + Math.random() * 1.1; const d = lagV.set(1, 0, 0).transformDirection(f.B.head); fx.breath(f.headPos, d); } }
-  { const c = S.clip, on = c?.win >= 0 && S.t > c.hit - .30 && S.t < c.hit + .16 ? (calm ? .4 : 1) : 0, d = shared.uDim; d.value += (on - d.value) * (1 - 2 ** (-rdt / (on ? .035 : .16))); if (d.value < .004) d.value = 0; for (const t of shared.trees) t.material.color.setScalar(1 - .78 * d.value); for (const t of world.mist) t.material.opacity = .26 * (1 - d.value) * t.userData.k; }
-  if (S.phase !== 'title' && G.auto) follow(); camera(dt, rdt); fx.update(g, cam); knives.update(g, cam); prev?.update(rdt); cut?.place(cam); { const a = F[0].chestPos, b = F[1].chestPos; world.update(dt, cam, (a.x + b.x) / 2); } for (const i of [0, 1]) { const q = F[i].sword.userData.glint; if (q.value >= 0) { q.value += dt * 2.6; if (q.value > 1.15) q.value = -1; } }
+  { const c = S.clip, on = c?.win >= 0 && S.t > c.hit - .30 && S.t < c.hit + .16 ? (calm ? .4 : 1) : dusk > 0 ? (calm ? .3 : .82) : 0, d = shared.uDim; dusk = Math.max(0, dusk - rdt); d.value += (on - d.value) * (1 - 2 ** (-rdt / (on ? .035 : .16))); if (d.value < .004) d.value = 0; for (const t of shared.trees) t.material.color.setScalar(1 - .78 * d.value); for (const t of world.mist) t.material.opacity = .26 * (1 - d.value) * t.userData.k; }
+  if (S.phase !== 'title' && G.auto) follow(); camera(dt, rdt); fx.update(g, cam); knives.update(g, cam); prev?.update(rdt); cut?.place(cam); { const a = F[0].chestPos, b = F[1].chestPos; world.update(dt, cam, (a.x + b.x) / 2); cornered(); } for (const i of [0, 1]) { const q = F[i].sword.userData.glint; if (q.value >= 0) { q.value += dt * 2.6; if (q.value > 1.15) q.value = -1; } }
   { if (seq.length && (seq[0][0] -= rdt) <= 0) seq.shift(); const q = seq[0], on = q ? 1 : 0; if (q) { shared.uInk.value.setRGB(...q[1]); shared.uBg.value.setRGB(...q[2]); } shared.uImp.value = on; for (const t of shared.trees) t.visible = !on; for (const t of world.mist) t.visible = !on && t.userData.k > .01; }
   for (let i = timers.length - 1; i >= 0; i--) if ((timers[i].t -= dt || .008) <= 0) { const r = timers.splice(i, 1)[0].r; r(); }
 }
@@ -180,7 +182,12 @@ const show = (id, on = true) => { const e = $(id); e.hidden = !on; }, playing = 
 const scene_ = i => S.st.fall?.[i] ? ready(S.st, i) ? '' : 'down' : S.st.fall?.[1 - i] ? 'open' : '';
 // 追い込まれて、超必殺を出せるか。傷が見えてから灯り、出した瞬間に消える
 const brink = i => { const c = S.clip; if (S.phase === 'title' || !S.st || c?.win >= 0) return false; const used = S.st.og?.[i] || S.phase !== 'pick' && c?.ids?.[i] === 'z'; return !used && gauges[i].n <= RULE.last && gauges[i].n > 0; };
-const sync = () => { deck.sync(hand(0), S.st.sp?.[0] || 0, scene_(0)); for (const i of [0, 1]) { gauges[i].wall(S.phase !== 'title' && spare(S.st, i) <= 0); gauges[i].stock(S.st.q?.[i]); } };
+const sync = () => { deck.sync(hand(0), S.st.sp?.[0] || 0, scene_(0)); for (const i of [0, 1]) { gauges[i].stock(S.st.q?.[i]); } };
+// 壁ぎわ：背中が壁につく人がいる側の、床と壁を赤く光らせ、足もとに札を出す
+const egs = [0, 1].map(i => $('#eg' + i)); function cornered() {
+  const live = playing() && S.st && !(S.clip?.win >= 0) && S.phase !== 'end', E = [0, 0]; for (const i of [0, 1]) { const x = F[i].chestPos.x, on = live && EDGE - Math.abs(x) < .56 + .34 && side(i) === (x > 0 ? -1 : 1), e = egs[i]; if (on) E[x > 0 ? 1 : 0] = 1; if (e.hidden === on) { e.hidden = !on; if (on && !calm) animate(e.firstElementChild, { scale: [1.7, 1], opacity: [0, 1], duration: 260, ease: 'outBack(1.8)' }); }
+    if (on) { const r = x > 0; e.className = 'edge ' + (r ? 'r' : 'l'); a0.set(x + (r ? .30 : -.30), .02, .72).project(cam); const w = e.firstElementChild.offsetWidth / 2 + 16; e.style.transform = `translate(${clamp((a0.x * .5 + .5) * W, w, W - w).toFixed(1)}px,${((.5 - a0.y * .5) * H).toFixed(1)}px)`; } } world.end = E;
+}
 const sideName = i => i ? S.mode === 'net' ? '友達' : CAST[S.who[1]].name : 'あなた';
 function hud(first) { for (const i of [0, 1]) if (first) { gauges[i].begin(sideName(i), crest(i), lifeOf(arms()[i]), S.won[i]); gauges[i].own(OWN[arms()[i]], S.st?.q?.[i] ?? 0, arms()[i]); } else gauges[i].won(S.won[i]); }
 /* ---------- 戦いの流れ ---------- 二人が同時に一手ずつ出す。決まると、続きの動きを見ながら次の手を選べる。動いている途中に押した手は、ためておいて続けて出る。選ぶ時間に限りはない */
