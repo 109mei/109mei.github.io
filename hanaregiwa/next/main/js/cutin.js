@@ -1,12 +1,12 @@
 // 割り込みの絵：顔の帯（剛撃は太い筆の帯、カウンターは細く開く目の帯）、決着で画面が斬れる絵、必殺の映像（film.js）の幕と筆の払い
 // 作り：main の描画のあとに、もう一枚の場面（this.sc）を画面へ重ねる。顔は、いま動いている本物の体を、別のカメラで別の絵に写したもの。塗りは gl/cuts.js（TSL）
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=1224113545';
-import { tex, DRAPE } from './motif.js?v=1224113545';
-import { near } from './shared.js?v=1224113545';
-import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224113545';
-import { beat } from './fx.js?v=1224113545';
-import { Film } from './film.js?v=1224113545';
+import { HUE } from './cast.js?v=1224113722';
+import { tex, DRAPE } from './motif.js?v=1224113722';
+import { near } from './shared.js?v=1224113722';
+import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224113722';
+import { beat } from './fx.js?v=1224113722';
+import { Film } from './film.js?v=1224113722';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), D = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), out = x => 1 - (1 - clamp(x)) ** 4;
 export class Cutin {
   constructor(R, shared, scene, back, F, who) {

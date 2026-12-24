@@ -1,8 +1,8 @@
 // 武器の形と色（あとから足した12種）。道具と塗りは smith.js、まとめ役は blades.js
 import * as THREE from 'three';
 import { uniformArray } from 'three/tsl';
-import { steelOf, lineOf } from './metal.js?v=1224113545'; import { cord, beam, halo } from './beam.js?v=1224113545';
-import { Forge, mix, ss, pw, lathe, plate, tube, shell, bend, gem, both, warp, at, join, flipX, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=1224113545';
+import { steelOf, lineOf } from './metal.js?v=1224113722'; import { cord, beam, halo } from './beam.js?v=1224113722';
+import { Forge, mix, ss, pw, lathe, plate, tube, shell, bend, gem, both, warp, at, join, flipX, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=1224113722';
 const { sin, cos, min, max, abs, PI, hypot, floor } = Math, R = PI / 180;
 export const STEEL2 = {
   azul: { gloss: .7, flat: ['#8fa9ee', '#4a63b4'], edge: '#f6f9ff', edge2: '#8ea6e0', twin: .34, root: '#24449c', rootK: .8, glow: '#3f8bff', mark: [.0021, .46, 6, 0], metal: ['#ffd15c', '#a5661f'], dark: ['#2b4fbf', '#12235f'], grip: ['#2a4cc0', '#101f5c'], trim: ['#3f78ff', '#1a3a9e'], wire: '#ffd15c', wrap: [.0125, .8] },

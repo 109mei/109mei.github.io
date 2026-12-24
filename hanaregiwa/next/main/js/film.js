@@ -4,7 +4,7 @@
 // ・③④は、いつもの舞台を、低い所から写す
 // ・戦いの計算と時刻には触れない。進みは「いまの時刻（now）が、当たる時刻に近づいたか」で切り替える。友達との対戦で片方だけ飛ばしても、結果は変わらない
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=1224113545';
+import { HUE } from './cast.js?v=1224113722';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, { min, max, sin, cos, tan, atan } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => 1 - (1 - clamp(t)) ** 3;
 // カメラの置き方。az=向き（度。0＝舞台の正面、90＝その人の顔の正面、負＝背中の側）el=高さ（負＝見上げる）w・h=写す幅と高さ(m) f=画角 r=傾き（度） x=顔や体を置く横の場所（−1左〜1右。横長の画面だけ） y=見る高さのずらし。[始まり, 終わり]
 const SHOTS = [

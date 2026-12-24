@@ -1,25 +1,25 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=1224113545';
-import './looks_a.js?v=1224113545'; import './looks_b.js?v=1224113545'; import './looks_c.js?v=1224113545';
-import { shared } from './shared.js?v=1224113545';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224113545';
-import { KEYS, K } from './keys.js?v=1224113545';
-import { makeSword, BLADE } from './blades.js?v=1224113545';
-import { ARMS } from './arms.js?v=1224113545';
-import { Arm, PALM } from './limb.js?v=1224113545';
-import { Hand, loadHand, grip } from './hand.js?v=1224113545';
-import { frame, warp, BUILD_OF } from './build.js?v=1224113545';
-import { lash } from './lash.js?v=1224113545';
+import { LOOKS } from './looks.js?v=1224113722';
+import './looks_a.js?v=1224113722'; import './looks_b.js?v=1224113722'; import './looks_c.js?v=1224113722';
+import { shared } from './shared.js?v=1224113722';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224113722';
+import { KEYS, K } from './keys.js?v=1224113722';
+import { makeSword, BLADE } from './blades.js?v=1224113722';
+import { ARMS } from './arms.js?v=1224113722';
+import { Arm, PALM } from './limb.js?v=1224113722';
+import { Hand, loadHand, grip } from './hand.js?v=1224113722';
+import { frame, warp, BUILD_OF } from './build.js?v=1224113722';
+import { lash } from './lash.js?v=1224113722';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224113545', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224113722', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); await hand; prepare();
 }
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224113545`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224113722`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;

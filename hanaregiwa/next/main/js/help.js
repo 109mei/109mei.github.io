@@ -1,6 +1,6 @@
 // 遊び方。数は、決まり（rules.js の RULE）から書き出す
-import { RULE, LIFE, MOVES } from './fight.js?v=1224113545';
-import { icon, chips } from './ui.js?v=1224113545';
+import { RULE, LIFE, MOVES } from './fight.js?v=1224113722';
+import { icon, chips } from './ui.js?v=1224113722';
 export function helpHTML(arm) {
   const M = MOVES[arm] || MOVES.kata, f = M.f.k === 'grab' ? 'つかむ' : '崩す', t = M.t.k === 'shot' ? '投げる' : '突く', ga = `<i class="ef ga"><q>＋</q>${chips(1, 'ga')}</i>`, use = n => `<i class="ef use">${chips(n, 'ga')}<q>使う</q></i>`;
   const mv = (r, m, name, ef, win, lose, note = '') => `<li class="${r}">${icon(m, '', arm)}<div><b>${name}</b>${ef}<p class="wl"><s>勝つ</s>${win}</p><p class="wl ng"><s>負ける</s>${lose}</p>${note ? `<p>${note}</p>` : ''}</div></li>`;

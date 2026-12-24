@@ -9,7 +9,7 @@ const step = now => { tick = 0; for (const c of live) { const u = (now - c.t0) /
 const act = c => { if (still.calm || !c) return; c.t0 = performance.now(); paint(c, 0); live.add(c); if (!tick) tick = requestAnimationFrame(step); };
 export const icon = (m, cls = '', arm = 'kata') => `<canvas class="ic ${cls}" data-i="${m}" data-a="${arm}" width="${SZ}" height="${SZ}" aria-hidden="true"></canvas>`;
 export const ink = root => { for (const c of root.querySelectorAll('canvas.ic')) paint(c); }; // 置いたあとに描く
-export const loadIcons = async arms => { await Promise.all([...new Set(arms)].filter(a => !sheets[a]).map(async a => { const im = new Image(); im.src = new URL(`../assets/hand_${a}.webp?v=1224113545`, import.meta.url); await im.decode(); sheets[a] = await createImageBitmap(im); })); ink(document); }; // 影絵は武器ごとに1枚
+export const loadIcons = async arms => { await Promise.all([...new Set(arms)].filter(a => !sheets[a]).map(async a => { const im = new Image(); im.src = new URL(`../assets/hand_${a}.webp?v=1224113722`, import.meta.url); await im.decode(); sheets[a] = await createImageBitmap(im); })); ink(document); }; // 影絵は武器ごとに1枚
 /* ---- 手札 ---- いつも同じ9枚。上=必殺（ゲージを使う） 中=攻める 下=守る。色は役目：桃=必殺 赤=攻める 青=守る */
 const ROWS = [['tec', [6, 7, 8]], ['atk', [0, 1, 2]], ['def', [3, 4, 5]]], RN = { tec: '必殺', atk: '攻める', def: '守る' }, KEY = 'JKLASDUIO', role = s => s > 5 ? 'tec' : s > 2 ? 'def' : 'atk'; // KEY=キーボードで押すときの文字
 const HP = '<svg viewBox="0 0 24 22"><path d="M12 21C4 15 1 11 1 6.600C1 3.200 3.600 1 6.600 1C9 1 11 2.300 12 4.400C13 2.300 15 1 17.400 1C20.400 1 23 3.200 23 6.600C23 11 20 15 12 21Z"/></svg>';

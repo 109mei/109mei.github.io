@@ -1,6 +1,6 @@
 // 札の詳しい説明。文は技の表（moves.js）から、勝ち負けはいまの状態と決まり（rules.js）から毎回作るので、数を変えても食い違わない
-import { judge, options, RULE, MOVES, PASSIVE, cost } from './fight.js?v=1224113545';
-import { chips } from './ui.js?v=1224113545';
+import { judge, options, RULE, MOVES, PASSIVE, cost } from './fight.js?v=1224113722';
+import { chips } from './ui.js?v=1224113722';
 const N = n => '０１２３４５６７８９'[n] || n;
 // 技の表から、短い文を作る
 export function tell(w, id) {
