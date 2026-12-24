@@ -1,9 +1,9 @@
 // 人ごとの身のこなし：崩れ方（DOWN・collapse）、かわす・下がる・弾いた決め・弾かれた・足をすくわれた・打たれた（FORM）。fight.js が使う（画面のことは知らない。どの端末でも同じ数になるよう、三角関数は dm.js だけを使う）
 // 書き方は acts_lib.js の先頭と同じ。長柄（mir）は、右手・右足が前の形で書く（左右は turnOver で裏返る）
 // 形は、目で直さず tools/posefit.py（腕の長さ・にぎり・手首・重なり・床へのめりこみを調べて、近くで直す）に通してから、ここへ書く
-import { K } from './keys.js?v=12250153';
-import { sin, cos } from './dm.js?v=12250153';
-import { turnOver } from './duel.js?v=12250153';
+import { K } from './keys.js?v=12250159';
+import { sin, cos } from './dm.js?v=12250159';
+import { turnOver } from './duel.js?v=12250159';
 const D = Math.PI / 180, { min, max } = Math, clamp = (x, a, b) => min(b, max(a, x)), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 const Z = { hx: 0, hz: 0, hr: 0, sr: 0, nr: 0, hw: 0, sw: 0, nw: 0, kt: 0, kw: 0, kr: 0, gl: 1, gr: 1, gs: 0, gv: 0, lv: 0, qo: 0, lo: 0, lp: 0, lw: 0, lt: 0, lr: 0, ex: 0, ec: 0, es: 0 }; // 書かなかった項目は、これ
 // 崩れた形：武器は、見せなくてよい。力の抜けた自然な腕を先に決め、武器は床に落とす・向こう側に置く。胸は、いつもこちらへ
