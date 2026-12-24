@@ -1,6 +1,6 @@
 // 練習：決まりを一つずつ、やって覚える。相手は決まった手だけを出し、できたら次へ進む。技は人ごとに違うので、その人の技から、教えるのに合うものを選ぶ
 // say・sub=言葉 it=相手の手 want=押してほしい札（光る） ok=できたか go=前の一合の続きから sp=必殺ゲージ at=場所（room=背中の空き d=間）
-import { SLOT, MOVES, start, judge } from './fight.js?v=1224225504';
+import { SLOT, MOVES, start, judge } from './fight.js?v=1224230624';
 export function course(w) {
   const M = MOVES[w[0]], F = MOVES[w[1]], find = (L, f) => L.find(k => f(M[k])), at = { room: [RULE.cells / 2 - 1, RULE.cells / 2], d: 1 }, st = (o = {}) => ({ ...start(w, [3, 3], at), ...o }), wins = (m, it) => judge(st(), [m, it]).how[0] === 'hit', name = k => `<b>${M[k].n}</b>`;
   const hit = find(['k', 't', 'f'], m => /[LH]/.test(m.ty)) || 'k', grab = find(['f', 't', 'k'], m => m.ty === 'N') || 'f', big = ['k', 't', 'f', 'g'].find(k => F[k].ty === 'H') || 'k', hold = ['f', 't', 'k'].find(k => F[k].ty === 'N') || 'f', chase = ['t', 'k', 'f'].find(k => wins(k, 'b')), tec = find(['g', 's'], m => m.c && /[LHDSNJ]/.test(m.ty)), back = ['k', 't'].find(k => judge(st(), ['b', k]).how[0] === 'away');

@@ -2,12 +2,12 @@
 // 握る形は、柄の太さと、手の中での柄の傾きから計算する（指を一本ずつ、柄に巻きつける）。離した手は、力を抜いた形と開いた形のあいだを、動きの速さで行き来する
 // 座標は手から見た向き：原点＝手首、+x＝指先、+y＝親指の側、+z＝手の甲。右手で計算し、左手は z を裏返す。角度は度
 import * as THREE from 'three';
-import { PALM, HAND } from './limb.js?v=1224225504';
-import { pack } from './toon.js?v=1224225504';
+import { PALM, HAND } from './limb.js?v=1224230624';
+import { pack } from './toon.js?v=1224230624';
 const { sin, cos, atan2, asin, sqrt, hypot, min, max, abs, exp, PI } = Math, D = PI / 180, clamp = (x, a, b) => min(b, max(a, x)), ss = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const FIN = ['index', 'middle', 'ring', 'little']; let DATA, F, T0; const FORE = 16, GEO = {}, TYPES = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array };
 export { SHAPE, THUMB, thumbs }; // 形を見ながら直すとき用
-export async function loadHand() { if (DATA) return; const r = await fetch(new URL('../assets/hand.json?v=1224225504', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); DATA = await r.json(); F = FIN.map(k => { const p = DATA.joints[k], [ab, a, b, c] = DATA.rest[k]; return { p, r: DATA.rad[k], ab, a: [a, a + b, a + b + c], l: [0, 1, 2].map(i => hypot(...[0, 1, 2].map(j => p[i + 1][j] - p[i][j]))) }; }); T0 = DATA.joints.thumb.map(a => V(...a)); }
+export async function loadHand() { if (DATA) return; const r = await fetch(new URL('../assets/hand.json?v=1224230624', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); DATA = await r.json(); F = FIN.map(k => { const p = DATA.joints[k], [ab, a, b, c] = DATA.rest[k]; return { p, r: DATA.rad[k], ab, a: [a, a + b, a + b + c], l: [0, 1, 2].map(i => hypot(...[0, 1, 2].map(j => p[i + 1][j] - p[i][j]))) }; }); T0 = DATA.joints.thumb.map(a => V(...a)); }
 // glove=手袋の素材の番号。half=指先を出す
 function geo(s, glove = 0, half = false) {
   const key = s + glove + half; if (GEO[key]) return GEO[key]; const { meta, b64 } = DATA, bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const a = k => { const [o, t, n] = meta[k]; return new TYPES[t](u.buffer, o, n); }, P = Float32Array.from(a('p'), v => v / 16000), N = Float32Array.from(a('n'), v => v / 127), I = a('i').slice(), si = a('si').slice(), sw = a('sw').slice(), M = Float32Array.from(a('m'), (m, i) => { if (!glove) return m; if (!half) return glove; let w = 0; for (let k = 0; k < 4; k++) { const b = si[i * 4 + k]; if (b > 12 ? b === 15 : b && (b - 1) % 3 > 0) w += sw[i * 4 + k]; } return w > 110 ? m : glove; });

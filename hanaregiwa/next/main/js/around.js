@@ -2,7 +2,7 @@
 // 上から日の落ちた青い空、横から火の橙、下は暗い石。撮影の照明のように、武器がきれいに見える所へ「光る板」を置いてある。舞台の光を変えたら、ここの色も合わせる
 import * as THREE from 'three';
 import { cubeTexture, mix, normalize, positionLocal, smoothstep, vec4 } from 'three/tsl';
-import { mat, col } from './tsl.js?v=1224225504';
+import { mat, col } from './tsl.js?v=1224230624';
 const rt = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), D = Math.PI / 180; let done = false;
 export const seen = (R, blur) => cubeTexture(rt.texture, R, null, blur); // R=反射の向き（世界） blur=ぼけの段（0 でくっきり）
 function build() {

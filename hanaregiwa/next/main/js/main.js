@@ -1,31 +1,31 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
-import { lanes, laneAt } from './lanes.js?v=1224225504';
+import { lanes, laneAt } from './lanes.js?v=1224230624';
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=1224225504';
-import { infoHTML, ownHTML } from './info.js?v=1224225504';
-import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=1224225504';
-import { dep, gpu } from './shared.js?v=1224225504';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224225504';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224225504';
-import { wrap, kin, pts, bladeAxes } from './duel.js?v=1224225504';
-import { finale } from './scene.js?v=1224225504';
-import { ARMS as WPN } from './arms.js?v=1224225504';
-import { fitTo } from './size.js?v=1224225504';
-import { makeStage } from './stage.js?v=1224225504';
-import { FX } from './fx.js?v=1224225504';
-import { Sound } from './audio.js?v=1224225504';
-import { Foe, LEVELS, loadMind } from './ai.js?v=1224225504';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224225504';
-import { Knives } from './knife.js?v=1224225504';
-import { ACTS } from './acts.js?v=1224225504';
-import { Preview } from './preview.js?v=1224225504';
-import { Cutin } from './cutin.js?v=1224225504';
-import { makeFire } from './fire.js?v=1224225504';
-import { course, dummy } from './keiko.js?v=1224225504';
-import { Online } from './online.js?v=1224225504';
-import { Select } from './select.js?v=1224225504';
-import { canNet, newRoom, tidy } from './net.js?v=1224225504';
+import { helpHTML } from './help.js?v=1224230624';
+import { infoHTML, ownHTML } from './info.js?v=1224230624';
+import { Hand, Words, Gauge, loadIcons, write, logo, wipe, setCalm, setCrest } from './ui.js?v=1224230624';
+import { dep, gpu } from './shared.js?v=1224230624';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224230624';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, MOVES, OWN, eff, typeOf, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224230624';
+import { wrap, kin, pts, bladeAxes } from './duel.js?v=1224230624';
+import { finale } from './scene.js?v=1224230624';
+import { ARMS as WPN } from './arms.js?v=1224230624';
+import { fitTo } from './size.js?v=1224230624';
+import { makeStage } from './stage.js?v=1224230624';
+import { FX } from './fx.js?v=1224230624';
+import { Sound } from './audio.js?v=1224230624';
+import { Foe, LEVELS, loadMind } from './ai.js?v=1224230624';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224230624';
+import { Knives } from './knife.js?v=1224230624';
+import { ACTS } from './acts.js?v=1224230624';
+import { Preview } from './preview.js?v=1224230624';
+import { Cutin } from './cutin.js?v=1224230624';
+import { makeFire } from './fire.js?v=1224230624';
+import { course, dummy } from './keiko.js?v=1224230624';
+import { Online } from './online.js?v=1224230624';
+import { Select } from './select.js?v=1224230624';
+import { canNet, newRoom, tidy } from './net.js?v=1224230624';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -37,7 +37,7 @@ const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound();
 let W = 1, H = 1, ui = 0, F, world, fx, knives, cut, prev, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 const back = new THREE.Scene(); // 二人の奥行きだけを先に描く場面（shared.js の dep へ）
-import { post } from './post.js?v=1224225504'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
+import { post } from './post.js?v=1224230624'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(post.ratio(ratio)); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
 function draw(to = null) { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); if (F) for (const f of F) f.flush(R); R.setRenderTarget(dep); R.render(back, cam); return post.draw(R, { scene, back, cam, world, fx, F, cut, to }); } // to=描く先（ふだんは画面。確かめる道具だけが、別の絵へ描く）。返り値 'srgb'＝画面の色に直したあとの値
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { if (sel.open) framing(); else { half = .2; shot(shots.title()); } } else if (F && playing()) measure(); });

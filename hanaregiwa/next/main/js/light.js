@@ -4,9 +4,9 @@
 // ③ 波紋 shared.ripple(x, z, 強さ, 半径)：ぬれた路面に波を起こす
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, int, interleavedGradientNoise, max, min, normalize, pow, reflect, screenCoordinate, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
-import { shared, near } from './shared.js?v=1224225504';
-import { mat, num, v4 } from './tsl.js?v=1224225504';
-import { calm } from './gfx.js?v=1224225504';
+import { shared, near } from './shared.js?v=1224230624';
+import { mat, num, v4 } from './tsl.js?v=1224230624';
+import { calm } from './gfx.js?v=1224230624';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { abs, min: mn, max: mx, exp, log2 } = Math;
 /* ---------- ① 街灯の影 ---------- */
 // uSM=世界→光の画面 uSZ=光からの奥行き（0〜1）を出す式の係数 uSR=(1m が絵の何割か, 奥行き 1 が何 m か)
