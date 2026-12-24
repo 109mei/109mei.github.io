@@ -1,6 +1,6 @@
 // ハルバード・蛇腹剣・ダガー・クローの技の動き。部品と項目の読み方は acts_lib.js の先頭
-import { REST, RESTP } from './acts_lib.js?v=12250218';
-import { cos } from './dm.js?v=12250218';
+import { REST, RESTP } from './acts_lib.js?v=12250238';
+import { cos } from './dm.js?v=12250238';
 const O = { hr: 0, sr: 0, nr: 0, hx: 0, hz: 0, kt: 0, kr: 0 }, L = (x, y, z) => ({ gl: 0, lx: x, ly: y, lz: z }), A = (x, y, z, lp, lw = 0) => ({ gl: 0, lx: x, ly: y, lz: z, lp, lw }), { min, max } = Math; // L=左手の場所（足もとが原点） A=左の爪の場所と、先の向く方（上げ下げ・左右）
 const EX = (c, x, kx, kp = 0) => max(.3, (c.D - .07 - x - kx) / (cos(kp * .0174533) * .965) - .80); // 蛇腹剣の刃の伸び：相手の胸に、先がちょうど届く長さ（c.D=二人の間 x=踏みこみ kx=手の前後 kp=刃の上げ下げ）
 /* ---- 構え ---- 影だけで、だれか分かるように、背の高さ・武器の向き・手の置き場を四人とも変える

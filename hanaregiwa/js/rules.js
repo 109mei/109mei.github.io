@@ -4,8 +4,8 @@
 //       いつも room[0] + room[1] + d = cells。下がるのは、壁に着くまで何度でもできる。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
 // 技の働きは、種類の印（moves.js の TYPES）で決まる。だれの技かでは変わらない。その人だけの力（OWN）は、q[i]＝ためた数として持ち、下の MOD（技の数を変える）と grow（たまり方）に書く
-import { MOVES, OWN, TYPES } from './moves.js?v=12250218';
-import { sz } from './size.js?v=12250218';
+import { MOVES, OWN, TYPES } from './moves.js?v=12250238';
+import { sz } from './size.js?v=12250238';
 export { MOVES, OWN, TYPES, sz };
 const env = k => globalThis.process?.env?.[k];
 export const RULE = {
@@ -76,8 +76,8 @@ export const flies = (st, i, id) => { const m = eff(st, i, id); if (!m || !HITS.
 export const speed = (st, i, m, a) => m.v + RULE.step * a + (st.back?.[i] ? RULE.turned : 0);
 /* ---------- 判定 ----------
    返すもの：dmg=受けた傷 heal=戻った体力 fall・back=次の一手に残る状態 room・d・flip=立つ場所 sp・gain=ゲージ og q=ためた数
-   how[i]=その人から見て起きたこと：hit 当てた／trade 打たれながら当てた／parry 弾いた／evade かわした／counter 返した／away 下がって外した／clash ぶつかった／whiff 届かず／trap 罠にかかった／set 構えた・罠を置いた／''
-   adv=踏み込んだ歩数 ret=下がった歩数 T=当たるまでの速さ push=相手を動かした歩数（負なら引き寄せ） own=その人だけの力が働いた splat・fly・swap=だれが、壁に当たった・飛ばされた・入れ替えた leap=相手を跳び越えた人 crash=壁の傷を受けた人 */
+   how[i]=その人から見て起きたこと：hit 当てた／trade 打たれながら当てた／parry 弾いた／evade かわした／counter 返した／away 下がって外した／clash ぶつかった／whiff 届かず／trap 攻めの途中で罠にかかった／set 構えた・罠を置いた／''
+   adv=踏み込んだ歩数 ret=下がった歩数 T=当たるまでの速さ push=相手を動かした歩数（負なら引き寄せ） own=その人だけの力が働いた splat・fly・swap=だれが、壁に当たった・飛ばされた・入れ替えた leap=相手を跳び越えた人 crash=壁の傷を受けた人 snare[i]=動いた先が罠のマスで、かかった */
 export function judge(st, ids) {
   const w = st.w, Q = [st.q?.[0] || 0, st.q?.[1] || 0], E = ids.map((id, i) => eff(st, i, id)), M = E.map(m => m && HITS.test(m.ty) ? m : null), ty = E.map((m, i) => m ? m.ty : ''), r = {
     ids, dmg: [0, 0], heal: [0, 0], fall: [0, 0], back: [0, 0], how: ['', ''], adv: [0, 0], ret: [0, 0], T: [0, 0], push: [0, 0], own: [0, 0], splat: -1, fly: -1, swap: -1, drain: [0, 0], leap: -1, crash: -1, trap: -1, ring: [0, 0], self: [0, 0], m: E,
@@ -137,6 +137,9 @@ export function judge(st, ids) {
   if (r.swap >= 0 || r.leap >= 0) { const q = rm[0]; rm[0] = rm[1]; rm[1] = q; flip ^= 1; }
   // 4) 自分の手で動いた分だけ動く（何も当たらなければ、間合いはそのまま。勝手に歩み寄らない）。大きく吹き飛ばしたときだけ、飛ばした側が3歩の間合いまで追う
   while (r.fly >= 0 && d > RULE.chase) { const f = 1 - r.fly; rm[f]++; d--; r.follow = f; }
+  // 罠に乗る：下がる・押される・引き寄せられる・飛ばされる・跳び越える・追いかけるなど、どんな動きでも、動いて罠のマスに着いた人は、そこで引っかかって崩れる。罠は1回で消える
+  // はじめから罠の上に立っていて、動かなかった人は、ここではかからない（攻めれば、上の「罠」でかかる）。勝負がついたときも、かからない
+  r.snare = [0, 0]; if ([0, 1].every(i => min(lifeOf(w[i]), st.life[i] + r.heal[i]) > r.dmg[i])) for (const i of [0, 1]) { const j = 1 - i; if (w[i] !== 'whip' || !Q[i] || caught[j]) continue; const T_ = flip !== (st.flip || 0), t = (T_ ? turned_(Q[i]) : Q[i]) - 1, p0 = st.room[i] + 2 + d0, p = rm[i] + 2 + d; if (p !== (T_ ? RULE.cells + 2 - p0 : p0) && p >= t && p < t + RULE.trap) { r.snare[j] = 1; r.fall[j] = 1; r.own[i] = 1; } }
   if (r.fall[0] && r.fall[1]) r.fall = [0, 0]; if (r.fall[0]) r.back = [0, 0]; if (r.fall[1]) r.back = [0, 0]; if (r.back[0] && r.back[1]) r.back = [0, 0];
   // 5) その人だけの力の、たまり方
   const q = [0, 1].map(i => { const n = grow(w[i], Q[i], { id: ids[i], ty: ty[i], land: land[i], held: held[i], hurt: hurt[i], how: r.how[i], dealt: r.dmg[1 - i] - (E[1 - i]?.lf || 0) > 0, d, broke: r.fall[i], swap: r.swap === i || r.leap === i, ring: r.ring[i], st, i, r, m: E[i], room: rm[i], turn: flip !== (st.flip || 0), how2: r.how[1 - i] }), c = cap(w[i]), v = clamp(n, 0, c); if (v > Q[i] && w[i] !== 'whip') r.own[i] ||= 2; return v; });
@@ -160,7 +163,7 @@ function grow(w, q, o) {
     case 'axe': return (/[kg]/.test(id) ? 0 : q) + (hurt ? 1 : 0);
     case 'scythe': return q + (dealt ? 1 : 0);
     case 'halberd': return q - (o.r.shell === o.i ? 1 : 0) + (land && atk ? 1 : 0);
-    case 'whip': return id === 's' && !o.broke ? setAt(o.room) : o.how2 === 'trap' ? 0 : o.turn ? turned_(q) : q;
+    case 'whip': return id === 's' && !o.broke ? setAt(o.room) : o.how2 === 'trap' || o.r.snare[1 - o.i] ? 0 : o.turn ? turned_(q) : q;
     case 'dagger': return o.how === 'evade' ? 1 : atk ? 0 : q;
     case 'claw': return atk ? q + 1 : GUARD.test(id) ? q - 1 : q;
     case 'chakram': return id === '_' ? q : id === 't' ? 1 : 0;

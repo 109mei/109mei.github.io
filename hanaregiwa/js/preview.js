@@ -2,10 +2,10 @@
 // 床はマス（floor.js）：赤＝この手が当たるマス（はっきり＝その場から届く、うすい＝踏みこめば届く） 黄の矢印＝自分が進む道 青の矢印＝自分が下がる道 白い枠＝いま相手がいるマス
 // 罠は、床の決まったマスにずっと見えている（札に触れていなくても）
 import * as THREE from 'three';
-import { KEYS, K } from './keys.js?v=12250218';
-import { ARMS } from './arms.js?v=12250218';
-import { bout, pose, eff, reachOf, STEP, RULE, typeOf, facing, netX } from './fight.js?v=12250218';
-import { Tiles } from './floor.js?v=12250218';
+import { KEYS, K } from './keys.js?v=12250238';
+import { ARMS } from './arms.js?v=12250238';
+import { bout, pose, eff, reachOf, STEP, RULE, typeOf, facing, netX } from './fight.js?v=12250238';
+import { Tiles } from './floor.js?v=12250238';
 const { min, max, abs, sin, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), RED = [1, .16, .20], GREY = [.80, .78, .84], GOLD = [1, .80, .22], BLUE = [.30, .72, 1], WHITE = [1, .97, .90];
 const BODIES = 4, BLADES = 7, NL = 21; // 体の残像・刃の残像の枚数
 // 刃の残像：同じ形・同じ場所を、一色の半透明で。のびた蛇腹剣は、通り道の帯で
@@ -58,7 +58,7 @@ export class Preview {
   }
   // 置いてある罠。毎コマ呼ぶ。st=いまの場面 c=流れている一合 t=その時刻
   traps(st, c, t, dt) {
-    this.clock += dt; const N = this.net.begin(); if (st?.w) for (const i of [0, 1]) if (st.w[i] === 'whip') { let s = st, a = 1, up = 0; if (c?.how && c.win < 0) { const ev = k => c.ev.find(e => e.type === k && e.who === i)?.t; if (c.how[i] === 'set') { const T = ev('own') ?? .4; if (t >= T) { s = { w: c.w, q: c.q, room: c.room, flip: c.flip }; up = max(0, 1 - (t - T) / .3); a = clamp((t - T) / .10); } } else if (c.how[1 - i] === 'trap') { const T = ev('trap') ?? .3; if (t > T) { a = 1 - (t - T - .25) / .35; up = clamp((t - T) / .05) * clamp(1 - (t - T - .3) / .3); } } }
+    this.clock += dt; const N = this.net.begin(); if (st?.w) for (const i of [0, 1]) if (st.w[i] === 'whip') { let s = st, a = 1, up = 0; if (c?.how && c.win < 0) { const ev = k => c.ev.find(e => e.type === k && e.who === i)?.t; if (c.how[i] === 'set') { const T = ev('own') ?? .4; if (t >= T) { s = { w: c.w, q: c.q, room: c.room, flip: c.flip }; up = max(0, 1 - (t - T) / .3); a = clamp((t - T) / .10); } } else if (c.how[1 - i] === 'trap' || c.snare?.[1 - i]) { const T = ev('trap') ?? .3; if (t > T) { a = 1 - (t - T - .25) / .35; up = clamp((t - T) / .05) * clamp(1 - (t - T - .3) / .3); } } }
       const X = a > .01 && netX(s, i); if (X) for (const x of X) thorns(N, x, STEP / 2 - .025, -.46, .46, clamp(a) * (.82 + .18 * sin(this.clock * 3.2)), up); } N.end();
   }
   update(dt) {

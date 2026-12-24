@@ -1,19 +1,19 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=12250218';
-import { ARMS } from './arms.js?v=12250218';
-import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250218';
-import { collapse, dodge, backstep, finish, flinch, twin, swingTo } from './ways.js?v=12250218';
-import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250218';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=12250218';
-import { ACTS } from './acts.js?v=12250218';
-import { kick, clutch, toss } from './acts_lib.js?v=12250218';
-import { lure, guard, FAR as SPACE } from './guard.js?v=12250218';
-import { sin, cos, atan2, hypot } from './dm.js?v=12250218';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250218';
-import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250218';
-import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250218';
-export * from './rules.js?v=12250218'; export { pose };
+import { KEYS, K } from './keys.js?v=12250238';
+import { ARMS } from './arms.js?v=12250238';
+import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250238';
+import { collapse, dodge, backstep, finish, flinch, twin, swingTo } from './ways.js?v=12250238';
+import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250238';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=12250238';
+import { ACTS } from './acts.js?v=12250238';
+import { kick, clutch, toss } from './acts_lib.js?v=12250238';
+import { lure, guard, FAR as SPACE } from './guard.js?v=12250238';
+import { sin, cos, atan2, hypot } from './dm.js?v=12250238';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250238';
+import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250238';
+import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250238';
+export * from './rules.js?v=12250238'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき
@@ -210,11 +210,14 @@ export function bout(st, ids, o = {}) {
     else if (h === 'whiff' && fo !== 'b') { if (!m.toss && !R.over[i]) say(t, 'whiff', i); }
     if (h === 'away') { r.log.push('miss' + j); say(c + .02, 'miss', j); if (m.kickAt) bump(i, m.kickAt); }
     if (C[i] && h !== 'counter') say(.06, 'lure', i, { T: c || .5 });
-    if (R.gain[i]) say(h === 'parry' || h === 'evade' ? c + .10 : max(.34, c + .06), 'gain', i); if (R.own[i]) say((h === 'counter' ? (r.m[i].hit || c) : max(at[i], c, .30)) + .06, 'own', i, { up: R.own[i] === 2, q: R.q[i], q0: R.q0[i] });
+    if (R.gain[i]) say(h === 'parry' || h === 'evade' ? c + .10 : max(.34, c + .06), 'gain', i); if (R.own[i] && !(R.snare[j] && R.how[i] !== 'set')) say((h === 'counter' ? (r.m[i].hit || c) : max(at[i], c, .30)) + .06, 'own', i, { up: R.own[i] === 2, q: R.q[i], q0: R.q0[i] });
   }
   for (const j of [0, 1]) if (snared[j]) { const t = snared[j]; say(t, 'trap', 1 - j, { pos: [L[j].at(t)[K.rx], .05, 0] }); if (!r.dead[j] && !(R.push[1 - j] < 0 || R.fly === j)) kneel(j, t, 1); }
   for (const i of [0, 1]) { const m = r.m[i], j = 1 - i, t0 = m.toss; if (!t0 || cutAt[i] <= t0) continue; // 飛び道具：手を離れた所から、当たる所まで
     const from = m.fly && m.fly !== 'shot' ? tip(L[i].at(t0), L[i].W, .4) : palm(L[i].at(t0), fwd(i) < 0, L[i].W), h = R.how[j], me = R.how[i], hot_ = h === 'parry' || h === 'counter' || me === 'clash', far = at[i], hitP = ev.find(e => e.pos && (hot_ ? /^(parry|clash)$/ : /^(graze|cut|armor)$/).test(e.type) && abs(e.t - at[i]) < .03)?.pos, to = hitP ? hitP.slice() : [chest(L[j].at(far), L[j].W)[0], 1.18, 0]; say(t0, 'toss', i, { from, to, t1: far, end: hot_ ? 'off' : hitP ? 'hit' : h === 'evade' ? 'past' : 'gone', wall: facing(st, i) * EDGE, ...(m.fly === 'shot' ? { x: 'shot' } : m.fly ? { x: m.fly, t2: w[i] === 'chakram' && ids[i] === 't' ? 1e6 : max(far + .12, m.back || far + .30) } : {}) }); } // x=飛ぶもの（書かなければ、投げナイフ） t2=手もとへ戻る時刻
+  // 動いた先の罠にかかる。打たれて崩れる人は、倒れこんだ所で。自分で動いて乗った人は、着いてから足を取られる（下の 5）
+  const spring = (j, t) => { say(t, 'trap', 1 - j, { pos: [L[j].at(t)[K.rx], .05, 0] }); if (R.how[1 - j] !== 'set') say(t + .06, 'own', 1 - j, { up: false, q: R.q[1 - j], q0: R.q0[1 - j] }); };
+  for (const j of [0, 1]) if (R.snare[j] && held[j]) spring(j, max(.10, sunk[j] < 9 ? sunk[j] - .10 : done[j] - .50));
   /* 4) 音と足の合図 */
   for (const i of [0, 1]) { const m = r.m[i]; for (const [t, type, v] of m.evs || m.ev) if (t < cutAt[i] && type !== 'push') say(t, type, i, { v: v ?? 1, x: ids[i] }); for (const [t, type, v] of L[i].rev) say(t, type, i, { v: v ?? 1 }); if (m.fade) say(m.fade, 'fade', i); if (isTech(ids[i]) && M[i]) say(.05, 'charge', i, { x: ids[i] }); if (m.hop && cutAt[i] > m.hop[0]) { say(m.hop[0], 'jump', i); if (cutAt[i] > m.hop[1]) say(m.hop[1], 'land', i); } }
   if (R.win >= 0) { r.hit = max(...r.dead); r.end = r.hit + .25; }
@@ -222,7 +225,7 @@ export function bout(st, ids, o = {}) {
     const h = held[0] ? 0 : held[1] ? 1 : -1; if (h >= 0) { const e = L[h].at(done[h])[K.rx] - g1[h][K.rx], lim = EDGE - BACK - .04, x = g1[1 - h][K.rx]; r.off = clamp(abs(e) < .03 ? 0 : e, -lim - x, lim - x); shift(g1[1 - h], r.off); } // どちらかが離れて止まったら
     const t2 = end + .28; for (const i of [0, 1]) { const j = 1 - i; if (held[i]) { r.free[i] = done[i]; continue; }
       let free = R.leap === i ? (at[j] || .40) + .60 : R.fly === i || R.splat === i ? done[i] : ids[i] === 'b' && cutAt[i] > 8 ? .34 : R.fly === j ? max(at[i] + .30, end - .06) : max(t2 - (at[i] && cutAt[i] > 8 && at[i] < end ? .08 : 0), at[i] ? min(at[i], cutAt[i]) + .30 : 0, ids[j] === 'b' && ids[i] !== 'b' && R.how[i] !== 'hit' ? .72 : 0, done[i]);
-      if (r.m[i].stay && cutAt[i] > 8) free = max(free, r.m[i].stay); if (r.turn?.[0] === i) free = r.turn[1] + .06; if (R.leap === j) free = max(free, (at[i] || .4) + .52); L[i].home(free, g1[i], y1[i], r.turn?.[0] === i ? r.turn[2] : .38); done[i] = L[i].done; if (done[i] - free > .42) runs[i] = done[i]; r.free[i] = free; for (const [t, type, v] of L[i].steps) say(t, type, i, { v }); }
+      if (r.m[i].stay && cutAt[i] > 8) free = max(free, r.m[i].stay); if (r.turn?.[0] === i) free = r.turn[1] + .06; if (R.leap === j) free = max(free, (at[i] || .4) + .52); L[i].home(free, g1[i], y1[i], r.turn?.[0] === i ? r.turn[2] : .38); done[i] = L[i].done; if (done[i] - free > .42) runs[i] = done[i]; r.free[i] = free; for (const [t, type, v] of L[i].steps) say(t, type, i, { v }); if (R.snare[i]) { const t = done[i]; spring(i, t); say(t + .07, 'broke', i); r.log.push('broke' + i); L[i].react('swept', t, 1, 1, .06); sunk[i] = t + .20; done[i] = t + .92; held[i] = 1; } }
     r.to = max(t2 + .12, ...runs.map(v => v - .14), ...done.map((v, i) => held[i] ? v - .20 : 0), R.fly >= 0 ? end + .24 : 0); r.end = max(...done, r.to + .02); }
   const n = ceil(r.end * RZ) + 2; r.rec = L.map((q, i) => { const out = new Float32Array(n * N), lim = EDGE - BACK + .02, p0 = sunk[i] < 9 ? q.at(min(sunk[i], held[i] ? done[i] : 9)) : null; for (let f = 0; f < n; f++) { const t = f / RZ, p = q.at(held[i] ? min(t, done[i]) : t); if (sunk[i] < 9) collapse(p, q.W, t - sunk[i], p0); const x = p[K.rx], e = x > lim ? lim - x : x < -lim ? -lim - x : 0; if (e) for (const j of XS) p[j] += e; if (f) near(p, out, 0, f * N - N); out.set(p, f * N); } return out; });
   ev.sort((a, b) => a.t - b.t); { const L = [0, 1].map(i => st.life[i]), up = [0, 1].map(i => R.life[i] + R.dmg[i] - st.life[i]); for (const e of ev) { if (e.left === undefined) continue; const i = /^(blood|heal)$/.test(e.type) ? e.who : 1 - e.who; if (e.type === 'heal') e.n = up[i]; L[i] += e.type === 'heal' ? e.n : -e.n; e.left = max(0, L[i]); } } // 残りの体力は、起きた順に数え直す（最後が、決まりの出した体力と合う）
