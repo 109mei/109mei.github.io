@@ -1,5 +1,5 @@
 // 新しい人の見た目（双斧・チャクラム・大鉈・光剣の使い手）。形は build/wear_c.py が書き出す
-import { LOOKS, look, twin } from './looks.js?v=1224195349';
+import { LOOKS, look, twin } from './looks.js?v=1224204744';
 // 影の色は look() が自動で作るが、金は茶色に、光は暗く濁るので、そこだけ手で決める
 const shade = (id, o) => Object.assign(LOOKS[id].shd, o);
 // ラセット：さび色の破れ上着・毛皮のえり・黄土の腰布。11番は、上着の裏と、鼻すじの塗り

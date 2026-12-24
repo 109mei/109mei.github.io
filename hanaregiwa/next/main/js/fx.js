@@ -5,17 +5,17 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE, CAST } from './cast.js?v=1224195349';
-import { ARMS } from './arms.js?v=1224195349';
-import { shared, gpu } from './shared.js?v=1224195349';
-import { GFX } from './gfx.js?v=1224195349';
-import { feed } from './body.js?v=1224195349';
-import { Grit } from './grit.js?v=1224195349';
-import { Flock } from './flock.js?v=1224195349';
-import { Air } from './air.js?v=1224195349';
-import { Rock } from './rock.js?v=1224195349';
-import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224195349';
-import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224195349';
+import { HUE, CAST } from './cast.js?v=1224204744';
+import { ARMS } from './arms.js?v=1224204744';
+import { shared, gpu } from './shared.js?v=1224204744';
+import { GFX } from './gfx.js?v=1224204744';
+import { feed } from './body.js?v=1224204744';
+import { Grit } from './grit.js?v=1224204744';
+import { Flock } from './flock.js?v=1224204744';
+import { Air } from './air.js?v=1224204744';
+import { Rock } from './rock.js?v=1224204744';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224204744';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224204744';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる
@@ -88,7 +88,7 @@ export class FX {
     if (big) { // 必殺だけ：紋・空気の輪・地面に焼きつく傷・渦に乗って残る光
       const K = id === 'z' || id === 'K'; this.crest(i, p, K ? 3.1 : id === 'g' ? 2.5 : 1.9, { at: 'back', dur: K ? .90 : .62, spin: 1.6 }); this.tint(i, .22 + .08 * t); if (!this.low) this.put('warp', p, (K ? 4.6 : id === 'g' ? 3.6 : 2.6) * z, { tone: i, dur: K ? .46 : .34, order: 13, v: [.24, K ? .050 : .036, 2.6, .30] });
       if (id !== 's' && way !== 't') for (let k = 0; k < (K ? 3 : 1); k++) this.put('scar', e3.set(p.x + dir * (.35 + .16 * k), 0, p.z + [.10, -.34, .52][k]), [2.9 - .5 * k, .95], { tone: i, dur: 2.7 + .3 * k, wait: .03 * k, rot: (dir > 0 ? 0 : PI) + [.05, .26, -.24][k] * dir, at: 'flat', v: [.085 - .016 * k, .9, 1.7, [.05, -.07, .10][k]] });
-      this.smoke(i, p, { r: K ? .30 : .20, v: [dir * (K ? 4.2 : 3), way === 'r' ? 2.4 : .9, 0], push: K ? 2.6 : 1.4, d: K ? 1.3 : .9, T: K ? .10 : .05 }); e3.set(dir * .9, .7, 0); this.motes(p, K ? 190 : 80, e3, { c: W, v: 2.2, life: K ? 1.7 : 1.1, w: .010 }); this.streaks(p, K ? 70 : 34, e3, { v: 8.5, sp: .55, life: .34, w: .009, len: 2.0, g: 5, sw: 1.5, c: W });
+      this.smoke(i, p, { r: (K ? .30 : .20) * (o.gas ? .6 : 1), v: [dir * (K ? 4.2 : 3), way === 'r' ? 2.4 : .9, 0], push: K ? 2.6 : 1.4, d: (K ? 1.3 : .9) * (o.gas || 1), T: K ? .10 : .05 }); e3.set(dir * .9, .7, 0); this.motes(p, K ? 190 : 80, e3, { c: W, v: 2.2, life: K ? 1.7 : 1.1, w: .010 }); this.streaks(p, K ? 70 : 34, e3, { v: 8.5, sp: .55, life: .34, w: .009, len: 2.0, g: 5, sw: 1.5, c: W });
     } else if (t > 1 && !c) this.motes(p, 26, e3.set(dir * .8, .5, 0), { c: W, life: .9 });
     this.shine(i, p, [.8, 1.2, 1.9][t] + big * (id === 'z' || id === 'K' ? 2.1 : 1.1), 2.2 + .5 * t + 1.6 * big, .20 + .06 * t + .26 * big); this.blast(p, cam, [.10, .22, .42][t] + big * (id === 'z' || id === 'K' ? .75 : id === 'g' ? .50 : .20), big ? .85 : .30);
     // 飛び散る：軽いほど細かく速く、重いほど大きく遅い

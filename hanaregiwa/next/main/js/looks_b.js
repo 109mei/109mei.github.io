@@ -1,5 +1,5 @@
 // 新しい人の見た目（ハルバード・蛇腹剣・ダガー・クローの使い手）
-import { LOOKS, look, twin } from './looks.js?v=1224195349';
+import { LOOKS, look, twin } from './looks.js?v=1224204744';
 // 素材の番号は looks.js の先頭と同じ。形は build/wear_b.py が書き出す
 const tone = (o, s = {}) => { const l = look(o); for (const i in s) l.shd[i] = s[i]; return l; }; // s=影の色を手で決める素材（金や草色は、式のままだと茶色く濁るため）
 Object.assign(LOOKS, {

@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224195349';
-import { ARMS } from './arms.js?v=1224195349';
-import { MOVES, OWN, TYPES } from './moves.js?v=1224195349';
-import { K, KEYS } from './keys.js?v=1224195349';
-import { beat } from './fx.js?v=1224195349';
-import { mark } from './ui.js?v=1224195349';
+import { HUE, CAST } from './cast.js?v=1224204744';
+import { ARMS } from './arms.js?v=1224204744';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224204744';
+import { K, KEYS } from './keys.js?v=1224204744';
+import { beat } from './fx.js?v=1224204744';
+import { mark } from './ui.js?v=1224204744';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -27,7 +27,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
   // 短銃：銃口の火、流れる煙、まっすぐ走る弾のあと
   const shotOf = e => { const i = e.who, s = side(i), fx = M.fx, p = M.F[i].gun?.visible ? V(.235, .058, 0).applyMatrix4(M.F[i].gun.matrix) : V().fromArray(e.from), to = V().fromArray(e.to), L = max(.4, abs(to.x - p.x) - .1), hot = [1, .80, .42]; snd.gun(pan(p)); buzz([36, 24, 16]); kick(-s * .7, .1, .45);
     fx.put('burst', p.clone().add(V(s * .10, 0, 0)), .62, { tone: 2, dur: .11, rot: s > 0 ? 0 : PI, koma: 20, at: 'front', v: [.8, 7, 2.6, .7] }); fx.put('line', V(p.x + s * (L / 2 + .05), (p.y + to.y) / 2, 0), [L * 1.06, .16], { tone: i, dur: .13, rot: Math.atan2(to.y - p.y, L) * (s > 0 ? 1 : -1) + (s > 0 ? 0 : PI), v: [.05, .2, 7] });
-    fx.streaks(p, 22, V(s, .03, 0), { v: 6.5, sp: .20, life: .15, w: .010, len: 3, c: hot }); fx.sparks(p, 12, .5, V(s * .8, .25, 0)); for (const [k, x] of [.10, .24, .02].entries()) fx.puff(V(p.x + s * x, p.y + .02 * k, p.z), { vx: s * (1.0 - .3 * k), vy: .22 + .08 * k, s: .05, s1: .30 + .06 * k, life: .8, o: .42, c: '#d9d4cc' }); if (e.end === 'off') wait(40).then(() => { fx.sparks(to, 14, .7, V(-s, .5, 0)); snd.clank(.9, pan(to)); }); };
+    fx.streaks(p, 22, V(s, .03, 0), { v: 6.5, sp: .20, life: .15, w: .010, len: 3, c: hot }); fx.sparks(p, 12, .5, V(s * .8, .25, 0)); for (const [k, x] of [.05, .13].entries()) fx.puff(V(p.x + s * x, p.y + .015 * k, p.z), { vx: s * (1.5 - .5 * k), vy: .16 + .06 * k, s: .018, s1: .070 + .020 * k, life: .38 + .08 * k, o: .30, c: '#d9d4cc' }); if (e.end === 'off') wait(40).then(() => { fx.sparks(to, 14, .7, V(-s, .5, 0)); snd.clank(.9, pan(to)); }); };
   /* ---- 止め ---- */
   const drag = [null, null]; // 一人ずつの、時計のずれ
   function stick(i, n, rate, creep) { if (!M.calm && !again_()) drag[i] = { c: S.clip, s: S.t, o: 0, n, rate, creep }; } // n=止めのあと、ゆっくり動く長さ rate=その速さ creep=止めの間に進む速さ
@@ -83,7 +83,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     graze(e, c) {
       const w = e.who, l = 1 - w, n = e.n, p = V().fromArray(e.pos), id = techOf(c, w), q = heft(c, w, n); M.F[l].hit = 0; M.gauges[l].life(e.left); bleed(l, e, n);
       if (e.foot) { if (once(c, 'body' + w)) FIRE.body(w, p, .85 + .1 * n); return; } if (!once(c, 'hit' + w)) return; // 剛撃（smash）が、もう描いている
-      M.fx.hit(w, p, { way: wayOf(e), t: q.t, dir: side(w), cam: M.cam, id }); clang(q, e.stab, p, id); jar(w, l, q, wayOf(e), id); if (q.t > 1 || id) lines.go(p, .16 + .05 * q.t, .5 + .25 * q.t); if (id === 'z') FIRE.finisher(w, p, c);
+      M.fx.hit(w, p, { way: wayOf(e), t: q.t, dir: side(w), cam: M.cam, id, gas: c.m?.[w]?.toss ? .22 : 0 }); clang(q, e.stab, p, id); jar(w, l, q, wayOf(e), id); if (q.t > 1 || id) lines.go(p, .16 + .05 * q.t, .5 + .25 * q.t); if (id === 'z') FIRE.finisher(w, p, c);
     },
     // 剛撃：体ごと打ち砕く
     smash(e, c) { const w = e.who, l = 1 - w, p = V().fromArray(e.pos), m = c.m?.[w] || {}; if (/kick|body|grab/.test(m.kind)) { if (once(c, 'body' + w)) FIRE.body(w, p, 1.35); lines.go(p, .24, 1); return; } const way = /kick|body/.test(m.kind) ? 'f' : m.kind === 'thrust' ? 't' : m.flat ? 'f' : m.rise ? 'r' : 'd', q = heft(c, w, max(2, c.dmg[l])); once(c, 'hit' + w); snd.smash(pan(p)); clang(q, way === 't', p); M.fx.hit(w, p, { way, t: max(1, q.t), dir: side(w), cam: M.cam, id: 'g' }); jar(w, l, { ...q, t: max(1, q.t) }, way, 'g', 1.1); lines.go(p, .28, 1.1); invert(w); },
