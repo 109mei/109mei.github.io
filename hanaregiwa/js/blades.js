@@ -1,10 +1,10 @@
 // 武器：どれも刃物。人ごとに形も色も全部ちがう。形の道具と塗りは smith.js、あとから足した12種は blades2.js
 import * as THREE from 'three';
-import { CAST } from './cast.js?v=12250124';
-import { shared } from './shared.js?v=12250124';
-import { INK, mix, ss, pw, Forge, lathe, plate, tube, shell, gem, both, warp, at, join, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=12250124';
-import { steel, kit, line, solid } from './metal.js?v=12250124';
-import { STEEL2, FORM2, DRESS } from './blades2.js?v=12250124';
+import { CAST } from './cast.js?v=12250133';
+import { shared } from './shared.js?v=12250133';
+import { INK, mix, ss, pw, Forge, lathe, plate, tube, shell, gem, both, warp, at, join, mirror, arc, curve, path, xyz, cut, bow } from './smith.js?v=12250133';
+import { steel, kit, line, solid } from './metal.js?v=12250133';
+import { STEEL2, FORM2, DRESS } from './blades2.js?v=12250133';
 export { INK, solid }; export const kd0 = g => g; // solid・kd0 は、投げナイフ（knife.js）用
 export const BLADE = .715;
 const { sin, cos, min, max, abs, PI } = Math;

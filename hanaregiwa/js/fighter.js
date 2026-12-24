@@ -1,32 +1,32 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=12250124';
-import './looks_a.js?v=12250124'; import './looks_b.js?v=12250124'; import './looks_c.js?v=12250124';
-import { shared } from './shared.js?v=12250124';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=12250124';
-import { bones, ANKLE } from './bones.js?v=12250124';
-import { pistol } from './pistol.js?v=12250124';
-import { MORE, reskin, pivots, bendTorso } from './torso.js?v=12250124';
-import { KEYS, K } from './keys.js?v=12250124';
-import { makeSword, BLADE } from './blades.js?v=12250124';
-import { around } from './around.js?v=12250124';
-import { ARMS } from './arms.js?v=12250124';
-import { Arm, PALM, HAND } from './limb.js?v=12250124';
-import { Hand, loadHand, grip } from './hand.js?v=12250124';
-import { frame, warp, BUILD_OF } from './build.js?v=12250124';
-import { Head, headGeo, bare } from './head.js?v=12250124'; // 顔と髪
-import { lash } from './lash.js?v=12250124';
+import { LOOKS } from './looks.js?v=12250133';
+import './looks_a.js?v=12250133'; import './looks_b.js?v=12250133'; import './looks_c.js?v=12250133';
+import { shared } from './shared.js?v=12250133';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=12250133';
+import { bones, ANKLE } from './bones.js?v=12250133';
+import { pistol } from './pistol.js?v=12250133';
+import { MORE, reskin, pivots, bendTorso } from './torso.js?v=12250133';
+import { KEYS, K } from './keys.js?v=12250133';
+import { makeSword, BLADE } from './blades.js?v=12250133';
+import { around } from './around.js?v=12250133';
+import { ARMS } from './arms.js?v=12250133';
+import { Arm, PALM, HAND } from './limb.js?v=12250133';
+import { Hand, loadHand, grip } from './hand.js?v=12250133';
+import { frame, warp, BUILD_OF } from './build.js?v=12250133';
+import { Head, headGeo, bare } from './head.js?v=12250133'; // 顔と髪
+import { lash } from './lash.js?v=12250133';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=12250124', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=12250133', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); BONES.push(...MORE); /* 胴の骨を足す（torso.js） */ await hand; prepare();
 }
 // 髪の揺れ方：[元の垂れ方から曲がる大きさ, 揺れの速さ]。長くおろした髪は小さく、束ねた髪や布の尾は大きくなびく
 const STRAND = { hairNo: [.52, 11], hairD: [.50, 11.5], hair_cyan: [.36, 13], hair_mint: [.70, 11], hairMage: [.86, 9.5], hairC: [.85, 11.5], hairAz: [.80, 12], hairR: [1.25, 12], hairCo: [1.2, 12], hairTe: [.9, 12], hairSepia: [.55, 13], hair_gris: [1.2, 12] };
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12250124`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12250133`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;

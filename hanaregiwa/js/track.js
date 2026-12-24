@@ -1,6 +1,6 @@
 // 体から先に設計した動き（tracks.js）を、一合の中で使う部品。画面のことは知らない（使うのは、表と足し算・掛け算だけ）
-import { KEYS, K } from './keys.js?v=12250124';
-import { TRACKS, HZ } from './tracks.js?v=12250124';
+import { KEYS, K } from './keys.js?v=12250133';
+import { TRACKS, HZ } from './tracks.js?v=12250133';
 const N = KEYS.length, { min, max, abs, floor } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), wrap = a => ((a % 360) + 540) % 360 - 180;
 const TURN = ['kp', 'kw', 'kt', 'kr', 'nw', 'hw'].map(k => K[k]), FW = ['fLw', 'fRw'].map(k => K[k]), FX = ['rx', 'fLx', 'fRx'].map(k => K[k]), FZ = ['rz', 'fLz', 'fRz'].map(k => K[k]), HARD = ['fk', 'gr', 'lo'].map(k => K[k]), open = {};
 const HL = ['lx', 'ly', 'lz', 'lp', 'lw', 'lt', 'lr', 'lo'].map(k => K[k]).filter(j => j !== undefined), HR = ['qx', 'qy', 'qz', 'qo'].map(k => K[k]).filter(j => j !== undefined), RIG = KEYS.map((k, j) => /^(b[LR][xyz]|h[LR][pg]|wL.)$/.test(k) ? j : -1).filter(j => j >= 0); // RIG=ひじや手首の向き。いつもの姿勢には入っていないので、差を引きずらない

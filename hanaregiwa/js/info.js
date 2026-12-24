@@ -1,6 +1,6 @@
 // 札の詳しい説明。文は技の表（moves.js）から毎回作るので、数を変えても食い違わない
-import { TYPES, OWN, eff, cost, move } from './fight.js?v=12250124';
-import { chips, mark, bead } from './ui.js?v=12250124';
+import { TYPES, OWN, eff, cost, move } from './fight.js?v=12250133';
+import { chips, mark, bead } from './ui.js?v=12250133';
 // 技の表から、短い文を作る。m=いまの数（ためた分も入っている）
 export function tell(w, id, m = move(w, id)) {
   const L = []; if (!m) return L; const y = m.ty, T = TYPES[y];
@@ -24,7 +24,7 @@ export function tags(w, id, m) {
   if (m.fall) L.push('相手が崩れる'); if (m.drain) L.push('必殺ゲージを奪う'); if (m.ar >= 2) L.push('打たれても止まらない'); if (m.ch) L.push('下がる相手にも当たる'); if (m.near) L.push('近いと遅い'); if (m.hi) L.push('離れた小柄な相手には外れる'); if (y === 'W') L.push('跳びかかりには、飛び越えられる'); return L;
 }
 export function infoHTML(st, i, o, no) {
-  const w = st.w[i], c = cost(st, i, o.m), m = eff(st, i, o.m), up = m && m !== move(w, o.m), T = tags(w, o.m, m), n = !no && o.fly ? '相手が小柄なので、頭の上を通りすぎる' : !no && o.far ? 'いまの間合いでは、届かない' : no;
+  const w = st.w[i], c = cost(st, i, o.m), m = eff(st, i, o.m), up = m && m !== move(w, o.m), T = tags(w, o.m, m), n = !no && o.fly ? '相手が小柄なので、頭の上を通りすぎる' : no; // 間合いが遠くて届かないことは、文字では出さない（遊ぶ人の希望）
   return `<h3>${o.ty ? mark(o.ty) : ''}<span>${m?.ru ? `<small class="ru">${m.ru}</small>` : ''}${o.name}</span>${c ? chips(c, 'ga') : ''}${m && !/[CUW]/.test(m.ty) ? quickBar(m) : ''}</h3><p>${WHY_[o.m] || WHY_[m?.ty] || ''}</p>${T.length || up || n ? `<div class="tq">${n ? `<b class="no">${n}</b>` : ''}${up ? `<b class="up">${OWN[w].n}の力で強い</b>` : ''}${T.map(t => `<b>${t}</b>`).join('')}</div>` : ''}`;
 }
 export const ownHTML = (w, name) => { const o = OWN[w]; return `<h3>${bead(w)}${o.n}<small>${name}だけの力</small></h3><p>${o.t}</p>`; };
