@@ -1,7 +1,7 @@
 // 塗り（TSL）の小さな部品。TSL は three.js の塗りの言葉で、WebGPU でも WebGL 2 でも同じ物が動く
 import * as THREE from 'three';
 import { Fn, vec2, vec3, vec4, float, uniform, clamp, fwidth, max, mix, exp, distance, dot, fract, floor, sin, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, normalize, normalLocal, positionLocal, positionGeometry, varyingProperty } from 'three/tsl';
-import { shared } from './shared.js?v=1224174809';
+import { shared } from './shared.js?v=1224183457';
 // 材質を一つ作る。frag=画素の色（vec4） vert=画面の上の位置（vec4。省くと、ふつうの置き方） ほかは three の材質の設定。色は明るさのまま（リニア）で返す。画面の色への直しは、最後に一度だけかかる
 export const mat = ({ frag, vert, u, ...o }) => { const m = new THREE.NodeMaterial(); m.lights = false; m.fog = false; m.toneMapped = false; for (const k in o) m[k] = o[k]; if (vert) m.vertexNode = vert; m.fragmentNode = frag; if (u) m.uniforms = u; return m; };
 export const col = c => uniform(new THREE.Color(c)), num = (v = 0) => uniform(v), v2 = (x = 0, y = 0) => uniform(new THREE.Vector2(x, y)), v3 = (x = 0, y = 0, z = 0) => uniform(new THREE.Vector3(x, y, z)), v4 = (x = 0, y = 0, z = 0, w = 0) => uniform(new THREE.Vector4(x, y, z, w));

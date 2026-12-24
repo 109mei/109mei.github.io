@@ -3,33 +3,33 @@
 // 場所：左右に伸びる一本の線を、歩数で数える。room[i]＝その人の背中から壁までの歩数  d＝二人のあいだの歩数（0近い 1中くらい 2遠い 3とても遠い）。
 //       いつも room[0] + room[1] + d = cells。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
-import { MOVES, PASSIVE } from './moves.js?v=1224174809';
-import { sz } from './size.js?v=1224174809';
+import { MOVES, PASSIVE } from './moves.js?v=1224183457';
+import { sz } from './size.js?v=1224183457';
 export { MOVES, PASSIVE, sz };
 export const RULE = {
-  life: 10, gauge: 3, cells: 6, last: 3, // last=この体力以下で、超必殺をゲージなしで1回だけ出せる
+  life: 10, gauge: 3, cells: 6, last: 3, sp0: 1, // last=この体力以下なら、超必殺をゲージなしで出せる（超必殺は、勝負を通して1回だけ） sp0=はじめに持っている必殺ゲージ
   step: 3, // 1歩踏み込むのにかかる速さ（v と同じ単位）
   wall: 1, // 壁を背にした相手への、傷の上乗せ
   turned: 3, // 背中を取られているときの、攻めの遅れ
   zcost: 3, // 超必殺を、ふだん出すときのゲージ
-  far: 2, // これ以上離れると、もう下がれない
-  caught: +(globalThis.process?.env?.CAUGHT || 2), // かわそうとして崩されたときの傷
+  far: 3, // これ以上離れると、もう下がれない
+  crash: +(globalThis.process?.env?.CRASH || 2), // 崩されて、壁に叩きつけられたときの傷（崩すそのものには、傷がない）
   downMax: 4, // 崩れた相手に、一度に与えられる傷の上限
 };
 // 体格（size.js）：小柄な人は、離れた横なぎ（hi）が当たらず、体力が少なく、1歩よけいに飛ばされる。大柄な人は、体力が多く、押されにくいが、刃が1歩遠くから届く
-export const BUILD = { life: { 1: 2, 0: 0, '-1': -1 }, push: { 1: -1, 0: 0, '-1': 1 }, reach: { 1: 1, 0: 0, '-1': 0 }, ...JSON.parse(globalThis.process?.env?.BUILD || '{}') };
+export const BUILD = { life: { 1: 1, 0: 0, '-1': -1 }, push: { 1: -1, 0: 0, '-1': 1 }, reach: { 1: 1, 0: 0, '-1': 0 }, ...JSON.parse(globalThis.process?.env?.BUILD || '{}') };
 export const lifeOf = w => RULE.life + BUILD.life[sz(w)], reachOf = (m, foe) => m.r + (m.k ? 0 : BUILD.reach[sz(foe)]), over = (m, foe, d) => !!m.hi && sz(foe) < 0 && d > 0; // over=頭の上を通りすぎる
 export const LIFE = RULE.life, ORDER = 'ktfhxbgsz', SLOT = Object.fromEntries([...ORDER].map((m, s) => [m, s])), ATTACK = /^[ktfgz]$/, isTech = m => /^[gsz]$/.test(m);
 const { min, max } = Math, clamp = (x, a, b) => min(b, max(a, x));
-export const move = (w, id) => MOVES[w]?.[id], pas = (st, i) => MOVES[st.w[i]].pas;
-export const ready = (st, i) => st.life[i] <= RULE.last && !st.og?.[i]; // ゲージなしで超必殺を出せる（ラウンドに1回）
+export const move = (w, id) => MOVES[w]?.[id], eff = (st, i, id) => MOVES[st.w[i]]?.[id], pas = (st, i) => MOVES[st.w[i]].pas;
+export const ready = (st, i) => st.life[i] <= RULE.last && !st.og?.[i]; // ゲージなしで超必殺を出せる。og=もう使った（勝負を通して1回）
 export const cost = (st, i, m) => m === 'z' ? ready(st, i) ? 0 : RULE.zcost : move(st.w[i], m)?.c || 0;
 export const room = (st, i) => st.room[i];
 export function why(st, i, m) { // 出せないわけ（出せるなら ''）
   if (st.fall?.[i]) return m === 'z' && ready(st, i) ? '' : 'down';
-  if (m === 'b') return st.room[i] <= 0 && !(pas(st, i) === 'kage' && st.d < RULE.far) ? 'wall' : st.d >= RULE.far ? 'far' : '';
+  if (m === 'b') return st.room[i] <= 0 ? 'wall' : st.d >= RULE.far ? 'far' : '';
   if (st.back?.[i] && (m === 'h' || m === 's')) return 'back';
-  if (m === 'z') return ready(st, i) || st.sp[i] >= RULE.zcost ? '' : 'calm';
+  if (m === 'z') return st.og?.[i] ? 'used' : ready(st, i) || st.sp[i] >= RULE.zcost ? '' : 'calm';
   return st.sp[i] >= cost(st, i, m) ? '' : 'none';
 }
 export const options = (st, i) => { const L = [...ORDER].filter(m => !why(st, i, m)); if (st.fall?.[i] || !L.length) L.push('_'); return L; };
@@ -46,13 +46,12 @@ export const speed = (st, i, m, a) => m.v + RULE.step * a + (st.back?.[i] ? RULE
    adv=踏み込んだ歩数 ret=下がった歩数 T=当たるまでの速さ push=相手を動かした歩数（負なら引き寄せ） pas=働いたパッシブ splat・fly・swap=だれが、壁に当たった・飛ばされた・入れ替えた */
 export function judge(st, ids) {
   const w = st.w, M = ids.map((id, i) => ATTACK.test(id) ? MOVES[w[i]][id] : null), P = [pas(st, 0), pas(st, 1)], r = {
-    ids, dmg: [0, 0], fall: [0, 0], back: [0, 0], how: ['', ''], adv: [0, 0], ret: [0, 0], T: [0, 0], push: [0, 0], pas: [0, 0], splat: -1, fly: -1, swap: -1, drain: [0, 0], leap: -1,
+    ids, dmg: [0, 0], fall: [0, 0], back: [0, 0], how: ['', ''], adv: [0, 0], ret: [0, 0], T: [0, 0], push: [0, 0], pas: [0, 0], splat: -1, fly: -1, swap: -1, drain: [0, 0], leap: -1, crash: -1,
   };
   const d0 = st.d, rm = st.room.slice(), g = [0, 0]; let d = d0, flip = st.flip || 0;
   for (const i of [0, 1]) if (ids[i] === 'g' || ids[i] === 's' || ids[i] === 'z') g[i] -= cost(st, i, ids[i]);
   // 1) 下がる
-  for (const i of [0, 1]) if (ids[i] === 'b') { const n = min(P[i] === 'toma' ? 2 : 1, rm[i]); r.ret[i] = n; rm[i] -= n; d += n; }
-  const jump = [0, 1].map(i => ids[i] === 'b' && r.ret[i] === 0 && P[i] === 'kage'); // 壁際から跳び越える
+  for (const i of [0, 1]) if (ids[i] === 'b') { const n = max(0, min(P[i] === 'toma' ? 2 : 1, rm[i], RULE.far - d)); r.ret[i] = n; rm[i] -= n; d += n; }
   // 2) 攻めの踏み込みと、届くかどうか
   const down = [0, 1].map(i => ids[i] === '_'), adv = [0, 0], T = r.T, hits = [false, false], far = [0, 1].map(i => M[i] ? reachOf(M[i], w[1 - i]) : 0); r.over = [false, false];
   const chase = i => M[i] && (M[i].ch || P[i] === 'oi') && ids[1 - i] === 'b';
@@ -69,8 +68,9 @@ export function judge(st, ids) {
       if (P[i] === 'nobi' && d >= 2 && !down[j]) { n++; r.pas[i] = 1; } if (P[i] === 'kyusho' && (down[j] || st.back?.[j])) { n++; r.pas[i] = 1; } if (P[i] === 'juden' && st.sp[i] >= RULE.gauge && /[kt]/.test(ids[i])) { n++; r.pas[i] = 1; }
       if (P[j] === 'buatsu' && n >= 3) { n--; r.pas[j] = 1; }
     }
-    r.dmg[j] += n; if (m.fall && !down[j]) { if (m.k === 'body' && ids[j] === 'x') { r.back[j] = 1; r.dmg[j] += max(0, RULE.caught - m.d); } /* かわそうとした体は、崩れるかわりに、傷を受けて背中を取られる */ else r.fall[j] = 1; } if (m.back) r.back[j] = 1; if (m.drain) { const q = min(m.drain, st.sp[j]); g[j] -= q; g[i] += q; r.drain[i] = q; }
-    const p = m.p > 0 && m.p < 9 ? max(0, m.p + BUILD.push[sz(w[j])]) : m.p || 0; if (p > 0) { const q = min(p, rm[j]); rm[j] -= q; d += q; r.push[i] = q; if (p >= 9) r.fly = j; if (q < p && (m.splat || p >= 9)) { r.splat = j; if (m.splat && !down[j]) r.fall[j] = 1; } } else if (p < 0) { const q = min(-p, d); d -= q; rm[j] += q; r.push[i] = -q; }
+    r.dmg[j] += n; if (m.fall && !down[j]) r.fall[j] = 1; if (m.back && !(m.k && st.back?.[j])) r.back[j] = 1; /* 背中を取られている相手を、つかんで続けて背中を取ることはできない */ if (m.drain) { const q = min(m.drain, st.sp[j]); g[j] -= q; g[i] += q; r.drain[i] = q; }
+    const p = m.p > 0 && m.p < 9 ? max(0, m.p + BUILD.push[sz(w[j])]) : m.p || 0; if (p > 0) { const q = p >= 9 ? min(p, rm[j]) : max(0, min(p, rm[j], RULE.far - d)); rm[j] -= q; d += q; r.push[i] = q; if (p >= 9) r.fly = j; if (q < p && rm[j] <= 0 && (m.splat || p >= 9)) { r.splat = j; if (m.splat && !down[j]) r.fall[j] = 1; } } else if (p < 0) { const q = min(-p, d); d -= q; rm[j] += q; r.push[i] = -q; }
+    if (ids[i] === 'f' && !o.m && !down[j] && !m.swap && p >= 0 && rm[j] <= 0 && (wall || r.splat === j || p > r.push[i])) { r.dmg[j] += RULE.crash; r.crash = j; } // 壁を背にして崩されると、壁に当たって傷を受ける
     if (m.swap) r.swap = i;
   };
   const go = i => { rm[i] += adv[i]; d -= adv[i]; r.adv[i] = adv[i]; };
@@ -88,22 +88,18 @@ export function judge(st, ids) {
   else for (const i of [0, 1]) {
     const j = 1 - i, m = M[i], fo = ids[j]; if (!m) continue; go(i);
     if (!hits[i]) { r.how[i] = 'whiff'; if (fo === 'b') { r.how[j] = 'away'; g[j]++; if (P[j] === 'nagasu' && d <= 1) { r.dmg[i]++; r.pas[j] = 1; } } continue; }
-    if (jump[j]) { r.how[j] = 'away'; r.how[i] = 'whiff'; g[j]++; r.leap = j; r.pas[j] = 1; continue; }
     if (fo === 's' && m.k !== 'grab') { const c = MOVES[w[j]].s; r.how[j] = 'counter'; strike(j, { m: c }); continue; }
-    if (fo === 'h' && m.k !== 'body' && m.k !== 'grab') { r.how[j] = 'parry'; if (m.lt || m.k === 'shot' || ids[i] === 'g' || P[i] === 'ren' && ids[i] === 'k') { g[j]++; if (ids[i] === 'k' && !m.lt) r.pas[i] = 1; } else r.fall[i] = 1; if (P[j] === 'miki') { g[j]++; r.pas[j] = 1; } if (P[j] === 'mamori') { const q = min(2, rm[i]); rm[i] -= q; d += q; r.push[j] = q; r.pas[j] = 1; } continue; }
-    if (fo === 'x' && m.k !== 'body' && m.k !== 'grab') { r.how[j] = 'evade'; g[j]++; if (m.hv) r.fall[i] = 1; else if (d === 0 && rm[j] <= 0) r.leap = j; else if (!m.lt && m.k !== 'shot') r.back[i] = 1; if (P[j] === 'maru' && d <= 1) { r.dmg[i]++; r.pas[j] = 1; } if (P[j] === 'kaze' && rm[j] > 0 && r.leap !== j) { rm[j]--; d++; r.push[j] = 0; r.ret[j] = 1; r.pas[j] = 1; } continue; }
+    if (fo === 'h' && m.k !== 'body' && m.k !== 'grab') { r.how[j] = 'parry'; g[j]++; if (m.lt || m.k === 'shot' || ids[i] === 'g' || P[i] === 'ren' && ids[i] === 'k') { if (ids[i] === 'k' && !m.lt) r.pas[i] = 1; } else r.fall[i] = 1; if (P[j] === 'miki') { g[j]++; r.pas[j] = 1; } if (P[j] === 'mamori') { const q = max(0, min(2, rm[i], RULE.far - d)); rm[i] -= q; d += q; r.push[j] = q; r.pas[j] = 1; } continue; }
+    if (fo === 'x' && m.k !== 'body' && m.k !== 'grab') { r.how[j] = 'evade'; g[j]++; if (m.hv) r.fall[i] = 1; else if (P[j] === 'kage' && d <= 1 && rm[j] <= 1) { r.leap = j; r.back[i] = 1; r.pas[j] = 1; } else if (d === 0 && rm[j] <= 0) r.leap = j; else if (!m.lt && m.k !== 'shot') r.back[i] = 1; if (P[j] === 'maru' && d <= 1) { r.dmg[i]++; r.pas[j] = 1; } if (P[j] === 'kaze' && rm[j] > 0 && r.leap !== j) { rm[j]--; d++; r.push[j] = 0; r.ret[j] = 1; r.pas[j] = 1; } continue; }
     r.how[i] = 'hit'; strike(i);
   }
-  for (const i of [0, 1]) if (jump[i] && r.leap < 0) { r.leap = i; r.pas[i] = 1; }
-  for (const i of [0, 1]) if (r.dmg[i] >= 3) g[i]++; // 大きな傷を受けると、必殺ゲージがたまる
+  for (const i of [0, 1]) { if (r.dmg[i] >= 3) g[i]++; if (/[kt]/.test(ids[i]) && /hit|trade/.test(r.how[i])) g[i]++; } // 攻めを当てる・大きな傷を受けると、必殺ゲージがたまる
   // 3) 入れ替わり：背中の空きを取り替える
   if (r.swap >= 0 || r.leap >= 0) { const q = rm[0]; rm[0] = rm[1]; rm[1] = q; flip ^= 1; }
-  // 4) 離れすぎたら、飛ばした側（なければ、背中の空きが多い側）が歩み寄る
-  while (d > RULE.far + (ids.includes('b') ? 1 : 0)) { const f = r.fly >= 0 ? 1 - r.fly : r.push[0] > 0 ? 0 : r.push[1] > 0 ? 1 : rm[0] < rm[1] ? 0 : 1; rm[f]++; d--; r.follow = f; }
-  // 5) 遠いまま、だれも当てず、下がりもしなければ、次までに歩み寄る（背中の空きが多い方が前へ出る。同じなら二人とも）。下がった分は、そのまま壁に近づいたことになる
-  if (d >= 2 && !r.dmg[0] && !r.dmg[1] && !r.ret[0] && !r.ret[1] && !r.push[0] && !r.push[1] && r.leap < 0 && r.swap < 0) { if (rm[0] === rm[1]) { rm[0]++; rm[1]++; d -= 2; r.near = 2; } else { const i = rm[0] > rm[1] ? 0 : 1; rm[i]++; d--; r.near = i; } }
+  // 4) 自分の手で動いた分だけ動く（何も当たらなければ、間合いはそのまま。勝手に歩み寄らない）。大きく吹き飛ばしたときだけ、飛ばした側が3歩の間合いまで追う
+  while (d > RULE.far) { const f = r.fly >= 0 ? 1 - r.fly : r.push[0] > 0 ? 0 : r.push[1] > 0 ? 1 : rm[0] < rm[1] ? 0 : 1; rm[f]++; d--; r.follow = f; }
   if (r.fall[0] && r.fall[1]) r.fall = [0, 0]; if (r.fall[0]) r.back = [0, 0]; if (r.fall[1]) r.back = [0, 0]; if (r.back[0] && r.back[1]) r.back = [0, 0];
   const life = [0, 1].map(i => st.life[i] - r.dmg[i]), win = life[0] <= 0 && life[1] <= 0 ? 2 : life[0] <= 0 ? 1 : life[1] <= 0 ? 0 : -1;
   if (win >= 0) r.fall = [0, 0], r.back = [0, 0];
-  return Object.assign(r, { dg: [0, 1].map(i => g[i] + (/[gsz]/.test(ids[i]) ? cost(st, i, ids[i]) : 0) - r.drain[i] + r.drain[1 - i]), life, win, room: rm, d, flip, sp: [0, 1].map(i => clamp(st.sp[i] + g[i], 0, RULE.gauge)), gain: [0, 1].map(i => { const c = cost(st, i, ids[i]) || 0, q = clamp(st.sp[i] + g[i], 0, RULE.gauge) - (st.sp[i] - c); return max(0, q); }), og: [0, 1].map(i => st.og?.[i] || ids[i] === 'z' && ready(st, i) ? 1 : 0) });
+  return Object.assign(r, { dg: [0, 1].map(i => g[i] + (/[gsz]/.test(ids[i]) ? cost(st, i, ids[i]) : 0) - r.drain[i] + r.drain[1 - i]), life, win, room: rm, d, flip, sp: [0, 1].map(i => clamp(st.sp[i] + g[i], 0, RULE.gauge)), gain: [0, 1].map(i => { const c = cost(st, i, ids[i]) || 0, q = clamp(st.sp[i] + g[i], 0, RULE.gauge) - (st.sp[i] - c); return max(0, q); }), og: [0, 1].map(i => st.og?.[i] || ids[i] === 'z' ? 1 : 0) });
 }

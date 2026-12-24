@@ -4,9 +4,9 @@
 // ③ 波紋 shared.ripple(x, z, 強さ, 半径)：ぬれた路面に波を起こす
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, int, interleavedGradientNoise, max, min, normalize, pow, reflect, screenCoordinate, sin, smoothstep, sqrt, step, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
-import { shared, near } from './shared.js?v=1224174809';
-import { mat, num, v4 } from './tsl.js?v=1224174809';
-import { calm } from './gfx.js?v=1224174809';
+import { shared, near } from './shared.js?v=1224183457';
+import { mat, num, v4 } from './tsl.js?v=1224183457';
+import { calm } from './gfx.js?v=1224183457';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { abs, min: mn, max: mx, exp, log2 } = Math;
 /* ---------- ① 街灯の影 ---------- */
 // uSM=世界→光の画面 uSZ=光からの奥行き（0〜1）を出す式の係数 uSR=(1m が絵の何割か, 奥行き 1 が何 m か)
@@ -22,9 +22,9 @@ export const castSoft = (p, { nb = 6, nt = 12, lift = .02, size = .060, lo = .01
 export const castSharp = (p, n, nt = 8) => { const q = p.add(n.mul(.012)).toVar(), s = spot(q).toVar(), far = depthOf(q).sub(uSR.y.reciprocal().mul(.014)).toVar(), a = spin().toVar(), k = float(0).toVar(); for (let i = 0; i < nt; i++) k.addAssign(step(tap(s, a, i, nt, uSR.x.mul(.0075)), far)); return smoothstep(.35, .65, k.div(nt)).mul(inside(s)); };
 export const castHard = p => { const s = spot(p); return step(sunMap.sample(s).level(0).r, depthOf(p)).mul(inside(s)); }; // 一回だけ見る（霧の中の筋に）
 export const sun = new THREE.OrthographicCamera(-3, 3, 3, -3, 1, 17);
-const cast = new THREE.Scene(), solid = mat({ frag: vec4(1), colorWrite: false, side: THREE.DoubleSide }), arms = new WeakMap(), at = V();
+const cast = new THREE.Scene(), solid = mat({ frag: vec4(1), colorWrite: false, side: THREE.DoubleSide }), moved = new WeakMap(), solidOf = m => { if (!m.positionNode) return solid; let q = moved.get(m); if (!q) moved.set(m, q = mat({ frag: vec4(1), colorWrite: false, side: THREE.DoubleSide, positionNode: m.positionNode })); return q; }, arms = new WeakMap(), at = V();
 // 武器は人物の奥行きの場面（back）に入っていないので、同じ形を借りて影だけ描く
-const held = f => { for (const s of [f.sword, f.off]) if (s) { let a = arms.get(s); if (!a) { a = []; s.traverse(o => { if (o.isMesh && o.castShadow) { const m = new THREE.Mesh(o.geometry, solid); m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld; a.push([m, o]); } }); arms.set(s, a); } s.updateMatrixWorld(true); for (const [m, o] of a) { let on = s.visible && o.visible; for (let p = o.parent; p && p !== s; p = p.parent) on &&= p.visible; m.visible = on; cast.add(m); } } };
+const held = f => { for (const s of [f.sword, f.off]) if (s) { let a = arms.get(s); if (!a) { a = []; s.traverse(o => { if (o.isMesh && o.castShadow) { const m = new THREE.Mesh(o.geometry, solidOf(o.material)); m.userData = o.userData; /* 刃の伸び・引きのばし・蛇腹剣の節も、影に出る（材質の positionNode と、武器ごとの値を借りる） */ m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.matrixWorld = o.matrixWorld; a.push([m, o]); } }); arms.set(s, a); } s.updateMatrixWorld(true); for (const [m, o] of a) { let on = s.visible && o.visible; for (let p = o.parent; p && p !== s; p = p.parent) on &&= p.visible; m.visible = on; cast.add(m); } } };
 export function drawSun(R, F, back, size) {
   if (sunRT.width !== size) sunRT.setSize(size, size); cast.clear(); for (const f of F) held(f); const a = F[0].chestPos, b = F[1].chestPos, x = (a.x + b.x) / 2, h = mn(5.4, abs(a.x - b.x) * .42 + 1.75), n = 1, f = 17;
   sun.left = sun.bottom = -h; sun.right = sun.top = h; sun.near = n; sun.far = f; at.set(x, .95, -.1); sun.position.copy(beam).multiplyScalar(9).add(at); sun.lookAt(at); sun.updateMatrixWorld(); sun.updateProjectionMatrix(); R.setRenderTarget(sunRT); R.render(back, sun); if (cast.children.length) { const ac = R.autoClear; R.autoClear = false; R.render(cast, sun); R.autoClear = ac; }

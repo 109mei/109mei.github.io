@@ -3,10 +3,10 @@
 // 塗りは TSL。WebGPU でも、代わりの WebGL 2 でも同じ物が動く。波紋の計算（wave.js）だけは、計算シェーダーのある WebGPU の側だけ
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, floor, fract, int, interleavedGradientNoise, length, max, min, mix, mod, positionGeometry, pow, screenCoordinate, screenUV, sin, smoothstep, sqrt, step, texture, textureSize, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from './shared.js?v=1224174809';
-import { mat, num, v4 } from './tsl.js?v=1224174809';
-import { GFX } from './gfx.js?v=1224174809';
-import { fog, soften } from './gl/stage.js?v=1224174809';
+import { shared } from './shared.js?v=1224183457';
+import { mat, num, v4 } from './tsl.js?v=1224183457';
+import { GFX } from './gfx.js?v=1224183457';
+import { fog, soften } from './gl/stage.js?v=1224183457';
 // 層：0 二人・効果・両端の壁 3 街と見物人 4 手前の路面 5 ぼかした街の一枚絵 6 路地の路面（1・2 は割り込みの絵が使う）
 export const L = { street: 3, road: 4, back: 5, lane: 6 };
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);
@@ -85,6 +85,6 @@ export const post = new class {
   async warm(R, o) {
     const { scene, back, cam, cut, world } = o; if (!this.main) this.make(R, world); this.size(R.domElement.width, R.domElement.height); if (this.back && this.back.parent !== scene) scene.add(this.back); const go = async (rt, s, c) => { R.setRenderTarget(rt); await R.compileAsync(s, c); R.setRenderTarget(null); }, lay = cam.layers.mask;
     await go(world.sunRT, back, world.sun); this.mc.layers.set(L.street); if (GFX.fine) this.mc.layers.enable(0); await go(this.mir, scene, this.mc); for (let q = GFX.q; q >= GFX.floor; q--) { if (q >= 3) { this.view(cam, 'bg'); await go(this.bg, scene, cam); this.view(cam, 'front'); } else this.view(cam, 'all'); await go(this.main, scene, cam); if (q < 3) break; }
-    cam.layers.mask = lay; if (cut) { for (const s of cut.slots) s.m.visible = true; await go(this.comp, cut.sc, cut.oc); cut.clear(); cut.draw(cam, this.comp); /* 顔の帯の写し方も、ここで一度やっておく */ } for (const [m, to] of [[this.qHit, this.hit], [this.qMid, this.comp]]) this.run(R, m, to); R.setRenderTarget(null);
+    cam.layers.mask = lay; if (cut) { cut.wipe.m.visible = true; await go(this.comp, cut.sc, cut.oc); cut.clear(); } for (const [m, to] of [[this.qHit, this.hit], [this.qMid, this.comp]]) this.run(R, m, to); R.setRenderTarget(null);
   }
 }();

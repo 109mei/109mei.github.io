@@ -4,7 +4,7 @@
 const { sqrt, sin, cos, atan2, asin, acos, min, max, abs, exp, PI } = Math, D = PI / 180, clamp = (x, a, b) => x < a ? a : x > b ? b : x, ss = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const sq = x => x * x, past = (x, a, b) => { if (x <= a) return 0; x = (x - a) / (b - a); x *= x; return x / (1 + x * .16); }, /* 限りで 0.86、その先はゆるやかに頭打ち */  wrap = x => x > PI ? x - 2 * PI : x < -PI ? x + 2 * PI : x;
 // 手：手首から見た、柄の通る所（指先の向き・親指の向き・手のひらの向き）。TILT=ふつうに握ったときの、前腕の向きと柄のなす角（親指側へ 70 度）
-export const PALM = { x: .0815, y: -.0041, z: .034, tilt: 70 * D };
+export const HAND = 1.12, PALM = { x: .0815 * HAND, y: -.0041 * HAND, z: .034 * HAND, tilt: 70 * D }; // HAND=手の大きさ。頭を大きくした体に合わせて、実物の割合より少し大きくする（手が小さいと、作り物に見える）
 // 人の関節の限り（ラジアン）：[楽な範囲の終わり, 限り]
 // つらさの重み。大きいほど避ける。目に付く順（胴・頭へのめり込み＞腕どうし＞手首＞ひじの向き＞ねじれ）に、tools/arms.mjs の数を見ながら決めた
 export const Q = {
@@ -23,6 +23,8 @@ function seg2(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) {
   let s = dn > 1e-9 ? clamp((b * f - c * e) / dn, 0, 1) : 0, t = (b * s + f) / e; if (t < 0) { t = 0; s = clamp(-c / a, 0, 1); } else if (t > 1) { t = 1; s = clamp((b - c) / a, 0, 1); }
   return sq(rx + ux * s - vx * t) + sq(ry + uy * s - vy * t) + sq(rz + uz * s - vz * t);
 }
+// 関節の止まり：[曲がりにくくなり始める所, これ以上は曲がらない所]（度）。手首の限りは、健康な大人の測定（反り 55〜75・曲げ 65〜80・親指側 15〜25・小指側 30〜45）の内側に取る
+const STOP = { flex: [40, 58], ext: [40, 56], rad: [13, 21], uln: [27, 38], pron: [58, 80], sup: [62, 84] }, stop = (x, k) => { const a = STOP[k][0] * D, b = STOP[k][1] * D; return x <= a ? x : a + (b - a) * Math.tanh((x - a) / (b - a)); };
 export class Arm {
   constructor(g, J, W) { // g=右 1・左 -1 J=造形の関節（手前の腕の骨の長さを取る） W=武器
     this.g = g; this.fx = this.fz = 1; /* 胴の厚みと幅の割合（体格） */ const S = J.S, E = J.E, Wr = J.W; this.a0 = this.LA = S.distanceTo(E); this.b0 = this.LB = E.distanceTo(Wr); this.st = 1; this.S0 = [S.x, S.y - 1.2, S.z * g]; this.round = W.pole ? 1 : 0; this.fist = W.punch ? 1 : 0; this.rest = 0; // round=丸い柄（どこからでも握れる） fist=こぶしで握る（にぎる棒が刃と直角。武器は手に固定） rest=手が柄を握る、決まった向き
@@ -94,9 +96,18 @@ export class Arm {
   far() { const S = this.S0; return sqrt(sq(this.wx - S[0]) + sq(this.wy - S[1]) + sq(this.wz - S[2])) / (this.a0 + this.b0); }
   turnTo(x, y, z) { const { tx, ty, tz } = this, p = x * tx + y * ty + z * tz; let ux = x - p * tx, uy = y - p * ty, uz = z - p * tz; const l = sqrt(ux * ux + uy * uy + uz * uz) || 1e-6; this.ux = ux / l; this.uy = uy / l; this.uz = uz / l; this.nx = ty * this.uz - tz * this.uy; this.ny = tz * this.ux - tx * this.uz; this.nz = tx * this.uy - ty * this.ux; } // 角 0 の向きを、この向きにする
   // 柄を離れた手の向き：前腕の先に、ex だけ甲側へ反らせて付ける。tw=前腕のねじれ（手のひらを下へ向けるのが正） k=混ぜる割合
-  loosen(tw, ex, k) {
+  loosen(tw, ex, k, dv = 0) { // dv=親指の側へ傾ける（負なら小指の側）
     const E = this.E, W = this.W, n = this.n, i = 1 / this.LB, Fx = (W[0] - E[0]) * i, Fy = (W[1] - E[1]) * i, Fz = (W[2] - E[2]) * i, p = n[0] * Fx + n[1] * Fy + n[2] * Fz; let ax = p * Fx - n[0], ay = p * Fy - n[1], az = p * Fz - n[2]; const l = 1 / (sqrt(ax * ax + ay * ay + az * az) || 1e-6); ax *= l; ay *= l; az *= l; const bx = Fy * az - Fz * ay, by = Fz * ax - Fx * az, bz = Fx * ay - Fy * ax, c = cos(tw), s = -sin(tw), rx = ax * c + bx * s, ry = ay * c + by * s, rz = az * c + bz * s, qx = ry * Fz - rz * Fy, qy = rz * Fx - rx * Fz, qz = rx * Fy - ry * Fx, a = cos(ex), d = -sin(ex); // q=手のひらの向き
-    const L = this.L, R = this.R, P = this.P, m = 1 - k; L[0] = L[0] * m + (Fx * a + qx * d) * k; L[1] = L[1] * m + (Fy * a + qy * d) * k; L[2] = L[2] * m + (Fz * a + qz * d) * k; R[0] = R[0] * m + rx * k; R[1] = R[1] * m + ry * k; R[2] = R[2] * m + rz * k; let q = 1 / (sqrt(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]) || 1); L[0] *= q; L[1] *= q; L[2] *= q; q = L[0] * R[0] + L[1] * R[1] + L[2] * R[2]; R[0] -= q * L[0]; R[1] -= q * L[1]; R[2] -= q * L[2]; q = 1 / (sqrt(R[0] * R[0] + R[1] * R[1] + R[2] * R[2]) || 1); R[0] *= q; R[1] *= q; R[2] *= q; P[0] = R[1] * L[2] - R[2] * L[1]; P[1] = R[2] * L[0] - R[0] * L[2]; P[2] = R[0] * L[1] - R[1] * L[0];
+    const L = this.L, R = this.R, P = this.P, m = 1 - k, u = cos(dv), v = sin(dv), lx = Fx * a + qx * d, ly = Fy * a + qy * d, lz = Fz * a + qz * d; L[0] = L[0] * m + (lx * u + rx * v) * k; L[1] = L[1] * m + (ly * u + ry * v) * k; L[2] = L[2] * m + (lz * u + rz * v) * k; R[0] = R[0] * m + (rx * u - lx * v) * k; R[1] = R[1] * m + (ry * u - ly * v) * k; R[2] = R[2] * m + (rz * u - lz * v) * k; let q = 1 / (sqrt(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]) || 1); L[0] *= q; L[1] *= q; L[2] *= q; q = L[0] * R[0] + L[1] * R[1] + L[2] * R[2]; R[0] -= q * L[0]; R[1] -= q * L[1]; R[2] -= q * L[2]; q = 1 / (sqrt(R[0] * R[0] + R[1] * R[1] + R[2] * R[2]) || 1); R[0] *= q; R[1] *= q; R[2] *= q; P[0] = R[1] * L[2] - R[2] * L[1]; P[1] = R[2] * L[0] - R[0] * L[2]; P[2] = R[0] * L[1] - R[1] * L[0];
+  }
+  // 関節の止まりで、手の向きを戻す。前腕のねじれ → 手首の曲がりの順。戻したら true（武器は、手といっしょに回す。fighter.js の reachOut）
+  limit() {
+    const E = this.E, W = this.W, i = 1 / this.LB, F0 = (W[0] - E[0]) * i, F1 = (W[1] - E[1]) * i, F2 = (W[2] - E[2]) * i, L = this.L, R = this.R, P = this.P, t = this.tau, t1 = t >= 0 ? stop(t, 'pron') : -stop(-t, 'sup'); let moved = false;
+    if (abs(t - t1) > 1e-4) { const c = cos(t - t1), s = sin(t - t1); for (const v of [L, R, P]) { const q = (v[0] * F0 + v[1] * F1 + v[2] * F2) * (1 - c), x = v[0] * c + (F1 * v[2] - F2 * v[1]) * s + F0 * q, y = v[1] * c + (F2 * v[0] - F0 * v[2]) * s + F1 * q, z = v[2] * c + (F0 * v[1] - F1 * v[0]) * s + F2 * q; v[0] = x; v[1] = y; v[2] = z; } this.tau = t1; moved = true; }
+    const a = L[0] * F0 + L[1] * F1 + L[2] * F2, b = R[0] * F0 + R[1] * F1 + R[2] * F2, c = P[0] * F0 + P[1] * F1 + P[2] * F2, de = asin(clamp(-b, -1, 1)), fl = asin(clamp(-c, -1, 1)), d1 = de >= 0 ? stop(de, 'rad') : -stop(-de, 'uln'), f1 = fl >= 0 ? stop(fl, 'flex') : -stop(-fl, 'ext');
+    if (a < .05 || abs(de - d1) + abs(fl - f1) > 1e-4) { let B = -sin(d1), C = -sin(f1), A = sqrt(max(.10, 1 - B * B - C * C)); const l = 1 / sqrt(A * A + B * B + C * C); A *= l; B *= l; C *= l; const u = B * c - C * b, v = C * a - A * c, w = A * b - B * a, k = A * a + B * b + C * c, g = 1 / max(.05, 1 + k), M = [u * u * g + k, u * v * g + w, u * w * g - v, u * v * g - w, v * v * g + k, v * w * g + u, u * w * g + v, v * w * g - u, w * w * g + k]; // 手から見た前腕の向きを、限りの内側（A,B,C）へ移す、いちばん短い回し方
+      for (let j = 0; j < 3; j++) { const x = L[j], y = R[j], z = P[j]; L[j] = x * M[0] + y * M[1] + z * M[2]; R[j] = x * M[3] + y * M[4] + z * M[5]; P[j] = x * M[6] + y * M[7] + z * M[8]; } this.flex = f1; this.dev = d1; moved = true; }
+    return moved;
   }
   // 解く。dt=進んだ時間 first=はじめの一コマ（前の形を引き継がない） loose=手が柄を離れた割合
   solve(dt, first, loose) {

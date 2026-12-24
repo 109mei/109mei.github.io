@@ -1,9 +1,9 @@
 // 舞台の塗り（TSL）：霧と散った光・街・空・見物人・湯気・ぬれた路面。形と焼いた光は stage.js が読み込む。U=外から書きかえる値と絵（stage.js が作る）
 import * as THREE from 'three';
 import { Fn, If, Loop, abs, atan, attribute, cross, dFdx, dFdy, cameraPosition, cameraViewMatrix, clamp, cos, dot, exp, float, floor, fract, fwidth, int, interleavedGradientNoise, length, max, min, mix, mod, normalize, positionGeometry, pow, reflect, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, textureSize, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from '../shared.js?v=1224174809';
-import { clip } from '../tsl.js?v=1224174809';
-import { castHard, castSoft, lampFog, lampLight, lampShine, ringSlope } from '../light.js?v=1224174809';
+import { shared } from '../shared.js?v=1224183457';
+import { clip } from '../tsl.js?v=1224183457';
+import { castHard, castSoft, lampFog, lampLight, lampShine, ringSlope } from '../light.js?v=1224183457';
 const { uTime: T, uDim, uImp, uBg, uHaze, uHaze2, uDep } = shared, lin = c => { const q = new THREE.Color(c); return vec3(q.r, q.g, q.b); }, inv = (a, b, x) => float(1).sub(smoothstep(a, b, x)), var_ = varyingProperty;
 /* ---------- ノイズの絵 ---------- 継ぎ目のない 256×256。毎回計算するより、ずっと軽く、遠くではひとりでにならされて、ちらつかない。R=雲のむら（はじめの粒が一辺8つ） G=細かい砂 B=なめらかな波（16） A=別のむら（6） */
 export const noise = rnd => {
@@ -110,7 +110,7 @@ export const road = (U, { near, wet, rich, STEP }) => {
     if (near) {
       const cr = float(1).sub(clamp(abs(sp(p.mul(.052).add(.17)).b.sub(.5)).div(max(fwidth(p.x), .004)).mul(.42), 0, 1)).mul(smoothstep(.50, .58, dn)); alb.mulAssign(float(1).sub(cr.mul(.62))); // 細いひび
       const e = abs(fract(p.x.div(STEP).add(.5)).sub(.5)).mul(STEP), aa = max(fwidth(p.x), 1e-4), wear = sp(p.mul(.6625).add(.25)).r.toVar(), zone = clamp(p.y.add(1.52).div(aa).add(.5), 0, 1).mul(clamp(float(1.9).sub(p.y).div(aa).add(.5), 0, 1)).mul(step(abs(p.x), U.uE.sub(.36)));
-      st.assign(clamp(float(.225).sub(e).add(wear.sub(.5).mul(.012)).div(aa).add(.5), 0, 1).mul(zone).mul(smoothstep(.24, .42, wear.add(dn.sub(.5).mul(.55)).add(g.sub(.5).mul(.30))))); alb.assign(mix(alb, vec3(.225, .218, .268).mul(a.mul(.45).add(.66)).mul(g.mul(.30).add(.80)), st.mul(float(1).sub(pud.mul(.35))))); // 横断歩道。すり減って、下の路面が見える
+      st.assign(clamp(float(.225).sub(e).add(wear.sub(.5).mul(.012)).div(aa).add(.5), 0, 1).mul(zone).mul(smoothstep(.18, .38, wear.mul(.70).add(N1.b.mul(.30)).add(dn.sub(.5).mul(.36)).add(g.sub(.5).mul(.34))).mul(.86).add(.14))); alb.assign(mix(alb, vec3(.225, .218, .268).mul(a.mul(.45).add(.66)).mul(g.mul(.30).add(.80)), st.mul(float(1).sub(pud.mul(.35))))); // 横断歩道。すり減って、下の路面が見える
       const b = abs(p.x).sub(U.uE.sub(.30)), on = step(0, b).mul(step(b, .24)).mul(step(-2.0, p.y)).mul(step(p.y, 2.6)), s = step(.5, fract(p.y.add(abs(p.x)).mul(2.2))); alb.assign(mix(alb, mix(vec3(.026, .018, .045), vec3(.62, .36, .04), s).mul(smoothstep(.34, .5, wear.add(.16)).mul(.45).add(.55)), on.mul(.95))); // 舞台の端の縞
       alb.assign(mix(alb, vec3(.50, .30, .05), step(abs(p.y.add(1.80)), .05).mul(smoothstep(.34, .46, wear.add(.08))).mul(.8)));
     } else { const q0 = p.mul(vec2(1.7, 1.1)), q = vec2(q0.x.add(step(1, mod(floor(q0.y), 2)).mul(.5)), q0.y).toVar(), f = abs(fract(q).sub(.5)); alb.mulAssign(fract(sin(dot(floor(q), vec2(127.1, 311.7))).mul(43758.5453)).mul(.5).add(.8).mul(mix(1, .45, smoothstep(.455, .485, max(f.x, f.y))))); } // 路地の敷石
@@ -122,7 +122,7 @@ export const road = (U, { near, wet, rich, STEP }) => {
     const c = alb.mul(ir).mul(mix(float(1), vec3(.26, .24, .34), sh)).mul(ao).mul(1.5).mul(fade).toVar();
     if (rich) { const up = vec3(0, 1, 0); c.addAssign(alb.mul(lampLight(w, up)).mul(ao).mul(2.2)); c.addAssign(lampShine(w, up, V, 26).mul(mix(.05, .26, pud)).mul(mix(.4, 1, ao))); } // 技の光：路面を照らし、ぬれた所では照り返す
     If(U.uIn.lessThan(.5), () => {
-      const D = near ? select(p.y.greaterThan(0), p.y, p.y.add(2.06)) : float(0), fr = pow(max(float(1).sub(V.y), 0), 2.6), F = mix(damp.mul(.16).add(.10), .80, pud).mul(mix(.22, 1, fr)).mul(mix(1, .62, st)).toVar(), B1 = sp(p.mul(vec2(.4375, .225)).add(vec2(T.mul(.0018), 0))), B2 = sp(p.mul(1.94).add(.4)), n = vec2(B1.b, B1.r).sub(.5).mul(mix(.9, .10, pud)).add(vec2(B2.b, B2.r).sub(.5).mul(mix(.8, .02, pud))).toVar(), hot = float(0).toVar();
+      const D = near ? select(p.y.greaterThan(0), p.y, p.y.add(2.06)) : float(0), fr = pow(max(float(1).sub(V.y), 0), 2.6), F = mix(damp.mul(.30).add(.22), .92, pud).mul(mix(.24, 1, fr)).mul(mix(1, .70, st)).toVar(), B1 = sp(p.mul(vec2(.4375, .225)).add(vec2(T.mul(.0018), 0))), B2 = sp(p.mul(1.94).add(.4)), n = vec2(B1.b, B1.r).sub(.5).mul(mix(.9, .10, pud)).add(vec2(B2.b, B2.r).sub(.5).mul(mix(.8, .02, pud))).toVar(), hot = float(0).toVar();
       if (near && U.wave) { const v = U.wave.sample(vec2(p.x.add(5.12).div(10.24), p.y.add(2.08).div(4.80))).level(0), k = step(abs(p.x), 5.1).mul(step(p.y, 2.70)); n.addAssign(v.zw.mul(k).mul(mix(.55, 1, pud))); hot.assign(clamp(length(v.zw).mul(k), 0, 1)); } else if (near) { const v = ringSlope(p).mul(mix(.55, 1, pud)).toVar(); n.addAssign(v.mul(.8)); hot.assign(clamp(length(v).mul(.6), 0, 1)); if (wet) n.addAssign(ring(p.mul(1.6)).mul(pud).mul(.55)); }
       const r = vec3(0).toVar(); if (wet) {
         const s = vec2(float(1).sub(screenUV.x), screenUV.y).add(n.mul(vec2(.012, .034))).toVar(), l = mix(.040, .011, pud).mul(D.mul(.55).add(.35)).toVar(), lod = U.uMs.w.mul(mix(.90, .38, pud)).mul(clamp(D.mul(.5).add(.30), 0, 1)).toVar(), j = interleavedGradientNoise(screenCoordinate.xy), W = float(0).toVar(), tn = near ? 7 : 4;

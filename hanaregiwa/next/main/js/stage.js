@@ -2,26 +2,26 @@
 // 街の形と光は build/street.py が Blender で作り、看板からの照り返しまで計算して絵に焼いた物（assets/street*）。ここでは、またたき・動く光・ぬれた路面・見物人を足す。塗りの式は gl/stage.js
 import * as THREE from 'three';
 import { texture, uniformArray, vec4 } from 'three/tsl';
-import { shared } from './shared.js?v=1224174809';
-import { mat, num, v2, v4, col } from './tsl.js?v=1224174809';
-import { GFX, calm } from './gfx.js?v=1224174809';
-import { L } from './post.js?v=1224174809';
-import { STEP } from './fight.js?v=1224174809';
-import { Wave } from './wave.js?v=1224174809';
-import { drawSun, lamps, ripples, sun, sunRT } from './light.js?v=1224174809';
-import { crowd as crowdPaint, noise, road as roadPaint, sky as skyPaint, steam as steamPaint, street as streetPaint } from './gl/stage.js?v=1224174809';
+import { shared } from './shared.js?v=1224183457';
+import { mat, num, v2, v4, col } from './tsl.js?v=1224183457';
+import { GFX, calm } from './gfx.js?v=1224183457';
+import { L } from './post.js?v=1224183457';
+import { STEP } from './fight.js?v=1224183457';
+import { Wave } from './wave.js?v=1224183457';
+import { drawSun, lamps, ripples, sun, sunRT } from './light.js?v=1224183457';
+import { crowd as crowdPaint, noise, road as roadPaint, sky as skyPaint, steam as steamPaint, street as streetPaint } from './gl/stage.js?v=1224183457';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), rng = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(77031), { sin, cos, max, min, abs, floor, hypot } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const NEON = { pink: '#ff2f7d', cyan: '#19e3ff', amber: '#ffb01f', lime: '#b8ff3a', violet: '#8a5bff' };
 /* ---------- 読み込み ---------- 読み込みの表示のあいだに、並んで進む。間に合わなくても、塗りを先に作る所（post.warm の compileAsync）の前で待つ */
 const get = u => fetch(new URL(u, import.meta.url)).then(r => { if (!r.ok) throw new Error('街の絵を読めませんでした ' + u); return r; }), pic = u => get(u).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
 const bin = u => get(u).then(r => r.arrayBuffer()).then(b => { const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array, int8: Int8Array }, a = {}; for (const k in h.m) { const [o, t, w, c] = h.m[k]; a[k] = { v: new T[t](b, 4 + n + o, c), w }; } return { a, h }; });
-const files = Promise.all([bin('../assets/street.bin?v=1224174809'), GFX.fine ? pic('../assets/street.webp?v=1224174809') : pic('../assets/street_s.webp?v=1224174809'), pic('../assets/street_m.webp?v=1224174809'), pic('../assets/road.webp?v=1224174809'), pic('../assets/road_m.webp?v=1224174809'), bin('../assets/crowd.bin?v=1224174809'), GFX.fine ? pic('../assets/street_a.webp?v=1224174809') : null]); files.catch(() => { });
+const files = Promise.all([bin('../assets/street.bin?v=1224183457'), GFX.fine ? pic('../assets/street.webp?v=1224183457') : pic('../assets/street_s.webp?v=1224183457'), pic('../assets/street_m.webp?v=1224183457'), pic('../assets/road.webp?v=1224183457'), pic('../assets/road_m.webp?v=1224183457'), bin('../assets/crowd.bin?v=1224183457'), GFX.fine ? pic('../assets/street_a.webp?v=1224183457') : null]); files.catch(() => { });
 export function makeStage(R, scene, low, EDGE) {
   shared.uFog.value.set(.066, .030, .135, .016); shared.uHaze.value.set('#ff5fa0'); shared.uHaze2.value.set('#38e0ff'); shared.uBg.value.set(1, .97, .92); shared.uSun.value.set(.55, .45, -.75).normalize(); shared.uKey.value.set(-.30, .80, .56).normalize(); shared.uNight.value.set(.80, .80, 1.04);
   const wet = GFX.fine, black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true; const tx = (srgb, mip) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = !!mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; if (mip) t.anisotropy = wet ? 8 : 4; return t; }, put = (t, im) => { t.image = im; t.needsUpdate = true; };
   const T = [tx(true, true), tx(false), tx(false), tx(false), tx(true, true)], who = Array.from({ length: 72 }, () => new THREE.Vector4(0, -9, 0, 0)), feet = Array.from({ length: 8 }, () => new THREE.Vector4(0, -9, 0, .1)), rich = GFX.fine; // rich=技の光・壁への影・光線を進める霧まで入れる段
   // 外から書きかえる値。uPow=光の組の強さ（y 桃の看板 w 水色の看板） uHit=壁の揺れ（左,右） uHitC=攻撃の光 uE=壁の位置 uFocus=ピント（距離, ぼけの強さ） uIn=映り込みを描いている最中 uMs=(一画素の幅, 映り込みが使えるか, ぼけた段の数) uThick=光線を進める霧を使うか uRay=カメラの向き（前・右・上）と場所
-  const U = { lamps: wet ? 6 : 3, uIn: num(0), uPow: v4(1, 1, 0, 1), uHitC: col('#000'), uE: num(EDGE), uHit: v2(), uFocus: v4(5, .9), uBack: num(.80), uTrain: num(60), uCar: num(40), uSig: num(0), uEx: num(.3), uLook: num(0), uP: uniformArray(who, 'vec4'), uFeet: uniformArray(feet, 'vec4'), uMs: v4(1, 1), uVP: num(new THREE.Matrix4()), uPV: num(new THREE.Matrix4()), uThick: num(rich ? 1 : 0), uRay: Array.from({ length: 4 }, () => v4()),
+  const U = { lamps: wet ? 6 : 3, uIn: num(0), uPow: v4(1, 1, 0, 1), uHitC: col('#000'), uE: num(EDGE), uHit: v2(), uFocus: v4(5, .9), uBack: num(.72), uTrain: num(60), uCar: num(40), uSig: num(0), uEx: num(.3), uLook: num(0), uP: uniformArray(who, 'vec4'), uFeet: uniformArray(feet, 'vec4'), uMs: v4(1, 1), uVP: num(new THREE.Matrix4()), uPV: num(new THREE.Matrix4()), uThick: num(rich ? 1 : 0), uRay: Array.from({ length: 4 }, () => v4()),
     uMc: [col('#ff2060'), col('#12c8ff')], tA: texture(T[0]), tM: texture(T[1]), tR: texture(T[2]), tN: texture(T[3]), nz: texture(noise(rng)), mir: texture(black), prev: texture(black), tC: texture(T[4]) }; U.uMc[0].value.multiplyScalar(.5); U.uMc[1].value.multiplyScalar(.35);
   const wave = R.backend.isWebGPUBackend && wet ? new Wave() : null; U.wave = wave?.map; ripples.wave = wave;
   const add = (g, m, lay, o = 0) => { const q = new THREE.Mesh(g, m); g.boundingSphere ||= new THREE.Sphere(V(), 90); q.layers.set(lay); q.renderOrder = o; q.frustumCulled = false; q.matrixAutoUpdate = false; scene.add(q); return q; };

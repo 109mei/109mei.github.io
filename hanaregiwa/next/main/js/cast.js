@@ -1,4 +1,4 @@
-import { MOVES } from './moves.js?v=1224174809';
+import { MOVES } from './moves.js?v=1224183457';
 // キャラの名簿。人が変わると、武器・構え・技・特徴が全部変わる（中身は moves.js と acts_*.js）
 // easy=使いやすさ（3がやさしい） range=得意な間合い say=戦い方 good=得意 bad=苦手
 export const CAST = {
@@ -45,5 +45,5 @@ export const HUE = {
 };
 for (const k in CAST) HUE[k + '2'] = { ...HUE[k], tone: ['#c8860d', '#ffe7a0', '#2a1703'], st: [1, .74, .22], glow: [1, .78, .30], band: ['#4a2c05', '#e0a02e', '#1c0f02'] }; // 同じキャラどうしの、二人目は金
 Object.assign(HUE.rin2, { tone: ['#12a8a0', '#d0fff8', '#06201f'], st: [.20, .90, .84], glow: [.28, 1, .92], band: ['#073a3a', '#2cc8be', '#041615'] }); // リンはもともと橙なので、水色にする
-const READY = ['kuro', 'shiro', 'sui', 'fuji', 'rin', 'rosa', 'azul', 'cora', 'olive', 'mage', 'sepia', 'amber', 'russet', 'mint', 'gris', 'cyan']; // 選べる人。形・動き・技がそろったら足す
+const READY = ['kuro', 'shiro', 'sui', 'fuji', 'rin', 'rosa', 'azul', 'cora', 'terra', 'noir', 'olive', 'mage', 'sepia', 'amber', 'russet', 'mint', 'gris', 'cyan']; // 選べる人。形・動き・技がそろったら足す
 export const IDS = READY.filter(k => CAST[k]), looks = who => who.map((w, i) => w + (i && w === who[0] ? '2' : '')), crestOf = (who, i) => CAST[who[i]].crest + (i && who[0] === who[1] ? '2' : '');
