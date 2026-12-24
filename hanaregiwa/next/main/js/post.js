@@ -3,10 +3,10 @@
 // 塗りは TSL。WebGPU でも、代わりの WebGL 2 でも同じ物が動く。波紋の計算（wave.js）だけは、計算シェーダーのある WebGPU の側だけ
 import * as THREE from 'three';
 import { Fn, Loop, clamp, cos, dot, float, floor, fract, int, interleavedGradientNoise, length, max, min, mix, mod, positionGeometry, pow, screenCoordinate, screenUV, sin, smoothstep, sqrt, step, texture, textureSize, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from './shared.js?v=1224174304';
-import { mat, num, v4 } from './tsl.js?v=1224174304';
-import { GFX } from './gfx.js?v=1224174304';
-import { fog, soften } from './gl/stage.js?v=1224174304';
+import { shared } from './shared.js?v=1224174809';
+import { mat, num, v4 } from './tsl.js?v=1224174809';
+import { GFX } from './gfx.js?v=1224174809';
+import { fog, soften } from './gl/stage.js?v=1224174809';
 // 層：0 二人・効果・両端の壁 3 街と見物人 4 手前の路面 5 ぼかした街の一枚絵 6 路地の路面（1・2 は割り込みの絵が使う）
 export const L = { street: 3, road: 4, back: 5, lane: 6 };
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9);

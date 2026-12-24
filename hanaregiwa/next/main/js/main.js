@@ -1,28 +1,28 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=1224174304';
-import { infoHTML } from './info.js?v=1224174304';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=1224174304';
-import { dep, gpu } from './shared.js?v=1224174304';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224174304';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, MOVES, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224174304';
-import { wrap, kin, pts } from './duel.js?v=1224174304';
-import { finale } from './scene.js?v=1224174304';
-import { ARMS as WPN } from './arms.js?v=1224174304';
-import { makeStage } from './stage.js?v=1224174304';
-import { FX } from './fx.js?v=1224174304';
-import { Sound } from './audio.js?v=1224174304';
-import { Foe, LEVELS, loadMind } from './ai.js?v=1224174304';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224174304';
-import { Knives } from './knife.js?v=1224174304';
-import { ACTS } from './acts.js?v=1224174304';
-import { Cutin } from './cutin.js?v=1224174304';
-import { makeFire } from './fire.js?v=1224174304';
-import { lessons, dummy } from './keiko.js?v=1224174304';
-import { Online } from './online.js?v=1224174304';
-import { Select } from './select.js?v=1224174304';
-import { canNet, newRoom, tidy } from './net.js?v=1224174304';
+import { helpHTML } from './help.js?v=1224174809';
+import { infoHTML } from './info.js?v=1224174809';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=1224174809';
+import { dep, gpu } from './shared.js?v=1224174809';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=1224174809';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, MOVES, cost, move, reaches, flies, lifeOf, isTech, EDGE } from './fight.js?v=1224174809';
+import { wrap, kin, pts } from './duel.js?v=1224174809';
+import { finale } from './scene.js?v=1224174809';
+import { ARMS as WPN } from './arms.js?v=1224174809';
+import { makeStage } from './stage.js?v=1224174809';
+import { FX } from './fx.js?v=1224174809';
+import { Sound } from './audio.js?v=1224174809';
+import { Foe, LEVELS, loadMind } from './ai.js?v=1224174809';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=1224174809';
+import { Knives } from './knife.js?v=1224174809';
+import { ACTS } from './acts.js?v=1224174809';
+import { Cutin } from './cutin.js?v=1224174809';
+import { makeFire } from './fire.js?v=1224174809';
+import { lessons, dummy } from './keiko.js?v=1224174809';
+import { Online } from './online.js?v=1224174809';
+import { Select } from './select.js?v=1224174809';
+import { canNet, newRoom, tidy } from './net.js?v=1224174809';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -34,7 +34,7 @@ const R = make3D({ canvas: $('#view'), antialias: true, powerPreference: 'high-p
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 120), snd = new Sound();
 let W = 1, H = 1, ui = 0, F, world, fx, knives, cut, ratio = Math.min(devicePixelRatio || 1, low ? 1.6 : 2);
 const back = new THREE.Scene(); // 二人の奥行きだけを先に描く場面（shared.js の dep へ）
-import { post } from './post.js?v=1224174304'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
+import { post } from './post.js?v=1224174809'; // 描く順番と仕上げ（にじみ・奥のぼけ・映り込み・色）。画質の段階は gfx.js
 function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(post.ratio(ratio)); R.setSize(W, H, false); const w = R.domElement.width, h = R.domElement.height; dep.setSize(w, h); shared.uScr.value.set(1 / w, 1 / h, 1, 1); }
 function draw(to = null) { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); if (F) for (const f of F) f.flush(R); R.setRenderTarget(dep); R.render(back, cam); return post.draw(R, { scene, back, cam, world, fx, F, cut, to }); } // to=描く先（ふだんは画面。確かめる道具だけが、別の絵へ描く）。返り値 'srgb'＝画面の色に直したあとの値
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { if (sel.open) framing(); else { half = .2; shot(shots.title()); } } else if (F && playing()) measure(); });
@@ -126,6 +126,11 @@ let still_ = 0; const heatUp = dt => { const b = snd.band; if (!b || !S.st) retu
 const INK = [.050, .026, .062], PAPER = [1, .97, .91]; let seq = [];
 const impact = (kind, w) => { if (!calm && !S.clip?.again) seq = kind === 'cut' ? [[.065, INK, PAPER], [.075, HUE[skin(w)].glow, INK]] : [[.055, INK, PAPER]]; };
 const glint = i => { for (const b of [F[i].sword, F[i].off]) if (b) b.userData.glint.value = 0; };
+// どちらに立っても、胸と顔が画面のこちらを向くように、一人ずつ左右を返して描く（fighter.js の turn）。左に立つ人は自分の右側が、右に立つ人は自分の左側がこちらに見えるので、構えで胸が開いている側と合わない人だけを返す。立つ所が入れ替わったら、すれちがう間に切りかえる
+const OPEN = {}, openOf = a => OPEN[a] ??= (q => q[K.hw] + q[K.sw])(start([a, a]).p[0]); let leftOne = 0;
+const facing = () => { const a = poseA[0], b = poseA[1], dx = b[K.rx] - a[K.rx], c = S.clip; if (Math.abs(dx) > .12) leftOne = dx > 0 ? 0 : 1; const w = [0, 1].map(i => (leftOne === i) === (openOf(F[i].W.id) < 0));
+  if (a[K.rz] * b[K.rz] < -.02 && Math.abs(dx) < .95) { const k = Math.max(0, [0, 1].findIndex(i => c?.ids && move(F[i].W.id, c.ids[i])?.k === 'grab')); w[1 - k] = w[k]; } // つかんで回る間は、二人の奥行きがずれないよう、同じ向きにそろえる
+  for (const i of [0, 1]) F[i].turn(w[i]); };
 function frame(dt) {
   const rdt = dt; if (stop > 0) { stop -= dt; dt = 0; } let g = dt; lines.draw(rdt); cut?.update(rdt); if (flow.length) { g *= flow[0][1]; if ((flow[0][0] -= dt) <= 0) flow.shift(); } else if (slowT > 0) { slowT -= dt; g *= slow; } // flow=[長さ, 速さ] を順に
   clock += g; shared.uTime.value += dt * .9 + g * .1; shared.uBoil.value = Math.floor(clock * 12); gust *= 2 ** (-g / .38); { const w = calm ? 0 : gust * .16; shared.uWind.value.set(w, 0, .05); }
@@ -144,7 +149,7 @@ function frame(dt) {
   if (S.phase === 'title') { if (F) placePlates(); idle(g); }
   for (const i of [0, 1]) { const q = jolt[i]; if (q.a > .0005 || q.w > .05) { q.s = -q.s; const v = poseA[i]; v[K.hx] += q.s * q.a; v[K.kx] += q.s * q.a * 1.4; v[K.kp] += q.s * q.w; v[K.kt] -= q.s * q.w * .6; v[K.np] -= q.s * q.a * 160; q.a *= 2 ** (-rdt / .050); q.w *= 2 ** (-rdt / .070); } }
   if (S.bl < 1) { S.bl = Math.min(1, S.bl + g / S.blT); const k = S.bl * S.bl * (3 - 2 * S.bl); for (const i of [0, 1]) { const a = S.from[i], w = Math.round((poseA[i][K.ry] - a[K.ry]) / 360) * 360; if (w) for (const j of [K.ry, K.fLw, K.fRw]) a[j] += w; /* 近い回りでつなぐ */ } for (const i of [0, 1]) for (let j = 0; j < tmp.length; j++) poseA[i][j] = S.from[i][j] + (poseA[i][j] - S.from[i][j]) * k; } // 前の姿勢からなめらかにつなぐ
-  for (const i of [0, 1]) { const f = F[i]; f.pose(poseA[i], g > 0 ? g : 0, rdt); f.ghost.update(S.phase === 'pick' ? Math.max(g, rdt * .8) : g); if (swing[i] > 0) swing[i] -= g; if (g > 0) { const on = swing[i] > 0 ? Math.min(1, swing[i] / .06) : 0; fx.trail(i, on, f.base, f.tip, tech[i]); if (f.off) fx.trail(i + 2, on, f.base2, f.tip2, tech[i]); } if (f.hit) { const u = f.u.uBlood; u.value = Math.min(S.blood ? 1 : 0, u.value + g * 1.6); }
+  facing(); for (const i of [0, 1]) { const f = F[i]; f.pose(poseA[i], g > 0 ? g : 0, rdt); f.ghost.update(S.phase === 'pick' ? Math.max(g, rdt * .8) : g); if (swing[i] > 0) swing[i] -= g; if (g > 0) { const on = swing[i] > 0 ? Math.min(1, swing[i] / .06) : 0; fx.trail(i, on, f.base, f.tip, tech[i]); if (f.off) fx.trail(i + 2, on, f.base2, f.tip2, tech[i]); } if (f.hit) { const u = f.u.uBlood; u.value = Math.min(S.blood ? 1 : 0, u.value + g * 1.6); }
     breathT[i] -= g; if (breathT[i] < 0 && !f.hit) { breathT[i] = S.phase === 'title' ? 3 : 1.7 + Math.random() * 1.1; const d = lagV.set(1, 0, 0).transformDirection(f.B.head); fx.breath(f.headPos, d); } }
   { const c = S.clip, on = c?.win >= 0 && S.t > c.hit - .30 && S.t < c.hit + .16 ? (calm ? .4 : 1) : 0, d = shared.uDim; d.value += (on - d.value) * (1 - 2 ** (-rdt / (on ? .035 : .16))); if (d.value < .004) d.value = 0; for (const t of shared.trees) t.material.color.setScalar(1 - .78 * d.value); for (const t of world.mist) t.material.opacity = .26 * (1 - d.value) * t.userData.k; }
   if (S.phase !== 'title' && G.auto) follow(); camera(dt, rdt); fx.update(g, cam); knives.update(g, cam); { const a = F[0].chestPos, b = F[1].chestPos; world.update(dt, cam, (a.x + b.x) / 2); } for (const i of [0, 1]) { const q = F[i].sword.userData.glint; if (q.value >= 0) { q.value += dt * 2.6; if (q.value > 1.15) q.value = -1; } }
@@ -282,7 +287,7 @@ const pool = {}, actor = (id, i) => { const f = pool[id] ||= new Fighter(scene, 
 // 名札どおりの二人を立たせる。造形の読み込みがまだなら、終わるのを待つ
 async function seat() {
   const who = S.who.slice(); await Promise.all(who.map(loadLook)); if (who.some((w, j) => w !== S.who[j])) return false; const L = looks(who); if (L.every((w, j) => F[j] === pool[w])) return true;
-  for (const f of F) f.put(false); F = L.map(actor); meet(F[0], F[1]); S.intro = intro(arms()); fx.dress(L); S.st = start(arms()); S.tail = null; for (const j of [0, 1]) { poseA[j].set(S.st.p[j]); F[j].first = true; F[j].pose(poseA[j], 0); } return true;
+  for (const f of F) f.put(false); F = L.map(actor); meet(F[0], F[1]); S.intro = intro(arms()); fx.dress(L); S.st = start(arms()); S.tail = null; for (const j of [0, 1]) poseA[j].set(S.st.p[j]); facing(); for (const j of [0, 1]) { F[j].first = true; F[j].pose(poseA[j], 0); } return true;
 }
 // キャラを選ぶ画面を開く。i=だれを選ぶか（友達との対戦では、自分だけ）
 const sel = new Select({ tick: () => snd.tick(.6), pick: id => pick(id), done: () => shut() });

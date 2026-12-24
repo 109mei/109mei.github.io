@@ -1,15 +1,15 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=1224174304';
-import { ARMS } from './arms.js?v=1224174304';
-import { RULE, ATTACK, MOVES, judge, isTech, lifeOf, reachOf } from './rules.js?v=1224174304';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224174304';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=1224174304';
-import { ACTS } from './acts.js?v=1224174304';
-import { kick, clutch, toss } from './acts_lib.js?v=1224174304';
-import { sin, cos } from './dm.js?v=1224174304';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224174304';
-export * from './rules.js?v=1224174304'; export { pose };
+import { KEYS, K } from './keys.js?v=1224174809';
+import { ARMS } from './arms.js?v=1224174809';
+import { RULE, ATTACK, MOVES, judge, isTech, lifeOf, reachOf } from './rules.js?v=1224174809';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224174809';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=1224174809';
+import { ACTS } from './acts.js?v=1224174809';
+import { kick, clutch, toss } from './acts_lib.js?v=1224174809';
+import { sin, cos } from './dm.js?v=1224174809';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224174809';
+export * from './rules.js?v=1224174809'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき

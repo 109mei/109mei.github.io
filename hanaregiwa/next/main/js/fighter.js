@@ -1,26 +1,26 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=1224174304';
-import './looks_a.js?v=1224174304'; import './looks_b.js?v=1224174304'; import './looks_c.js?v=1224174304';
-import { shared } from './shared.js?v=1224174304';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224174304';
-import { KEYS, K } from './keys.js?v=1224174304';
-import { makeSword, BLADE } from './blades.js?v=1224174304';
-import { city } from './city.js?v=1224174304';
-import { ARMS } from './arms.js?v=1224174304';
-import { Arm, PALM } from './limb.js?v=1224174304';
-import { Hand, loadHand, grip } from './hand.js?v=1224174304';
-import { frame, warp, BUILD_OF } from './build.js?v=1224174304';
-import { lash } from './lash.js?v=1224174304';
+import { LOOKS } from './looks.js?v=1224174809';
+import './looks_a.js?v=1224174809'; import './looks_b.js?v=1224174809'; import './looks_c.js?v=1224174809';
+import { shared } from './shared.js?v=1224174809';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224174809';
+import { KEYS, K } from './keys.js?v=1224174809';
+import { makeSword, BLADE } from './blades.js?v=1224174809';
+import { city } from './city.js?v=1224174809';
+import { ARMS } from './arms.js?v=1224174809';
+import { Arm, PALM } from './limb.js?v=1224174809';
+import { Hand, loadHand, grip } from './hand.js?v=1224174809';
+import { frame, warp, BUILD_OF } from './build.js?v=1224174809';
+import { lash } from './lash.js?v=1224174809';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224174304', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224174809', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); await hand; prepare();
 }
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224174304`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224174809`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
@@ -69,10 +69,10 @@ const poleArm = s => V(-.35, -1, .55 * s), C70 = Math.cos(70 * D), S70 = Math.si
 class Ghost {
   constructor(scene, geos, invs, look) {
     this.t = 9; this.bones = BONES.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; return b; }); this.skel = new THREE.Skeleton(this.bones, invs); this.m = ghostMaterial(look, this.skel);
-    this.ms = geos.map(g => { const m = new THREE.Mesh(g, this.m); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; scene.add(m); return m; });
+    this.ms = geos.map(g => { const m = new THREE.Mesh(g, this.m); m.frustumCulled = m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.renderOrder = 4; m.visible = false; scene.add(m); return m; });
   }
   show(v) { for (const m of this.ms) m.visible = v; } off() { this.t = 9; this.show(false); }
-  go(f) { f.bones.forEach((b, i) => this.bones[i].matrixWorld.copy(b.matrixWorld)); this.skel.update(); this.t = 0; const u = this.m.uniforms, d = f.u.uFwd.value; u.s.value = Math.random() * 20; u.uDrift.value.set(-d.x * .10, .02, -d.z * .10); this.show(true); }
+  go(f) { f.bones.forEach((b, i) => this.bones[i].matrixWorld.copy(b.matrixWorld)); for (const m of this.ms) m.matrixWorld.makeScale(1, 1, f.flip ? -1 : 1); this.skel.update(); this.t = 0; const u = this.m.uniforms, d = f.u.uFwd.value; u.s.value = Math.random() * 20; u.uDrift.value.set(-d.x * .10, .02, -d.z * .10); this.show(true); }
   update(dt) { if (this.t > 1) return; this.t += dt / .46; this.m.uniforms.t.value = Math.floor(this.t * 6 + .5) / 6; if (this.t > 1) this.off(); }
 }
 // 互いの脚と刀の位置を教え合う（布のめり込みを防ぐため）
@@ -88,13 +88,16 @@ export class Fighter {
     for (const s of 'RL') { const j = fr.J[s], o = V(0, fr.PIV.chest.y - 1.2, 0), A = this.limb[s] = new Arm(s === 'R' ? 1 : -1, { S: j.S.clone().sub(o), E: j.E.clone().sub(o), W: j.W.clone().sub(o) }, W); A.fx = (b.cd + b.wd) / 2; A.fz = (b.chest + b.waist) / 2; } this.u.uFat.array[0].set(b.thigh, b.calf, (b.chest + b.waist) / 2, b.arm).multiplyScalar(b.size);
     const fit = (n, wear = '') => shapes[n + wear + '|' + fr.id] ||= warp(wear ? skin(wear) : geo(n), BONES, B0, this.B, b); // その人の体に合わせた形
     const now = ['base', look.wear, look.hair].map(n => tm.bake(fit(n, n === 'base' ? look.wear : ''))); this.runs = now.map(q => q.run).filter(Boolean); // いまの形を解く計算（WebGPU のとき。toon.js）
-    this.meshes = now.flatMap(q => [tm.body, tm.line].map((mt, i) => { const m = new THREE.Mesh(q.geo, mt); m.frustumCulled = false; m.castShadow = !i; scene.add(m); return m; }));
+    this.meshes = now.flatMap(q => [tm.body, tm.line].map((mt, i) => { const m = new THREE.Mesh(q.geo, mt); m.frustumCulled = m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.castShadow = !i; scene.add(m); return m; }));
     if (back) for (const q of now) { const m = new THREE.Mesh(q.geo, tm.depth); m.frustumCulled = false; back.add(m); (this.depths ||= []).push(m); }
     this.ghost = new Ghost(scene, ['base', look.wear, look.hair].map(n => fit(n)), inv, look);
     this.sword = makeSword(lookName.replace('2', ''), W); scene.add(this.sword); this.sword.matrixAutoUpdate = false; if (W.dual) { this.off = makeSword(lookName.replace('2', ''), W, -1); scene.add(this.off); this.off.matrixAutoUpdate = false; this.tip2 = V(); this.base2 = V(); this.clock = 0; this.past = []; } // off=左手の刃
     this.hands = {}; this.fingers = {}; for (const k of 'RL') { const w = k === 'L' && this.off || this.sword, h = this.fingers[k] = new Hand(k, tm.hand, grip(w, this.yc[k], W.punch), { glove: look.glove ? 7 : 0, half: look.glove === .5 }), q = this.hands[k] = h.mesh; scene.add(q); if (back) { back.add(h.back); (this.depths ||= []).push(h.back); } } // 手（hand.js）。hands=描く物 fingers=指の動き。looks の glove：1=指先まで手袋 .5=指先の出る手袋
     this.parts = [...this.meshes, this.sword, ...(this.off ? [this.off] : []), this.hands.R, this.hands.L, ...(this.depths || [])]; this.lag = V(); this.lagV = V(); this.prev = V(); this.tip = V(); this.base = V(); this.headPos = V(); this.chestPos = V(); this.first = true; this.M = new THREE.Matrix4(); this.rootQ = new THREE.Quaternion();
   }
+  // 左右を返す：どちらに立っても、胸と顔が画面のこちらを向くように、奥行き（z）の向きだけを逆にして描く（main.js の facing が決める）。姿勢の計算はいつも元の向きで行い、世界の場所にしたあとで返す（resize）
+  // 横から見た形は変わらない。体の板は、点の場所をもう計算してあるので、行列には「裏返した」しるしだけを入れる（three.js が、これを見て面の裏表を直す）。武器と手は、行列そのものが返る
+  turn(on) { on = !!on; if (this.flip === on) return; this.flip = on; this.turned = true; for (const m of this.meshes) m.matrixWorld.makeScale(1, 1, on ? -1 : 1); }
   // 剣士を入れ替えるときの出し入れ。side=左右（割り込みの絵で、どちらかだけを写すための層）
   put(on, side) { if (!on) this.ghost.off(); for (const o of this.parts) { o.visible = on; if (on) o.traverse(q => { q.layers.disable(1); q.layers.disable(2); q.layers.enable(1 + side); }); } this.first = true; this.hit = 0; this.u.uBlood.value = 0; }
   bind({ J, PIV, b }) { const B = this.B, fo = b?.foot ?? 1; for (const k in PIV) if (B[k]) B[k].makeTranslation(PIV[k].x, PIV[k].y, PIV[k].z);
@@ -172,8 +175,8 @@ export class Fighter {
       const y = t1.set(0, 1, 0).applyQuaternion(d.q), lo = d.o.y + Math.min(y.y * len, y.y * butt); if (lo < .020) { d.o.y += .020 - lo; if (d.v.y < 0) d.v.y *= -.26; d.v.x *= .72; d.v.z *= .72; d.w.multiplyScalar(.70); d.q.premultiply(Q.identity().slerp(F.setFromUnitVectors(y, t2.set(y.x, 0, y.z).normalize()), Math.min(1, s * 14))).normalize(); } }
     this.off.matrix.compose(d.o, d.q, t1.set(1, 1, 1));
   }
-  resize(k) { // 足もと（rx, 0, rz）を中心に、k 倍にする
-    const Z = (this._z ||= new THREE.Matrix4()).makeScale(k, k, k).setPosition(this.rx * (1 - k), 0, this.rz * (1 - k)); for (const b of this.bones) b.matrixWorld.premultiply(Z); for (const m of [this.sword, this.off, this.hands.R, this.hands.L]) if (m) { m.matrix.premultiply(Z); m.matrixWorld.copy(m.matrix); }
+  resize(k, g) { // 足もと（rx, 0, rz）を中心に、k 倍にする。g=-1 なら、奥行きの向きも逆にする
+    const Z = (this._z ||= new THREE.Matrix4()).makeScale(k, k, k * g).setPosition(this.rx * (1 - k), 0, this.rz * (1 - k) * g); if (this.off) (this.off0 ||= new THREE.Matrix4()).copy(this.off.matrix); // off0=直す前の、左の刃（手を離れるときの出だし） for (const b of this.bones) b.matrixWorld.premultiply(Z); for (const m of [this.sword, this.off, this.hands.R, this.hands.L]) if (m) { m.matrix.premultiply(Z); m.matrixWorld.copy(m.matrix); }
     for (const v of [this.tip, this.base, this.tip2, this.base2, this.headPos, this.chestPos, ...this.u.uHip.value]) v?.applyMatrix4(Z); for (const q of [this.elbow, this.wrist, this.knee, this.ankle, this.shoulder]) for (const s of 'RL') q[s].applyMatrix4(Z);
   }
   flush(R) { city(R); this.skel.update(); for (const k of 'RL') this.fingers[k].skel.update(); if (this.runs.length && this.meshes[0].visible) R.compute(this.runs); } // 骨の行列を、塗りへ渡す形にし、いまの形を解く。描く直前に一度だけ呼ぶ
@@ -192,7 +195,7 @@ export class Fighter {
     // 刀と手。柄や手が胴に入りそうなら、刀ごと体の外へ逃がす
     const CI = (this._ci ||= new THREE.Matrix4()).copy(B.chest).invert(), HI = (this._hi ||= new THREE.Matrix4()).copy(B.hips).invert(), one = !!this.W.one, free = one ? 1 : 1 - g('gl'), freeR = 1 - g('gr');
     this.swordMatrix(p, this.sword.matrix, root); const dual = this.W.dual, phys = dual && (g('jRx') || g('jRy') || g('jRz') || g('jLx')), off = dual ? (phys ? free : 0) : free; if (dual) { const e = this.sword.matrix.elements, r = root.elements, k = .105 * (1 - freeR) * (phys ? 1 - free : 1); e[12] += r[8] * k; e[13] += r[9] * k; e[14] += r[10] * k; } /* 双剣は、右手を右へ開いて握る */ for (let n = 0; n < 2 && freeR < .5; n++) { let best = 0; for (const [x, y, m] of dual ? [[-.05, this.yc.R - .018, .052], [0, this.W.butt, .030]] : free > .5 ? [[-.05, this.yc.R - .018, .052], [0, -.14, .030]] : [[-.05, this.yc.R - .018, .052], [-.05, this.yc.L - .018, .052], [0, this.W.butt - .008, .030], ...(this.W.pole ? SHAFT : [])]) { t1.set(x, y, 0).applyMatrix4(this.sword.matrix); const d = torso(t1, CI, HI, B, m, t2); if (d > best) { best = d; t3.copy(t2); } } if (best <= 0) break; const e = this.sword.matrix.elements; e[12] += t3.x * best; e[13] += t3.y * best; e[14] += t3.z * best; }
-    if (freeR < .5) this.extend(dt, free < .5 && !dual ? 'RL' : 'R'); this.sword.matrixWorld.copy(this.sword.matrix); if (dual) { if (this.first) this.fell = null; if (off < .5) { this.fell = null; this.second(p, dt, root, CI, HI); } else { if (!this.fell) { const H = this.past, o = V(), q = new THREE.Quaternion(); if (this.first) o.set(g('lx'), g('ly'), g('lz')).applyMatrix4(root); else this.off.matrix.decompose(o, q, t1); this.fell = { o, q, v: V(0, .5, 0).addScaledVector(t2.set(root.elements[0], 0, root.elements[2]), -.35), w: V(root.elements[8], 0, root.elements[10]).multiplyScalar(-3.4) }; } this.drop2(dt); } }
+    if (freeR < .5) this.extend(dt, free < .5 && !dual ? 'RL' : 'R'); this.sword.matrixWorld.copy(this.sword.matrix); if (dual) { if (this.first) this.fell = null; if (off < .5) { this.fell = null; this.second(p, dt, root, CI, HI); } else { if (!this.fell) { const H = this.past, o = V(), q = new THREE.Quaternion(); if (this.first) o.set(g('lx'), g('ly'), g('lz')).applyMatrix4(root); else (this.off0 || this.off.matrix).decompose(o, q, t1); this.fell = { o, q, v: V(0, .5, 0).addScaledVector(t2.set(root.elements[0], 0, root.elements[2]), -.35), w: V(root.elements[8], 0, root.elements[10]).multiplyScalar(-3.4) }; } this.drop2(dt); } }
     for (const s of ['R', 'L']) this.reachOut(s, dual && s === 'L' ? this.off : this.sword, THREE.MathUtils.smoothstep(s === 'L' ? off : freeR, 0, 1), root, CI, HI, g, dt, p);
     // 足：つま先を軸にかかとが上がる
     for (const s of ['R', 'L']) { const sg = s === 'R' ? 1 : -1, fw = g('f' + s + 'w'), fp = g('f' + s + 'p') * D, x = g('f' + s + 'x'), z = g('f' + s + 'z'), y = g('f' + s + 'y');
@@ -207,14 +210,14 @@ export class Fighter {
     t1.setFromMatrixPosition(B.chest).add(t2.setFromMatrixPosition(B.hips)).multiplyScalar(.5);
     if (this.first || dt <= 0) { this.prev.copy(t1); this.first = false; this.lag.set(0, 0, 0); this.lagV.set(0, 0, 0); }
     else { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; t2.subVectors(t1, this.prev).multiplyScalar(1 / dt); for (let i = 0; i < n; i++) { t3.copy(t2).multiplyScalar(-9).addScaledVector(this.lag, -90).addScaledVector(this.lagV, -11); this.lagV.addScaledVector(t3, h); this.lag.addScaledVector(this.lagV, h); } this.lag.clampLength(0, .16); this.prev.copy(t1); }
-    this.u.uLag.value.copy(this.lag);
+    this.u.uLag.value.copy(this.lag); if (this.flip) this.u.uLag.value.z *= -1;
     if (dual) { this.off.matrixWorld.copy(this.off.matrix); this.tip2.set(0, this.W.len, 0).applyMatrix4(this.off.matrix); this.base2.set(0, .10, 0).applyMatrix4(this.off.matrix); }
-    this.sword.userData.extend?.(p[K.ex]); /* 刃の伸び（光剣） */ this.tip.set(this.W.tipx || 0, this.W.len + p[K.ex], 0).applyMatrix4(this.sword.matrix); this.base.set(0, this.W.pole ? this.W.len - this.W.blade * 1.05 : .10, 0).applyMatrix4(this.sword.matrix); this.headPos.set(.08, .05, 0).applyMatrix4(B.head); this.u.uFwd.value.set(1, 0, 0).transformDirection(B.head); this.u.uRgt.value.set(0, 0, 1).transformDirection(B.head); this.chestPos.setFromMatrixPosition(B.chest);
-    if (bd.size !== 1) this.resize(bd.size);
-    for (const w of [this.sword, this.off]) w?.userData.smear?.(this.first || !(dt > 0) ? 0 : real); /* 速い振りで刃を引きのばす */
+    this.sword.userData.extend?.(p[K.ex]); /* 刃の伸び（光剣） */ this.tip.set(this.W.tipx || 0, this.W.len + p[K.ex], 0).applyMatrix4(this.sword.matrix); this.base.set(0, this.W.pole ? this.W.len - this.W.blade * 1.05 : .10, 0).applyMatrix4(this.sword.matrix); this.headPos.set(.08, .05, 0).applyMatrix4(B.head); this.chestPos.setFromMatrixPosition(B.chest);
+    if (bd.size !== 1 || this.flip) this.resize(bd.size, this.flip ? -1 : 1); this.u.uFwd.value.set(1, 0, 0).transformDirection(B.head); this.u.uRgt.value.set(0, 0, 1).transformDirection(B.head); const jump = this.turned; this.turned = false; // jump=いま左右を返した
+    for (const w of [this.sword, this.off]) w?.userData.smear?.(this.first || jump || !(dt > 0) ? 0 : real); /* 速い振りで刃を引きのばす */
     { const o = this.u.uOwn.value, c = this.u.uCap.value; o[0].setFromMatrixPosition(B.hips); o[1].copy(this.chestPos); o[2].set(0, .10, 0).applyMatrix4(B.head); [['R', 3, 9], ['L', 6, 12]].forEach(([s, i, j]) => { o[i].copy(this.knee[s]); o[i + 1].copy(this.ankle[s]); o[i + 2].set(.045, .025, 0).applyMatrix4(B['to' + s]); o[j].copy(this.shoulder[s]); o[j + 1].copy(this.elbow[s]); o[j + 2].copy(this.wrist[s]); });
       c[0].copy(this.base); if (this.W.pole) c[0].set(0, this.W.butt, 0).applyMatrix4(this.sword.matrix); c[1].copy(this.tip); } // 武器の線
-    if (this.sword.userData.stretch) lash(this, p, born ? -1 : dt); // 蛇腹剣：のびた刃の道すじ（lash.js）
+    if (this.sword.userData.stretch) lash(this, p, born || jump ? -1 : dt); // 蛇腹剣：のびた刃の道すじ（lash.js）
     this.fly?.step(dt, this); // 投げた斧や輪は、飛んでいる間だけ、手とは別の場所に描く（knife.js）
   }
 }

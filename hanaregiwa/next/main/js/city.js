@@ -2,7 +2,7 @@
 // ふだんは、ここで組んだ「光る板」だけの街（撮影の照明のように、武器がきれいに見える場所へ置いた看板・窓・街灯・空）を写す。city(R, 舞台) と渡すと、舞台の本物の景色も一緒に写す
 import * as THREE from 'three';
 import { cubeTexture, mix, normalize, positionLocal, smoothstep, vec3, vec4 } from 'three/tsl';
-import { mat, col } from './tsl.js?v=1224174304';
+import { mat, col } from './tsl.js?v=1224174809';
 const rt = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), D = Math.PI / 180;
 export const CITY = rt.texture, seen = (R, blur) => cubeTexture(CITY, R, null, blur); // R=反射の向き（世界） blur=ぼけの段（0 でくっきり）
 let set = null, done = false;

@@ -2,12 +2,12 @@
 // 塗りは TSL（three.js の塗りの言葉）。WebGPU でも、使えない端末の WebGL 2 でも、同じ物が動く。式の中身は gl/toon.js（色）と gl/cloth.js（形）
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, distance, dot, exp, float, instanceIndex, int, length, max, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=1224174304';
-import { mat, col, num, v3, v4, n31 } from './tsl.js?v=1224174304';
-import paint from './gl/toon.js?v=1224174304';
-import drape from './gl/cloth.js?v=1224174304';
-import { castSharp, lampLight } from './light.js?v=1224174304';
-import { GFX } from './gfx.js?v=1224174304';
+import { shared, gpu } from './shared.js?v=1224174809';
+import { mat, col, num, v3, v4, n31 } from './tsl.js?v=1224174809';
+import paint from './gl/toon.js?v=1224174809';
+import drape from './gl/cloth.js?v=1224174809';
+import { castSharp, lampLight } from './light.js?v=1224174809';
+import { GFX } from './gfx.js?v=1224174809';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cols = a => uniformArray(a.map(c => new THREE.Color(c)), 'color');
 /* ---- 形の渡し方 ---- aX=(素材の番号/255, すみの暗さ, 布の揺れやすさ)。素材の境をまたぐ三角は、最後の頂点の素材にそろえる（端末によって、どの頂点の値を使うかが違うため、はじめから分けておく） */
 export function pack({ P, N, I, m, ao, flow, si, sw }) {
@@ -65,13 +65,13 @@ export function toonMaterials(look, skel, fr) { // fr=その人の体格（build
     uJ, uCap: uniformArray(cap, 'vec3'), uHip: uniformArray(hip, 'vec3') };
   // 外から書きかえる所。uOwn=自分の関節の場所 uFoe=相手の uCap=二人の刃 uHip=もものつけ根
   const out = { ...u, uOwn: { value: own }, uFoe: { get value() { return foe; }, set value(a) { foe = a; uJ.array = [...own, ...a]; } }, uCap: { value: cap }, uHip: { value: hip } };
-  const set = (B, body) => { const v = body ? u : { ...u, bare: 1 }, make = body && gpu.on ? baked : () => deform(v, B, body), sh = body && gpu.on ? attribute('cP', 'vec4').xyz : Fn(() => deform(v, B, body, undefined, null).w)(), side = THREE.DoubleSide; // sh=影を落とす形
+  const set = (B, body) => { const v = body ? u : { ...u, bare: 1 }, make = body && gpu.on ? baked : () => deform(v, B, body, undefined, body ? null : modelWorldMatrix), sh = body && gpu.on ? attribute('cP', 'vec4').xyz : Fn(() => deform(v, B, body, undefined, null).w)(), side = THREE.DoubleSide; // sh=影を落とす形
     return [mat({ vert: place(make, u, false), frag: colour(u, 'body'), side, castShadowPositionNode: sh }), mat({ vert: place(make, u, true), frag: colour(u, 'line'), side: THREE.BackSide }), mat({ vert: place(make, u, false), frag: vec4(1), colorWrite: false, side })]; };
   const B = boneNode(skel), [body, line, depth] = set(B, true); return { u: out, body, line, depth, hand: s => set(boneNode(s), false), bake: g => gpu.on ? bake(g, u, B) : { geo: g, run: null } };
 }
 // 残像：消えていく影
 export function ghostMaterial(look, skel) {
   const t = num(), s = num(), drift = v3(), tw = v4(), a = col(look.ghost[0]), b = col(look.ghost[1]), q = varyingProperty('vec3', 'gQ'), r = varyingProperty('float', 'gR'), z = uniformArray(Array.from({ length: 30 }, () => V(0, -99, 0)), 'vec3');
-  const m = mat({ transparent: true, u: { t, s, uDrift: drift }, vert: Fn(() => { const o = deform({ uTw: tw, uJ: z, uCap: z, uHip: z, uLegR: tw, uB: z, uFat: z }, boneNode(skel), false); q.assign(attribute('position', 'vec3')); const w = o.w.add(drift.mul(t)).toVar(); r.assign(float(1).sub(abs(dot(o.n, normalize(cameraPosition.sub(w)))))); return cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(w, 1))); })(),
+  const m = mat({ transparent: true, u: { t, s, uDrift: drift }, vert: Fn(() => { const o = deform({ uTw: tw, uJ: z, uCap: z, uHip: z, uLegR: tw, uB: z, uFat: z }, boneNode(skel), false, undefined, null); q.assign(attribute('position', 'vec3')); const w = o.w.add(drift.mul(t)).toVar(); r.assign(float(1).sub(abs(dot(o.n, normalize(cameraPosition.sub(w)))))); return cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(w, 1))); })(),
     frag: Fn(() => { const k = n31(q.mul(vec3(7, 26, 7)).add(s)).mul(.62).add(n31(q.mul(vec3(19, 60, 19)).sub(s)).mul(.38)), d = k.mul(.9).add(.12).sub(t.mul(1.15)).toVar(); d.lessThan(0).discard(); const c = mix(mix(b, a, smoothstep(0, .09, d)), b, smoothstep(.62, .66, r).mul(.8)); return vec4(mix(c, shared.uInk, shared.uImp), .90); })() }); return m;
 }

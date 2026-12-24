@@ -1,5 +1,5 @@
 // 新しい人の見た目（レイピア・サーベル・大斧・大鎌の使い手）
-import { LOOKS, look, twin } from './looks.js?v=1224174304';
+import { LOOKS, look, twin } from './looks.js?v=1224174809';
 const shade = (id, o) => { for (const k in o) LOOKS[id].shd[k] = o[k]; }; // 影の色を手で決める所（金髪や日焼けした肌は、自動だと灰色にくすむ）
 Object.assign(LOOKS, {
   azul: look({ glove: 1, pat: 6, legs: [.092, .074, .076, .058], wear: 'wear_azul', hair: 'hairAz', knot: [-.103, 1.522, 0], axis: [-.70, -.714, 0], hn: 15, mon: '#ffd35a', skin: '#e8a596', pal: ['#ffe4d4', '#2f62e6', '#eef1fb', '#1a2456', '#f7e2a6', '#ffd35a', '#fbfcff', '#f1f3ff', '#1d2752', '#39456f', '#1c3aa8', '#8fc6ff', '#2f62e6', '#39c6ff', '#0a1030', '#ffd35a'], iris: ['#0f3a8a', '#6fc0ff'], brow: '#b8924a', shine: '#fffdf0', line: '#0c1230', ghost: ['#1c3aa8', '#bcd6ff'] }),
