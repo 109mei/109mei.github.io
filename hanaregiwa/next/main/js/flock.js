@@ -3,11 +3,11 @@
 // ・陣：必殺では、何百枚ものかけらが、その人だけの大きな形（翼・花・大蛇・稲妻…）を組み、ひと呼吸おいて弾ける。形は、番号 a・b（0〜1）から場所を出す式で書く
 import * as THREE from 'three';
 import { Discard, Fn, If, abs, cameraPosition, cameraViewMatrix, clamp, cos, cross, dot, exp, float, floor, fract, fwidth, hash, instanceIndex, instancedArray, int, length, max, min, mix, mod, normalize, positionGeometry, pow, select, sign, sin, smoothstep, sqrt, step, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { mat, clip } from './tsl.js?v=1224205735';
-import { shared, gpu } from './shared.js?v=1224205735';
-import { bounce } from './body.js?v=1224205735';
-import { stamp, over } from './gl/marks.js?v=1224205735';
-import { FLY } from './motif.js?v=1224205735';
+import { mat, clip } from './tsl.js?v=1224213634';
+import { shared, gpu } from './shared.js?v=1224213634';
+import { bounce } from './body.js?v=1224213634';
+import { stamp, over } from './gl/marks.js?v=1224213634';
+import { FLY } from './motif.js?v=1224213634';
 const V4 = () => new THREE.Vector4(), E = 8, HOLE = 6, TAU = 6.2831853, W = vec3(1, .995, .97), one = x => float(1).sub(x);
 export const SHEETS = { 1: 256, 2: 3000, 3: 12000 }; // 質の段ごとの、置き場の数
 /* ---------- 陣の形 ---------- a・b=0〜1（番号から決まる） s=±1 t=組み始めてからの秒。返り値 [場所, かけらの向き, 大きさの倍率（省くと1）]。横 x・上 y・手前 z（m。胸がまん中。z が負なら体のうしろ） */
@@ -39,7 +39,9 @@ export class Flock {
     const P = instancedArray(NMAX, 'vec4'), Q = instancedArray(NMAX, 'vec4'), I = instancedArray(NMAX, 'vec4'), S = instancedArray(NMAX, 'vec4'); // P=場所と残り時間 Q=速さと傾き I=[形, 色, 大きさ, 寿命] S=[回る速さ（陣の間は、大きさの倍率）, 動き方, まん中の番号＋残る秒/10, 生まれの種]
     const box = n => Array.from({ length: n }, V4), arr = L => uniformArray(L, 'vec4'), U = this.U = { dt: uniform(0), T: uniform(0), N: uniform(this.N), seed: uniform(0, 'uint'), kill: uniform(0), fine: uniform(tier > 1 ? 1 : 0), wall: uniform(wall), a: box(E), b: box(E), c: box(E), d: box(E), h: box(HOLE), x: box(HOLE), w: box(6) };
     // 出す所 a=[場所, 始まりの席] b=[向き, 数] c=[勢い, 上への勢い, 大きさの倍率, 散らばり(m)] d=[形, 色, 動き方, まん中の番号＋残る秒/10]。動き方：0飛ぶ 1吸いこまれて着く 2陣を組んで弾ける 3まっすぐ寄る
-    const A = arr(U.a), B = arr(U.b), CC = arr(U.c), DD = arr(U.d), HH = arr(U.h), HX = arr(U.x), BL = arr(U.w), FA = arr(FLY.map(f => new THREE.Vector4(f.g, f.d, f.sp, f.fl))), FB = arr(FLY.map(f => new THREE.Vector4(f.bo || 0, f.jit || 0, f.way, f.flap ? 1 : f.tw ? 2 : f.pop ? 3 : 0))), FC = arr(FLY.map(f => new THREE.Vector4(f.s[0], f.s[1], f.up, f.l)));
+    // 値の並びは、何本かを一本につないで渡す（計算シェーダーに渡せる並びは、1つにつき12本まで。こえると、その計算だけでなく、まわりの描き直しまで止まる）
+    const pack = (...L) => { const g = arr(L.flat()), at = L.map((_, i) => L.slice(0, i).reduce((s, q) => s + q.length, 0)); return L.map((_, i) => ({ element: k => g.element(typeof k === 'number' ? k + at[i] : k.add(at[i])) })); };
+    const [A, B, CC, DD] = pack(U.a, U.b, U.c, U.d), [HH, HX, BL] = pack(U.h, U.x, U.w), [FA, FB, FC] = pack(FLY.map(f => new THREE.Vector4(f.g, f.d, f.sp, f.fl)), FLY.map(f => new THREE.Vector4(f.bo || 0, f.jit || 0, f.way, f.flap ? 1 : f.tw ? 2 : f.pop ? 3 : 0)), FLY.map(f => new THREE.Vector4(f.s[0], f.s[1], f.up, f.l)));
     const rnd = k => hash(instanceIndex.add(U.seed).add(k * 7919)), rr = k => rnd(k).mul(2).sub(1), abc = q => vec3(sin(q.z).add(cos(q.y)), sin(q.x).add(cos(q.z)), sin(q.y).add(cos(q.x))), is = (x, k) => abs(x.sub(k)).lessThan(.5);
     this.step = Fn(() => {
       const id = float(instanceIndex).toVar(), p = P.element(instanceIndex).toVar(), v = Q.element(instanceIndex).toVar(), m = I.element(instanceIndex).toVar(), z = S.element(instanceIndex).toVar(); let s = float(-1); for (let k = 0; k < E; k++) s = select(mod(id.sub(A.element(k).w).add(U.N), U.N).lessThan(B.element(k).w), float(k), s); const sel = s.toVar();

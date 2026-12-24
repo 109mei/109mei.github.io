@@ -1,9 +1,9 @@
 // 弾く動き。来る武器の、当たる所 P（守る人の胸の前）へ、自分の武器を横切らせて、払いのける。18人とも、振り出し・受ける形・払った先が違う
 // 書き方：kp=受ける瞬間の武器の角度（0=前 90=真上 -=下向き） g=[前, 高さ]＝そのとき手を置きたい所 y=[近い, 遠い]＝自分の武器の、どこで受けてよいか（鍔からの長さ）
 //         pre=[角度の引き, 前後, 上下]（振り出しの形。受ける形からの差） post=[角度の行き過ぎ, 前後, 上下] body=受ける瞬間の体 b0=振り出しの体 b1=払ったあとの体 lo=足もとへの攻めを受けるとき
-import { kin, pts } from './duel.js?v=1224205735';
-import { K, KEYS } from './keys.js?v=1224205735';
-import { sin, cos } from './dm.js?v=1224205735';
+import { kin, pts } from './duel.js?v=1224213634';
+import { K, KEYS } from './keys.js?v=1224213634';
+import { sin, cos } from './dm.js?v=1224213634';
 const { min, max, abs } = Math, D = Math.PI / 180, clamp = (x, a, b) => min(b, max(a, x)), N = KEYS.length;
 const LOW = { kp: -52, g: [.32, 1.06], pre: [70, -.06, .10], post: [-18, .06, -.04], body: { hy: .70, hp: 14, sp: 14, np: -8 } };
 const S = {

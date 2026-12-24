@@ -4,8 +4,8 @@
 //       いつも room[0] + room[1] + d = cells。下がるのは、壁に着くまで何度でもできる。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
 // 技の働きは、種類の印（moves.js の TYPES）で決まる。だれの技かでは変わらない。その人だけの力（OWN）は、q[i]＝ためた数として持ち、下の MOD（技の数を変える）と grow（たまり方）に書く
-import { MOVES, OWN, TYPES } from './moves.js?v=1224205735';
-import { sz } from './size.js?v=1224205735';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224213634';
+import { sz } from './size.js?v=1224213634';
 export { MOVES, OWN, TYPES, sz };
 const env = k => globalThis.process?.env?.[k];
 export const RULE = {
@@ -15,12 +15,17 @@ export const RULE = {
   crash: +(env('CRASH') || 2), // 崩されて、壁に叩きつけられたときの傷（崩すそのものには、傷がない）
   turned: 3, // 背中を取られているときの、攻めの遅れ
   zcost: 3, // 超必殺を、ふだん出すときのゲージ
+  trap: 2, // 罠の広さ（マス）
   chase: 3, // 壁まで飛ばしたとき、飛ばした側が追いつく間合い
   downMax: 4, // 崩れた相手に、一度に与えられる傷の上限
 };
 // 体格（size.js）：小柄な人は、離れた横なぎ（hi）が当たらず、体力が少なく、1歩よけいに飛ばされる。大柄な人は、体力が多く、押されにくいが、刃が1歩遠くから届く
 export const BUILD = { life: { 1: 1, 0: 0, '-1': -1 }, push: { 1: -1, 0: 0, '-1': 1 }, reach: { 1: 1, 0: 0, '-1': 0 }, ...JSON.parse(env('BUILD') || '{}') };
 export const LIFES = JSON.parse(env('LIFES') || '{}'); // 強さ合わせで、体力を試しに変える
+// 罠は、床の決まったマスに置く。q＝0 なし／1＋t（t＝置いた人の背中の壁から数えた、手前のマス。相手が背中の壁から t・t+1 の場所に立つと、罠の上）。人が動いても、罠は動かない
+// 相手の立つ場所は、背中の壁から数えて room＋2＋d。入れ替わると、数え始める壁が反対になる（t → 9−t）
+export const SPOTS = RULE.cells + 1, netAt = (st, i) => st.w[i] === 'whip' && st.q?.[i] ? st.q[i] - 3 - st.room[i] : null; // netAt=置いた人から見て、罠の手前のマスが何歩先か（0＝すぐ前。負なら後ろ）
+const setAt = room => 1 + min(room + 2, SPOTS), turned_ = q => q ? 2 + SPOTS - q : 0, cap = w => w === 'whip' ? 1 + SPOTS : OWN[w]?.max || 0;
 export const lifeOf = w => RULE.life + (MOVES[w]?.hp ?? 0) + BUILD.life[sz(w)] + (LIFES[w] || 0), reachOf = (m, foe) => m.r + (m.k ? 0 : BUILD.reach[sz(foe)]), over = (m, foe, d) => !!m.hi && sz(foe) < 0 && d > 0; // over=頭の上を通りすぎる
 export const LIFE = RULE.life, ORDER = 'ktfhxbgsz', SLOT = Object.fromEntries([...ORDER].map((m, s) => [m, s])), OWNS = 'ktfgsz', isTech = m => /^[gsz]$/.test(m);
 const { min, max } = Math, clamp = (x, a, b) => min(b, max(a, x)), HITS = /[LHNSDJZ]/, GUARD = /^[hxb]$/;
@@ -57,7 +62,7 @@ export function why(st, i, m) { // 出せないわけ（出せるなら ''）
   const w = st.w[i], e = move(w, m), q = st.q?.[i] || 0;
   if (st.back?.[i] && (m === 'h' || e?.ty === 'C')) return 'back';
   if (m === 'z') return st.og?.[i] ? 'used' : ready(st, i) || st.sp[i] >= RULE.zcost ? '' : 'calm';
-  if (w === 'shinobi' && m === 't' && !q) return 'empty'; if (w === 'chakram' && m === 't' && q) return 'out'; if (w === 'whip' && m === 's' && q) return 'set'; if (w === 'odachi' && m === 's' && q >= 2) return 'full';
+  if (w === 'shinobi' && m === 't' && !q) return 'empty'; if (w === 'chakram' && m === 't' && q) return 'out'; if (w === 'whip' && m === 's' && q === setAt(st.room[i])) return 'set'; if (w === 'odachi' && m === 's' && q >= 2) return 'full';
   if (e?.lf && st.life[i] <= e.lf) return 'blood';
   return st.sp[i] >= cost(st, i, m) ? '' : 'none';
 }
@@ -82,11 +87,12 @@ export function judge(st, ids) {
   // 1) 下がる
   for (const i of [0, 1]) if (ids[i] === 'b') { const n = max(0, min(w[i] === 'sabre' ? 2 : 1, rm[i])); r.ret[i] = n; rm[i] -= n; d += n; }
   // 2) 攻めの踏み込みと、届くかどうか
-  const down = [0, 1].map(i => ids[i] === '_'), adv = [0, 0], T = r.T, hits = [false, false], far = [0, 1].map(i => M[i] ? reachOf(M[i], w[1 - i]) : 0); r.over = [false, false];
+  const down = [0, 1].map(i => ids[i] === '_'), adv = [0, 0], caught = [0, 0], T = r.T, hits = [false, false], far = [0, 1].map(i => M[i] ? reachOf(M[i], w[1 - i]) : 0); r.over = [false, false];
   for (const i of [0, 1]) if (M[i]) { const m = M[i], q = m.ch && ids[1 - i] === 'b' ? d : d0; adv[i] = down[1 - i] ? max(0, d - far[i]) : min(m.a, max(0, q - far[i])); }
   r.want = adv.slice(); // 踏み込もうとした歩数（途中で止められる前の）
-  // 罠：踏みこんできた相手が引っかかる。跳びかかりは、飛び越える
-  for (const i of [0, 1]) { const j = 1 - i; if (w[i] === 'whip' && Q[i] && M[j] && adv[j] > 0 && M[j].ty !== 'J' && !down[i]) { r.trap = j; r.how[j] = 'trap'; r.own[i] = 1; r.adv[j] = 1; adv[j] = 0; rm[j]++; d--; M[j] = null; r.fall[j] = 1; } }
+  // 罠：罠のマスから攻めた人・罠のマスへ踏みこんだ人・罠の上を通りぬける人は、そこで引っかかって崩れる。跳びかかりだけは、飛び越える
+  for (const i of [0, 1]) { const j = 1 - i; if (w[i] !== 'whip' || !Q[i] || !M[j] || M[j].ty === 'J') continue; const k = Q[i] - 3 - rm[i], to = M[j].swap && d - adv[j] <= far[j] ? 0 : d - adv[j]; let c = -1; for (let n = k + RULE.trap - 1; n >= k; n--) if (n >= 0 && n <= d && n >= to) { c = n; break; } if (c >= 0) caught[j] = d - c + 1; }
+  for (const j of [0, 1]) if (caught[j]) { const n = caught[j] - 1; r.trap = j; r.how[j] = 'trap'; r.own[1 - j] = 1; r.adv[j] = n; adv[j] = 0; rm[j] += n; d -= n; M[j] = null; r.fall[j] = 1; }
   const near = i => M[i].near && max(0, d - adv[0] - adv[1]) === 0 ? M[i].near : 0;
   for (const i of [0, 1]) if (M[i]) { T[i] = speed(st, i, M[i], adv[i]) + near(i); const q = max(0, d - adv[0] - adv[1]); hits[i] = down[1 - i] || q <= far[i]; if (hits[i] && !down[1 - i] && over(M[i], w[1 - i], q)) { hits[i] = false; r.over[i] = true; } }
   // 当てる：i が j に
@@ -115,7 +121,7 @@ export function judge(st, ids) {
   else for (const i of [0, 1]) {
     const j = 1 - i, m = M[i], fo = ids[j]; if (!m) continue; const thr = m.ty === 'N', heavy = /[HDJZ]/.test(m.ty); go(i);
     if (!hits[i]) { r.how[i] = 'whiff'; if (fo === 'b') { r.how[j] = 'away'; g[j]++; } continue; }
-    if (ty[j] === 'C' && !thr && r.trap !== j) { r.how[j] = 'counter'; strike(j, { m: E[j] }); continue; }
+    if (ty[j] === 'C' && !thr) { r.how[j] = 'counter'; strike(j, { m: E[j] }); continue; }
     if (fo === 'h' && !thr && !m.sure) { r.how[j] = 'parry'; g[j]++; if (heavy) r.fall[i] = 1; continue; }
     if (fo === 'x' && !thr && !m.sure) { r.how[j] = 'evade'; g[j]++; if (d === 0 && rm[j] <= 0) r.leap = j; else if (heavy) r.back[i] = 1; continue; }
     if (m.sure && /[hx]/.test(fo)) r.own[i] = 1; r.how[i] = 'hit'; strike(i);
@@ -132,7 +138,7 @@ export function judge(st, ids) {
   while (r.fly >= 0 && d > RULE.chase) { const f = 1 - r.fly; rm[f]++; d--; r.follow = f; }
   if (r.fall[0] && r.fall[1]) r.fall = [0, 0]; if (r.fall[0]) r.back = [0, 0]; if (r.fall[1]) r.back = [0, 0]; if (r.back[0] && r.back[1]) r.back = [0, 0];
   // 5) その人だけの力の、たまり方
-  const q = [0, 1].map(i => { const n = grow(w[i], Q[i], { id: ids[i], ty: ty[i], land: land[i], held: held[i], hurt: hurt[i], how: r.how[i], dealt: r.dmg[1 - i] - (E[1 - i]?.lf || 0) > 0, d, broke: r.fall[i], swap: r.swap === i || r.leap === i, ring: r.ring[i], st, i, r, m: E[i] }), c = OWN[w[i]]?.max || 0, v = clamp(n, 0, c); if (v > Q[i]) r.own[i] ||= 2; return v; });
+  const q = [0, 1].map(i => { const n = grow(w[i], Q[i], { id: ids[i], ty: ty[i], land: land[i], held: held[i], hurt: hurt[i], how: r.how[i], dealt: r.dmg[1 - i] - (E[1 - i]?.lf || 0) > 0, d, broke: r.fall[i], swap: r.swap === i || r.leap === i, ring: r.ring[i], st, i, r, m: E[i], room: rm[i], turn: flip !== (st.flip || 0), how2: r.how[1 - i] }), c = cap(w[i]), v = clamp(n, 0, c); if (v > Q[i] && w[i] !== 'whip') r.own[i] ||= 2; return v; });
   const top = [0, 1].map(i => lifeOf(w[i])), life = [0, 1].map(i => min(top[i], st.life[i] + r.heal[i]) - r.dmg[i]), win = life[0] <= 0 && life[1] <= 0 ? 2 : life[0] <= 0 ? 1 : life[1] <= 0 ? 0 : -1;
   if (win >= 0) r.fall = [0, 0], r.back = [0, 0];
   const sp = [0, 1].map(i => clamp(st.sp[i] - pay[i] + g[i], 0, RULE.gauge));
@@ -153,7 +159,7 @@ function grow(w, q, o) {
     case 'axe': return (/[kg]/.test(id) ? 0 : q) + (hurt ? 1 : 0);
     case 'scythe': return q + (dealt ? 1 : 0);
     case 'halberd': return q - (o.r.shell === o.i ? 1 : 0) + (land && atk ? 1 : 0);
-    case 'whip': return id === 's' && !o.broke ? 1 : o.r.trap === 1 - o.i ? 0 : q;
+    case 'whip': return id === 's' && !o.broke ? setAt(o.room) : o.how2 === 'trap' ? 0 : o.turn ? turned_(q) : q;
     case 'dagger': return o.how === 'evade' ? 1 : atk ? 0 : q;
     case 'claw': return atk ? q + 1 : GUARD.test(id) ? q - 1 : q;
     case 'chakram': return id === '_' ? q : id === 't' ? 1 : 0;

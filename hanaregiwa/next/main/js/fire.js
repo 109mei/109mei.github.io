@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224205735';
-import { ARMS } from './arms.js?v=1224205735';
-import { MOVES, OWN, TYPES } from './moves.js?v=1224205735';
-import { K, KEYS } from './keys.js?v=1224205735';
-import { beat } from './fx.js?v=1224205735';
-import { mark } from './ui.js?v=1224205735';
+import { HUE, CAST } from './cast.js?v=1224213634';
+import { ARMS } from './arms.js?v=1224213634';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224213634';
+import { K, KEYS } from './keys.js?v=1224213634';
+import { beat } from './fx.js?v=1224213634';
+import { mark } from './ui.js?v=1224213634';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -111,7 +111,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     pull(e) { const i = e.who, a = chest(1 - i), b = chest(i); snd.whoosh([20, 30, 26, 18, 10, 5], 1 / 60, { pan: pan(a), g: 1 }); snd.cloth(1.3); M.fx.pull(a, b); kick(-side(i) * 1.5, 0, .3); M.gust = -side(i) * 1.6; buzz([14, 12, 22]); }, // 引き寄せた
     drain(e, c) { const i = e.who; snd.gauge(3); snd.play('hum', .5, { rate: 1.5, send: .5 }); M.fx.drain(i, chest(1 - i), chest(i)); M.tally(c, 1); }, // ゲージを奪った
     gain(e, c) { const i = e.who; snd.gauge(c?.sp?.[i] || 1); M.fx.gain(i, chest(i)); M.tally(c, 1); }, // 必殺ゲージがたまった
-    own(e) { const i = e.who, p = chest(i), o = OWN[arms()[i]]; M.gauges[i].stock(e.q); if (e.up) { snd.play('glint', .30, { rate: 1.1 + .16 * e.q, send: .2 }); M.fx.pas(i, p); return; } snd.play('glint', .34, { rate: 1.45, send: .3 }); M.fx.pas(i, p); if (o) FIRE.word({ who: 3, at: i, text: o.n, n: 0, sub: '', low: 1 }); }, // その人だけの力：up=たまった（ゲージの粒が灯る）。そうでなければ、働いた（名前を小さく出す）
+    own(e) { const i = e.who, p = chest(i), o = OWN[arms()[i]]; M.gauges[i].stock(arms()[i] === 'whip' ? +!!e.q : e.q); if (e.up) { snd.play('glint', .30, { rate: 1.1 + .16 * e.q, send: .2 }); M.fx.pas(i, p); return; } snd.play('glint', .34, { rate: 1.45, send: .3 }); M.fx.pas(i, p); if (o) FIRE.word({ who: 3, at: i, text: o.n, n: 0, sub: '', low: 1 }); }, // その人だけの力：up=たまった（ゲージの粒が灯る）。そうでなければ、働いた（名前を小さく出す）
     blood(e) { const i = e.who, p = chest(i); M.gauges[i].life(e.left); snd.play('body2', .4, { pan: pan(p), rate: 1.2 }); M.fx.motes(p, 26, V(0, .8, 0), { c: [2.2, .12, .18], j: .5, life: .8 }); }, // 自分の体力を使った
     heal(e) { const i = e.who, p = chest(i); M.gauges[i].life(e.left); snd.sting('kime', .4); M.fx.motes(p, 40, V(0, 1.1, 0), { c: [.5, 2.0, .7], j: .6, life: 1.1 }); FIRE.word({ who: i, at: i, text: '＋' + e.n, n: 1, sub: '' }); }, // 体力が戻った
     trap(e) { const i = e.who, p = V().fromArray(e.pos); snd.clank(1, pan(p)); snd.play('clash', .7, { rate: .72, pan: pan(p) }); M.fx.put('ring', p.setY(.1), 1.5, { tone: i, dur: .4, at: 'back', v: [.14, .5, .2, 1] }); M.fx.streaks(p, 26, V(0, 1.4, 0), { v: 3, sp: .5, life: .4, w: .010, len: 2.6, c: HUE[skin(i)].glow }); hold(.10, .4, .12); shock(1 - i, .010, 3); buzz([16, 20, 30]); FIRE.word({ who: 3, at: 1 - i, text: '罠', n: 0, sub: '' }); }, // 罠にかかった

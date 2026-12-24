@@ -1,6 +1,6 @@
 // 札の詳しい説明。文は技の表（moves.js）から毎回作るので、数を変えても食い違わない
-import { TYPES, OWN, eff, cost, move } from './fight.js?v=1224205735';
-import { chips, mark, bead } from './ui.js?v=1224205735';
+import { TYPES, OWN, eff, cost, move } from './fight.js?v=1224213634';
+import { chips, mark, bead } from './ui.js?v=1224213634';
 // 技の表から、短い文を作る。m=いまの数（ためた分も入っている）
 export function tell(w, id, m = move(w, id)) {
   const L = []; if (!m) return L; const y = m.ty, T = TYPES[y];
@@ -16,8 +16,15 @@ export const WHAT = { h: () => ['刃を弾く。', '強攻撃と突進を弾く�
 const bar = (n, k, of, say) => `<i class="rng" role="img" aria-label="${say}"><u>${n}</u>${Array.from({ length: of }, (_, d) => `<b class="${d < k ? 'on' : ''}"></b>`).join('')}</i>`;
 export const reachBar = m => { const far = Math.min(4, m.r + m.a); return bar('届く', far + 1, 5, `届く間合い ${far}歩`); }, quickBar = m => { const v = m.v <= 7 ? 5 : m.v <= 9 ? 4 : m.v <= 11 ? 3 : m.v <= 13 ? 2 : 1; return bar('速さ', v, 5, `速さ ${v}／5`); };
 export const bars = m => !m || /[CUW]/.test(m.ty) ? '' : reachBar(m) + quickBar(m);
+// 戦いの最中に出す、短い説明。届く所・踏みこむ道は床のマスと残像が見せるので、文では書かない。残りは小さな札にして並べる
+const WHY_ = { L: '防がれても、すきができない', H: '弾かれると崩れ、かわされると背中を取られる', N: '弾く・かわす・カウンターに勝つ。攻めには負ける', S: '離れていても当たる。防がれても、すきができない', D: '弱い攻めと飛び道具では止まらない。弾かれると崩れる', J: '崩しと飛び道具を飛び越える。弾かれると崩れる', C: '攻めてきた相手に、返す。崩しには負ける', U: '力をためる。崩されると、ためられない', W: '床に見えているマスから攻めた相手は、引っかかって崩れる', Z: '勝負を通して1回だけ', h: '強・突・跳を弾くと、相手が崩れる。崩しは弾けない', x: '強・突・跳をかわすと、背中を取る。崩しはかわせない', b: '壁に着くまで、何度でも下がれる', _: '崩れたまま、こらえる' };
+export function tags(w, id, m) {
+  if (id === 'h' || id === 'x') return ['必殺ゲージ +1']; if (id === 'b') return [`${w === 'sabre' ? 2 : 1}歩下がる`, '空振りさせると 必殺ゲージ +1']; if (!m) return []; const L = [], y = m.ty; if (m.d && y !== 'W') L.push(`傷${m.d}`); if (m.lf) L.push(`体力を${m.lf}使う`);
+  if (m.swap) L.push(m.back ? 'すれ違って背中を取る' : '左右を入れ替える'); else if (m.back) L.push('背中を取る'); if (m.p >= 9) L.push('壁まで飛ばす'); else if (m.p > 0) L.push(`${m.p}歩押す`); else if (m.p < 0) L.push(`${-m.p}歩引き寄せる`);
+  if (m.fall) L.push('相手が崩れる'); if (m.drain) L.push('必殺ゲージを奪う'); if (m.ar >= 2) L.push('打たれても止まらない'); if (m.ch) L.push('下がる相手にも当たる'); if (m.near) L.push('近いと遅い'); if (m.hi) L.push('離れた小柄な相手には外れる'); if (y === 'W') L.push('跳びかかりには、飛び越えられる'); return L;
+}
 export function infoHTML(st, i, o, no) {
-  const w = st.w[i], c = cost(st, i, o.m), m = eff(st, i, o.m), up = m && m !== move(w, o.m);
-  return `<h3>${o.ty ? mark(o.ty) : ''}${o.name}${c ? chips(c, 'ga') : ''}</h3><div class="sp">${bars(m)}</div><p>${(WHAT[o.m]?.(w) || tell(w, o.m, m)).join('')}</p>${up ? `<p class="up">いまは「${OWN[w].n}」の力で、強くなっている。</p>` : ''}${!no && o.fly ? '<p class="no">相手が小柄なので、頭の上を通りすぎる。</p>' : !no && o.far ? '<p class="no">いまの間合いでは、届かない。</p>' : ''}${no ? `<p class="no">${no}</p>` : ''}`;
+  const w = st.w[i], c = cost(st, i, o.m), m = eff(st, i, o.m), up = m && m !== move(w, o.m), T = tags(w, o.m, m), n = !no && o.fly ? '相手が小柄なので、頭の上を通りすぎる' : !no && o.far ? 'いまの間合いでは、届かない' : no;
+  return `<h3>${o.ty ? mark(o.ty) : ''}${o.name}${c ? chips(c, 'ga') : ''}${m && !/[CUW]/.test(m.ty) ? quickBar(m) : ''}</h3><p>${WHY_[o.m] || WHY_[m?.ty] || ''}</p>${T.length || up || n ? `<div class="tq">${n ? `<b class="no">${n}</b>` : ''}${up ? `<b class="up">${OWN[w].n}の力で強い</b>` : ''}${T.map(t => `<b>${t}</b>`).join('')}</div>` : ''}`;
 }
 export const ownHTML = (w, name) => { const o = OWN[w]; return `<h3>${bead(w)}${o.n}<small>${name}だけの力</small></h3><p>${o.t}</p>`; };

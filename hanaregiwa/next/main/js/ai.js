@@ -1,13 +1,13 @@
 // 相手の考え方。決まりを終わりまで解いた「勝ちやすさの表」（v11/rule7.c が書き出した assets/value.bin）で一手先の結果を見比べ、読み合いを解いて手を選ぶ
-import { judge, options, ORDER, LIFE, RULE, OWN, typeOf } from './fight.js?v=1224205735';
+import { judge, options, ORDER, LIFE, RULE, OWN, typeOf, netAt } from './fight.js?v=1224213634';
 export const LEVELS = [{ id: 'easy', name: 'やさしい', note: '同じ手をくり返しやすい', style: .9, heat: .9, slip: .22, row: .12 }, { id: 'normal', name: 'ふつう', note: 'まんべんなく出してくる', style: .55, heat: .22, slip: .10, row: .4 }, { id: 'hard', name: 'つよい', note: 'こちらの癖を読んでくる', style: 0, heat: .03, slip: 0, row: .6, read: .35 }]; // style=好みの手にかたよる割合 heat=迷いの大きさ slip=でたらめに出してしまう割合 row=同じ手が三度続いたときに読む強さ read=癖を読む強さ。釣り合いは v11/foe.mjs で、遊び方の違う三人に戦わせて測った
-let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=1224205735', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
+let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=1224213634', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
 // 左の人の勝ちやすさ 0〜1
 export function worth(s) {
   if (s.win === 2) return .5; if (s.win >= 0) return s.win ? 0 : 1; const f = s.fall[0] ? 1 : s.fall[1] ? 2 : 0;
   return 1 / (1 + Math.exp(-(.40 * (s.life[0] - s.life[1]) + .26 * (s.sp[0] - s.sp[1]) + .07 * (s.room[0] - s.room[1]) + (f === 2 ? 1.1 : f ? -1.1 : 0) + .45 * (s.back[1] - s.back[0]) + .45 * (full(s, 0) - full(s, 1)))));
 }
-const full = (s, i) => s.q && s.w ? (s.q[i] || 0) / (OWN[s.w[i]]?.max || 1) : 0; // その人だけの力が、どれだけたまっているか（0〜1）
+const full = (s, i) => { if (!s.q || !s.w) return 0; if (s.w[i] !== 'whip') return (s.q[i] || 0) / (OWN[s.w[i]]?.max || 1); const k = netAt(s, i); return k === null ? 0 : s.d >= k && s.d <= k + 1 ? 1.3 : k + 1 >= 0 && s.d > k ? .8 : .1; }; // その人だけの力が、どれだけたまっているか（0〜1）
 const table = st => { const A = options(st, 0), B = options(st, 1); return { A, B, M: A.map(a => B.map(b => worth(judge(st, [a, b])))) }; };
 // 読み合いを解く：互いに、相手に読まれても損をしない混ぜ方へ近づけていく
 export function solve(M, it = 700) {

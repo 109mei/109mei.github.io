@@ -1,32 +1,32 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=1224205735';
-import './looks_a.js?v=1224205735'; import './looks_b.js?v=1224205735'; import './looks_c.js?v=1224205735';
-import { shared } from './shared.js?v=1224205735';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224205735';
-import { bones, ANKLE } from './bones.js?v=1224205735';
-import { pistol } from './pistol.js?v=1224205735';
-import { MORE, reskin, pivots, bendTorso } from './torso.js?v=1224205735';
-import { KEYS, K } from './keys.js?v=1224205735';
-import { makeSword, BLADE } from './blades.js?v=1224205735';
-import { around } from './around.js?v=1224205735';
-import { ARMS } from './arms.js?v=1224205735';
-import { Arm, PALM, HAND } from './limb.js?v=1224205735';
-import { Hand, loadHand, grip } from './hand.js?v=1224205735';
-import { frame, warp, BUILD_OF } from './build.js?v=1224205735';
-import { Head, headGeo, bare } from './head.js?v=1224205735'; // 顔と髪
-import { lash } from './lash.js?v=1224205735';
+import { LOOKS } from './looks.js?v=1224213634';
+import './looks_a.js?v=1224213634'; import './looks_b.js?v=1224213634'; import './looks_c.js?v=1224213634';
+import { shared } from './shared.js?v=1224213634';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224213634';
+import { bones, ANKLE } from './bones.js?v=1224213634';
+import { pistol } from './pistol.js?v=1224213634';
+import { MORE, reskin, pivots, bendTorso } from './torso.js?v=1224213634';
+import { KEYS, K } from './keys.js?v=1224213634';
+import { makeSword, BLADE } from './blades.js?v=1224213634';
+import { around } from './around.js?v=1224213634';
+import { ARMS } from './arms.js?v=1224213634';
+import { Arm, PALM, HAND } from './limb.js?v=1224213634';
+import { Hand, loadHand, grip } from './hand.js?v=1224213634';
+import { frame, warp, BUILD_OF } from './build.js?v=1224213634';
+import { Head, headGeo, bare } from './head.js?v=1224213634'; // 顔と髪
+import { lash } from './lash.js?v=1224213634';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224205735', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224213634', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); BONES.push(...MORE); /* 胴の骨を足す（torso.js） */ await hand; prepare();
 }
 // 髪の揺れ方：[元の垂れ方から曲がる大きさ, 揺れの速さ]。長くおろした髪は小さく、束ねた髪や布の尾は大きくなびく
 const STRAND = { hairNo: [.52, 11], hairD: [.50, 11.5], hair_cyan: [.36, 13], hair_mint: [.70, 11], hairMage: [.86, 9.5], hairC: [.85, 11.5], hairAz: [.80, 12], hairR: [1.25, 12], hairCo: [1.2, 12], hairTe: [.9, 12], hairSepia: [.55, 13], hair_gris: [1.2, 12] };
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224205735`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224213634`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
@@ -101,7 +101,8 @@ export class Fighter {
     const now = ['base', look.wear, ...(hd ? [] : [look.hair])].map(n => tm.bake(fit(n, n === 'base' ? look.wear : ''))); this.runs = now.map(q => q.run).filter(Boolean); // いまの形を解く計算（WebGPU のとき。toon.js）
     this.meshes = now.flatMap(q => [tm.body, tm.line].map((mt, i) => { const m = new THREE.Mesh(q.geo, mt); m.frustumCulled = m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.castShadow = !i; scene.add(m); return m; }));
     if (back) for (const q of now) { const m = new THREE.Mesh(q.geo, tm.depth); m.frustumCulled = false; back.add(m); (this.depths ||= []).push(m); }
-    this.ghost = new Ghost(scene, ['base', look.wear, ...(hd ? [] : [look.hair])].map(n => fit(n)), inv, look); hd?.join(this, scene, back, ghostMaterial);
+    const haunt = () => new Ghost(scene, ['base', look.wear, ...(hd ? [] : [look.hair])].map(n => fit(n)), inv, look); this.ghost = haunt(); hd?.join(this, scene, back, ghostMaterial);
+    this.echo = () => { const g = haunt(); hd?.haunt(g, scene, ghostMaterial); return g; }; // 残像を、もう一枚
     this.sword = makeSword(lookName.replace('2', ''), W); scene.add(this.sword); this.sword.matrixAutoUpdate = false; if (W.dual) { this.off = makeSword(lookName.replace('2', ''), W, -1); scene.add(this.off); this.off.matrixAutoUpdate = false; this.tip2 = V(); this.base2 = V(); this.clock = 0; this.past = []; } // off=左手の刃
     this.hands = {}; this.fingers = {}; for (const k of 'RL') { const w = k === 'L' && this.off || this.sword, h = this.fingers[k] = new Hand(k, tm.hand, grip(w, this.yc[k], W.punch), { glove: look.glove ? 7 : 0, half: look.glove === .5 }), q = this.hands[k] = h.mesh; scene.add(q); if (back) { back.add(h.back); (this.depths ||= []).push(h.back); } } // 手（hand.js）。hands=描く物 fingers=指の動き。looks の glove：1=指先まで手袋 .5=指先の出る手袋
     this.gun = this.W.id === 'rapier' ? pistol(scene) : null;

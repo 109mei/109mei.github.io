@@ -2,12 +2,12 @@
 // 形は build/style.py が書き出す（髪の房と、顔の右半分の格子）。塗りの式は gl/face.js・gl/hair.js、人ごとの違いは looks_face.js、調べたことは docs/face.md
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, distance, dot, exp, float, fwidth, instanceIndex, int, length, max, min, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=1224205735';
-import { mat, num, v2, v3, v4 } from './tsl.js?v=1224205735';
-import paint from './gl/toon.js?v=1224205735';
-import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=1224205735';
-import { strands } from './gl/hair.js?v=1224205735';
-import { faceOf } from './looks_face.js?v=1224205735';
+import { shared, gpu } from './shared.js?v=1224213634';
+import { mat, num, v2, v3, v4 } from './tsl.js?v=1224213634';
+import paint from './gl/toon.js?v=1224213634';
+import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=1224213634';
+import { strands } from './gl/hair.js?v=1224213634';
+import { faceOf } from './looks_face.js?v=1224213634';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = x => float(x), ss = (a, b, x) => a < b ? smoothstep(a, b, x) : F(1).sub(smoothstep(b, a, x)), sst = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clp = (x, a, b) => Math.min(b, Math.max(a, x));
 const HEAD = V(-.004, 1.53, 0), NECK = V(-.012, 1.44, 0); // 作ったときの体の、頭と首の骨の場所
 /* ---------- 形 ---------- a(名)=書き出した配列。j.head=[段,列]：顔の右半分の格子から、左半分・三角形・面の向き・骨の重みを作って、髪の網の後ろにつなぐ
@@ -112,8 +112,12 @@ export class Head {
   // 剣士 f に取り付ける：塗り・線・奥行きの網、残像
   join(f, scene, back, ghostMaterial) {
     const add = (g, m, to, L) => { const o = new THREE.Mesh(g, m); o.frustumCulled = o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; to.add(o); L.push(o); return o; }; add(this.now, this.body, scene, f.meshes).castShadow = true; add(this.now, this.line, scene, f.meshes); if (back) add(this.now, this.depth, back, f.depths ||= []);
-    const g = f.ghost, A = this.geo.attributes, q = new THREE.BufferGeometry(), bones = this.bones.map(() => { const o = new THREE.Bone(); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), skel = new THREE.Skeleton(bones, this.inv), m = ghostMaterial(this.look, skel), go = g.go.bind(g), up = g.update.bind(g), a = m.uniforms, b = g.m.uniforms; for (const k of ['position', 'normal', 'aX', 'skinIndex', 'skinWeight']) q.setAttribute(k, A[k]); q.setAttribute('aP', A.position); q.setAttribute('aN', A.normal); q.setIndex(this.geo.index); const o = add(q, m, scene, g.ms); o.renderOrder = 4; o.visible = false;
-    g.go = w => { go(w); bones.forEach((x, i) => x.matrixWorld.copy(this.bones[i].matrixWorld)); skel.update(); a.s.value = b.s.value; a.uDrift.value.copy(b.uDrift.value); a.t.value = 0; }; g.update = dt => { up(dt); a.t.value = b.t.value; }; this.f = f;
+    this.f = f; this.haunt(f.ghost, scene, ghostMaterial);
+  }
+  // 残像 g に、頭と髪も写るようにする
+  haunt(g, scene, ghostMaterial) {
+    const add = (g, m, to, L) => { const o = new THREE.Mesh(g, m); o.frustumCulled = o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; to.add(o); L.push(o); return o; }, A = this.geo.attributes, q = new THREE.BufferGeometry(), bones = this.bones.map(() => { const o = new THREE.Bone(); o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; }), skel = new THREE.Skeleton(bones, this.inv), m = ghostMaterial(this.look, skel), go = g.go.bind(g), up = g.update.bind(g), a = m.uniforms, b = g.m.uniforms; for (const k of ['position', 'normal', 'aX', 'skinIndex', 'skinWeight']) q.setAttribute(k, A[k]); q.setAttribute('aP', A.position); q.setAttribute('aN', A.normal); q.setIndex(this.geo.index); const o = add(q, m, scene, g.ms); o.renderOrder = 4; o.visible = false;
+    g.go = w => { go(w); bones.forEach((x, i) => x.matrixWorld.copy(this.bones[i].matrixWorld)); skel.update(); a.s.value = b.s.value; a.uDrift.value.copy(b.uDrift.value); a.t.value = 0; }; g.update = dt => { up(dt); a.t.value = b.t.value; };
   }
   /* ---- 表情 ---- name=FACES の名 sec=続く秒数（すぎると、ふだんの顔へ戻る） */
   face(name, sec = .6) { if (!FACES[name]) return; this.mood = name; this.moodT = sec; }

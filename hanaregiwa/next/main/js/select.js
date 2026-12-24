@@ -1,10 +1,10 @@
 // キャラを選ぶ画面。左（縦長では上）に本人が構えて立ち、右（下）に顔の札と、その人の戦い方・間合い・特徴・技が出る。押すとすぐ替わり、「決定」で閉じる
-import { CAST, IDS } from './cast.js?v=1224205735';
-import { MOVES, OWN } from './rules.js?v=1224205735';
-import { tell, bars } from './info.js?v=1224205735';
-import { mark, bead } from './ui.js?v=1224205735';
+import { CAST, IDS } from './cast.js?v=1224213634';
+import { MOVES, OWN } from './rules.js?v=1224213634';
+import { tell, bars } from './info.js?v=1224213634';
+import { mark, bead } from './ui.js?v=1224213634';
 const $ = q => document.querySelector(q), ROW = [['k', 'atk'], ['t', 'atk'], ['f', 'atk'], ['g', 'ga'], ['s', 'ga'], ['z', 'ga']];
-export const face = id => `assets/face_${id}.webp?v=1224205735`;
+export const face = id => `assets/face_${id}.webp?v=1224213634`;
 export class Select {
   // on={ pick(id) 押された人に替える, done() 閉じる }
   constructor(on) {

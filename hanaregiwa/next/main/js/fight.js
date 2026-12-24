@@ -1,16 +1,16 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=1224205735';
-import { ARMS } from './arms.js?v=1224205735';
-import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf } from './rules.js?v=1224205735';
-import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224205735';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=1224205735';
-import { ACTS } from './acts.js?v=1224205735';
-import { kick, clutch, toss } from './acts_lib.js?v=1224205735';
-import { lure, guard, FAR as SPACE } from './guard.js?v=1224205735';
-import { sin, cos, atan2, hypot } from './dm.js?v=1224205735';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224205735';
-export * from './rules.js?v=1224205735'; export { pose };
+import { KEYS, K } from './keys.js?v=1224213634';
+import { ARMS } from './arms.js?v=1224213634';
+import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=1224213634';
+import { weave, sample, stand as pair_, view, plan, kin, pts, sink, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=1224213634';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=1224213634';
+import { ACTS } from './acts.js?v=1224213634';
+import { kick, clutch, toss } from './acts_lib.js?v=1224213634';
+import { lure, guard, FAR as SPACE } from './guard.js?v=1224213634';
+import { sin, cos, atan2, hypot } from './dm.js?v=1224213634';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=1224213634';
+export * from './rules.js?v=1224213634'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき
@@ -27,6 +27,8 @@ export function home(w, s) { // 向かい合って構えた、基準の姿勢（
 }
 const MID = { room: [RULE.cells / 2 - 1, RULE.cells / 2 - 1], d: 2, flip: 0 }; // ラウンドの始まり：2歩離れて向かい合う
 export const start = (w = ['kata', 'kata'], sp = [RULE.sp0, RULE.sp0], at = MID, og = [0, 0]) => { const s = { ...MID, ...at }; return { p: home(w, s), w, sp: sp.slice(), life: w.map(lifeOf), fall: [0, 0], back: [0, 0], og: og.slice(), q: w.map(a => OWN[a]?.s || 0), room: s.room.slice(), d: s.d, flip: s.flip, off: 0, b: [1, 1], bound: false }; };
+// 罠のマスの場所（x）。手前から RULE.trap 個。人の細かいずれ（off）によらず、床の決まった所
+export const netX = (s, i) => { const k = netAt(s, i); if (k === null) return null; const f = facing(s, i), n = .10 * poles(s.w), lim = EDGE - HALF + n, x = -f * (lim - s.room[i] * STEP); return Array.from({ length: RULE.trap }, (_, q) => x + f * (gapOf(s.w) + (k + q) * STEP)); };
 export const facing = (s, i) => (i ^ (s.flip ? 1 : 0)) ? -1 : 1; // その人が向く方（右なら1）
 /* ---------- 時間 ---------- 決まりの速さ v を、秒に直す。走る歩数ぶんは、足が運べるだけの時間を足す */
 const LOOK = .15, UNIT = .027, RUN = .115, secs = (T, a, z) => LOOK + UNIT * (T - RULE.step * a) + RUN * a + (z ? .13 : 0);
@@ -126,18 +128,18 @@ class Line {
 export function bout(st, ids, o = {}) {
   const R = judge(st, ids), w = st.w, r = { ...R, w, bound: false, b: [1, 1], k: [1, 1], out: [false, false], lag: [0, 0], ev: [], log: [], near: [[9, 0, null], [9, 0, null]], hit: 0, dead: [0, 0], blow: [null, null], free: [0, 0], was: { room: st.room, d: st.d, flip: st.flip } }; if (o.light) return r;
   const g0 = home(w, st), g1 = home(w, { ...R, off: 0 }), y0 = [0, 1].map(i => facing(st, i) < 0 ? 180 : 0), y1 = [0, 1].map(i => facing(R, i) < 0 ? 180 : 0), L = [0, 1].map(i => new Line(st.p[i], ARMS[w[i]], y0[i], g0[i][K.rx])), fwd = i => L[i].s, ev = r.ev, say = (t, type, who, a = {}) => ev.push({ t: max(.004, t), type, who, v: 1, ...a });
-  const M = ids.map((id, i) => isHit(w[i], id) && R.trap !== i ? R.m[i] : null), C = ids.map((id, i) => typeOf(w[i], id) === 'C'), big = i => isTech(ids[i]) && ids[i] !== 'z' && /[HDJN]/.test(M[i]?.ty || ''), swapped = R.flip !== (st.flip || 0), done = [0, 0], runs = [0, 0], cutAt = [9, 9], sunk = [9, 9], held = [0, 0]; // held=そのままの姿で次へ（崩れ・背中）
+  const snared = [0, 1].map(i => R.how[i] === 'trap' ? .24 + .10 * R.adv[i] : 0), M = ids.map((id, i) => isHit(w[i], id) && !snared[i] ? R.m[i] : null), C = ids.map((id, i) => typeOf(w[i], id) === 'C'), big = i => isTech(ids[i]) && ids[i] !== 'z' && /[HDJN]/.test(M[i]?.ty || ''), swapped = R.flip !== (st.flip || 0), done = [0, 0], runs = [0, 0], cutAt = [9, 9], sunk = [9, 9], held = [0, 0]; // held=そのままの姿で次へ（崩れ・背中）
   const dc = max(0, st.d + R.ret[0] + R.ret[1] - R.adv[0] - R.adv[1]); // 当たるときの間
   /* 1) いつ当たるか */
   const at = M.map((m, i) => m ? secs(R.T[i], R.want[i], ids[i] === 'z') : 0), both = M[0] && M[1], lead = both ? R.how[0] === 'hit' && R.how[1] !== 'hit' || R.how[0] === 'trade' ? 0 : R.how[1] === 'hit' || R.how[1] === 'trade' ? 1 : -1 : -1;
-  if (R.trap >= 0) at[1 - R.trap] = max(at[1 - R.trap] && .56, at[1 - R.trap]); // 罠にかけた人の攻めは、相手が崩れてから届く
+  for (const i of [0, 1]) if (snared[1 - i] && at[i]) at[i] = max(at[i], snared[1 - i] + .22); // 罠にかけた人の攻めは、相手が崩れてから届く
   if (both && R.how[0] === 'clash') at[0] = at[1] = max(...at); else if (lead >= 0) { const l = 1 - lead, whiff = R.want[l] && R.adv[l] === R.want[l] && dc > reachOf(M[l], w[1 - l]); at[l] = max(at[l], at[lead] + (R.how[lead] === 'trade' ? .15 : whiff ? 0 : .05)); }
   let end = both ? max(...(lead >= 0 && R.how[lead] !== 'trade' ? [at[lead]] : at)) : at[0] || at[1] || .30;
   /* 2) それぞれの手を出す。攻めは、足りない分を走り込みで詰める。守る側は、来る手の時刻と形に合わせる */
   const A = M.map((m, i) => { if (!m) return null; const hits = /hit|trade|clash/.test(R.how[i]) || /parry|evade|counter/.test(R.how[1 - i]) || R.how[i] === 'cut' && dc <= reachOf(m, w[1 - i]), gap = gapOf(w, hits ? dc : min(dc, reachOf(m, w[1 - i]))), q = fit(motion(w, i, ids[i], gap), at[i]); return { ...q, gap, X: q.X, hits }; });
   const foeOf = i => A[1 - i], hot = i => at[1 - i] || 0; let zs = 1;
   r.m = ids.map((id, i) => { const j = 1 - i, F = foeOf(i), c = hot(i); if (A[i]) return A[i]; if (id === '_') return { kind: 'step', hold: 1, s: 0, hit: 9, keys: [{ t: .7 }], ev: [], W: L[i].W };
-    if (R.trap === i) { const m = motion(w, i, id, gapOf(w)); return { kind: 'step', s: 0, hit: 9, caught: .34, keys: m.keys.filter(k => k.t < m.hit * .8).map(k => ({ ...k, t: min(.30, k.t * .8) })), ev: [[.05, 'cloth'], [.20, 'step', .8]], W: L[i].W }; } // 罠にかかる：踏みこみかけた所で止まる
+    if (snared[i]) { const m = motion(w, i, id, gapOf(w)); return { kind: 'step', s: 0, hit: 9, caught: snared[i], keys: m.keys.filter(k => k.t < m.hit * .8).map(k => ({ ...k, t: min(.30, k.t * .8) })), ev: [[.05, 'cloth'], [.20, 'step', .8]], W: L[i].W }; } // 罠にかかる：踏みこみかけた所で止まる
     if (/[UW]/.test(typeOf(w[i], id))) { const m = ACTS[w[i]][id](view(rig(w, gapOf(w, st.d)), i)); return { ...(L[i].W.mir && !m.raw ? side(L[i].W, m) : m), kind: 'step', hit: 9, W: L[i].W }; } // 構え・罠を置く
     if (id === 'x') { const th = c || .42, m = R.leap === i ? leapOver(th, abs(g1[i][K.rx] - g0[i][K.rx]), st.room[i] <= 0) : sidestep(L[i].W, F, th, zs, R.ret[i] * STEP); return { ...m, W: L[i].W }; }
     if (id === 'b') { const m = line(plan(view(rig(w, gapOf(w, min(1, st.d))), i), 'b', null)), xs = max(.01, ...m.keys.map(k => abs(k.x || 0))), one = R.ret[i] ? STEP : .18; m.keys = m.keys.map(k => k.x === undefined ? k : { ...k, x: k.x / xs * one }); return { ...m, W: L[i].W }; }
@@ -149,7 +151,7 @@ export function bout(st, ids, o = {}) {
     const m = r.m[i], y = wrap(st.p[i][K.ry] - y0[i]); if (abs(y) < 40 || m.hold) return m; const dt = .13, T = A[i] ? t => t > m.hit ? t : dt + t * max(.3, (m.hit - dt) / m.hit) : t => t + (m.hit < 9 ? min(dt, max(0, m.hit - .12)) * max(0, 1 - t / m.hit) : dt * .6), k0 = { t: dt * .9, x: 0, y: y * .34, hy: .78, hp: 10, sp: 12, np: -10, nw: 0, fl: [-.28, -.15, -40, 10], fr: [.20, .15, 12, 0] };
     const ks = m.keys.map(q => ({ ...q, t: T(q.t) })).filter(q => q.t > dt + .01); if (!ks.length) return m; ks[0] = { ...ks[0], y: ks[0].y ?? 0 }; return { ...m, ...(m.toss ? { toss: T(m.toss) } : {}), keys: [k0, ...ks] }; };
   for (const i of [0, 1]) { const id = ids[i]; if (id === '_') { if (st.fall?.[i]) L[i].lay(0, weave(st.p[i], [st.p[i][K.rx], 0, y0[i]], [{ t: .01 }])); else L[i].home(0, g0[i], y0[i], .3); continue; }
-    const m = r.m[i] = turning(i), X = A[i] ? R.adv[i] * STEP + A[i].X : id === 'b' && R.ret[i] > 1 ? -(R.ret[i] - 1) * STEP : R.trap === i ? STEP : 0; L[i].play(m, 0, X ? A[i] || R.trap === i ? { a: m.from ?? .03, b: R.trap === i ? .32 : max(.16, at[i] - .07), X } : { a: .05, b: .40, X } : null); }
+    const m = r.m[i] = turning(i), X = A[i] ? R.adv[i] * STEP + A[i].X : id === 'b' && R.ret[i] > 1 ? -(R.ret[i] - 1) * STEP : snared[i] ? R.adv[i] * STEP + (g0[i][K.rx] - (st.off || 0) - st.p[i][K.rx]) * fwd(i) : 0; L[i].play(m, 0, X ? A[i] || snared[i] ? { a: m.from ?? .03, b: snared[i] ? snared[i] - .02 : max(.16, at[i] - .07), X } : { a: .05, b: .40, X } : null); }
   // 相手が動いた分だけ、当たる所へ合わせ直す
   for (const i of [0, 1]) { const m = A[i]; if (!m || !m.hits || m.toss || R.how[i] === 'cut') continue; const j = 1 - i, t = at[i], s = fwd(i), sa = sz(w[i]), sd = sz(w[j]); if (sa !== sd && /hit|trade/.test(R.how[i])) { const y = m.kind === 'kick' ? .86 : 1.14, k = SCALE[sa]; L[i].aim((SCALE[sd] * (y + .75 * LEGS[sd]) - k * (y + .75 * LEGS[sa])) / k, t, m); } const Y = L[i].S.at(-1).aim, ch = chest(L[j].at(t), L[j].W), off = m.kind === 'grab' ? .20 : m.kind === 'kick' ? .12 : m.kind === 'body' ? .24 : m.kind === 'thrust' ? -.03 : .02, met = /parry|counter/.test(R.how[j]), pt = met ? L[i].at(t) : null, gap = R.how[j] === 'evade' ? 0 : met ? (ch[0] - s * SPACE(L[j].W) * SCALE[sd] - (m.kind === 'kick' ? sole(pt, L[i].W, m.foot) : /grab|body/.test(m.kind) ? palm(pt, s < 0, L[i].W) : tip(pt, L[i].W, m.kind === 'thrust' ? .80 : .72))[0]) * s : (ch[0] - s * off - front(L[i].at(t), L[i].W, m, s)) * s; if (abs(gap) > .02) { const X = R.adv[i] * STEP + A[i].X + clamp(gap, -.9, 2.6); L[i].play(r.m[i], 0, { a: m.from ?? .03, b: max(.16, t - .07), X }); if (Y) L[i].S.at(-1).aim = Y; } }
   for (const i of [0, 1]) if (R.over[i] && A[i]) { const j = 1 - i; L[i].aim(.34 / SCALE[sz(w[i])], at[i], { kind: 'cut' }); L[j].duck = at[i]; r.log.push('over' + i); say(at[i] - .02, 'over', j); }
@@ -193,7 +195,7 @@ export function bout(st, ids, o = {}) {
     if (C[i] && h !== 'counter') say(.06, 'lure', i, { T: c || .5 });
     if (R.gain[i]) say(h === 'parry' || h === 'evade' ? c + .10 : max(.34, c + .06), 'gain', i); if (R.own[i]) say((h === 'counter' ? (r.m[i].hit || c) : max(at[i], c, .30)) + .06, 'own', i, { up: R.own[i] === 2, q: R.q[i], q0: R.q0[i] });
   }
-  if (R.trap >= 0) { const j = R.trap, i = 1 - j, t = .34; say(t, 'trap', i, { pos: [L[j].at(t)[K.rx], .05, 0] }); kneel(j, t); }
+  for (const j of [0, 1]) if (snared[j]) { const t = snared[j]; say(t, 'trap', 1 - j, { pos: [L[j].at(t)[K.rx], .05, 0] }); if (!r.dead[j] && !(R.push[1 - j] < 0 || R.fly === j)) kneel(j, t); }
   for (const i of [0, 1]) { const j = 1 - i; if (R.self[i]) hurt(i, .10, R.self[i], { kind: 'cut', self: 1 }); if (!R.ring[i]) continue; const own = r.m[i].toss, t = own ? min(.16, own * .7) : .28, blocked = R.ring[i] === 2; say(.02, 'home', i, { t1: t, t2: own ? own - .02 : t + .20, end: blocked ? 'off' : 'hit', to: chest(L[j].at(t), L[j].W) }); if (!blocked && !r.dead[j]) hurt(j, t, 1, { kind: 'thrust', ring: 1, solo: 1 }); }
   for (const i of [0, 1]) { const m = r.m[i], j = 1 - i, t0 = m.toss; if (!t0 || cutAt[i] <= t0) continue; // 飛び道具：手を離れた所から、当たる所まで
     const from = m.fly && m.fly !== 'shot' ? tip(L[i].at(t0), L[i].W, .4) : palm(L[i].at(t0), fwd(i) < 0, L[i].W), h = R.how[j], me = R.how[i], hot_ = h === 'parry' || h === 'counter' || me === 'clash', far = at[i], hitP = ev.find(e => e.pos && (hot_ ? /^(parry|clash)$/ : /^(graze|cut|armor)$/).test(e.type) && abs(e.t - at[i]) < .03)?.pos, to = hitP ? hitP.slice() : [chest(L[j].at(far), L[j].W)[0], 1.18, 0]; say(t0, 'toss', i, { from, to, t1: far, end: hot_ ? 'off' : hitP ? 'hit' : h === 'evade' ? 'past' : 'gone', wall: facing(st, i) * EDGE, ...(m.fly === 'shot' ? { x: 'shot' } : m.fly ? { x: m.fly, t2: w[i] === 'chakram' && ids[i] === 't' ? 1e6 : max(far + .12, m.back || far + .30) } : {}) }); } // x=飛ぶもの（書かなければ、投げナイフ） t2=手もとへ戻る時刻

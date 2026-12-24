@@ -1,4 +1,4 @@
-import { MOVES } from './moves.js?v=1224205735';
+import { MOVES } from './moves.js?v=1224213634';
 // キャラの名簿。人が変わると、武器・構え・技・特徴が全部変わる（中身は moves.js と acts_*.js）
 // easy=使いやすさ（3がやさしい） range=得意な間合い say=戦い方 good=得意 bad=苦手
 export const CAST = {
@@ -13,7 +13,7 @@ export const CAST = {
   terra: { name: 'テラ', arm: 'axe', armName: '大斧', crest: '8', easy: 2, range: '近い', say: '打たれるほど怒りがたまり、斧が重くなる。攻めを受けながら、跳びこんで叩き割る。', good: '打たれてからの大きな一撃', bad: '離れて削られること' },
   noir: { name: 'ノワール', arm: 'scythe', armName: '大鎌', crest: '9', easy: 1, range: '中くらい', say: '引き寄せて、背中を刈る。相手を傷つけるたびに魂が集まり、体力も戻る。', good: '背中からの一撃', bad: 'すばやく動く相手' },
   olive: { name: 'オリーブ', arm: 'halberd', armName: 'ハルバード', crest: 'a', easy: 2, range: '遠い', say: '鎧で受けながら、押し返して離す。自分の間合いに、何度でも戻せる。', good: '守って間合いを戻すこと', bad: 'くっつかれること' },
-  mage: { name: 'マゼンタ', arm: 'whip', armName: '蛇腹剣', crest: 'b', easy: 1, range: 'とても遠い', say: '足もとに罠を張り、だれよりも遠くから打つ。近づく相手は、巻きつけて崩す。', good: '遠い間合いと罠', bad: 'くっつかれること' },
+  mage: { name: 'マゼンタ', arm: 'whip', armName: '蛇腹剣', crest: 'b', easy: 1, range: 'とても遠い', say: '目の前に罠を張り、だれよりも遠くから打つ。近づく相手は、巻きつけて崩す。', good: '遠い間合いと罠', bad: 'くっつかれること' },
   sepia: { name: 'セピア', arm: 'dagger', armName: 'ダガー', crest: 'c', easy: 2, range: 'とても近い', say: 'かわすと闇に隠れ、次の一撃は防げない。一瞬でふところへ入る。', good: 'かわしてからの一刺し', bad: '長い武器に近づくまで' },
   amber: { name: 'アンバー', arm: 'claw', armName: 'クロー', crest: 'd', easy: 2, range: '近い', say: '上から跳びかかる。当て続けるほど、爪が速くなる。', good: '攻めを止めないこと', bad: '落ち着いて弾く相手' },
   russet: { name: 'ラセット', arm: 'hatchet', armName: '双斧', crest: 'e', easy: 2, range: '中くらい', say: 'ゲージの代わりに、自分の血を払って暴れる。体力が減るほど強くなる。', good: '追いこまれてからの逆転', bad: '体力が多いうちの打ち合い' },
