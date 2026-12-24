@@ -2,10 +2,10 @@
 // 手は、先に「封をした印」だけを渡し、二人とも決めてから中身を明かす。相手が選び終わるまでは、何度でも選びなおせる（封に番号 r をつけて、渡しなおす）
 // どの封で決まりにするかは、先に部屋へ来た人が決めて知らせる（l）。そのときには両方の封が渡っているので、相手の手を見てから変えることはできない。時間の制限はない
 // 斬り合いの結果は、二人の端末がそれぞれ同じ計算をして出す（dm.js のおかげで、どのブラウザでも同じ数になる）。念のため、毎回照らし合わせる
-import { Link, digest } from './net.js?v=12240856';
-import { start, bout, after, resume, settled } from './fight.js?v=12240856';
-import { turnState, turnClip } from './turn.js?v=12240856';
-import { CAST, IDS } from './cast.js?v=12240856';
+import { Link, digest } from './net.js?v=12240904';
+import { start, bout, after, resume, settled } from './fight.js?v=12240904';
+import { turnState, turnClip } from './turn.js?v=12240904';
+import { CAST, IDS } from './cast.js?v=12240904';
 export const VER = '11'; // 計算や決まりを変えたら上げる。版の違う二人は、同じ部屋で会えない
 const MOVES = 'ktfhxbgsz_', int = (x, m = 1e6) => Number.isInteger(x) && x >= 0 && x <= m, salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const sum = s => { const f = v => Math.round(v * 1e4) || 0, L = [s.pos, ...s.life, ...s.sp, ...s.og, ...s.fall, ...s.p.flatMap(p => Array.from(p, f))]; let h = 2166136261; for (const v of L) h = Math.imul(h ^ v, 16777619); return h >>> 0; };
@@ -22,6 +22,9 @@ export class Online {
   ready(b) { if (!this.foe || this.play) return; this.me.ready = b; this.send({ t: 'go', b }); this.on.lobby(); this.both(); }
   // 勝負が終わった：ロビーへ戻って、キャラを選び直せるようにする。先に戻った友達の「よし」やキャラの変更は、消さずに残しておく
   done() { if (!this.play) return; this.play = false; this.me.ready = false; this.mine = null; this.on.lobby(); this.both(); }
+  // 途中でやめて、二人ともロビーへ戻る（部屋には、いたまま）
+  stop() { if (!this.play) return; this.send({ t: 'q', g: this.g }); this.halt(); }
+  halt() { this.play = false; this.me.ready = false; if (this.foe) this.foe.ready = false; Object.assign(this, { mine: null, lock: null }); }
   both() { if (!this.first || !this.me.ready || !this.foe?.ready || this.play) return; const p = [this.me.w, this.foe.w]; this.send({ t: 'start', g: this.g + 1, p }); this.begin(this.g + 1, p); }
   begin(g, p) { const i = this.first ? 0 : 1; Object.assign(this, { g, n: 0, play: true, mine: null, lock: null, told: {}, rev: 0, sp: [0, 0], arms: p.map(w => CAST[w].arm) }); this.me = { w: p[i], ready: false }; this.foe = { w: p[1 - i], ready: false }; for (const k in this.box) if (+k.split('.')[0] < g) delete this.box[k]; this.on.start([this.me.w, this.foe.w]); }
   /* ---- 一合 ---- */
@@ -50,6 +53,7 @@ export class Online {
       const b = this.box[d.k], l = d.t === 'l'; if (!b || b.m || l === this.first || (l ? this.lock || !this.told[d.b] : !this.lock)) return; const r = l ? d.a : this.lock.b; if (!b.h[r] || await digest(`${d.k}|${r}|${d.m}|${d.e}|${d.s}`) !== b.h[r]) return console.warn('封と中身が違う'); if (d.k !== this.key || b.m) return;
       if (l) { this.lock = { a: d.a, b: d.b }; const q = this.told[d.b]; this.send({ t: 'r', k: d.k, m: q.m, e: q.e, s: q.s }); } Object.assign(b, { m: d.m, e: d.e }); this.step(); }
     else if (d.t === 'f' && d.k === this.key && Array.isArray(d.s?.p)) { this.st = { ...d.s, p: d.s.p.map(p => Float64Array.from(p)) }; this.last = null; this.fixed = true; this.on.fix(this.see(this.st)); this.step(); }
+    else if (d.t === 'q' && d.g === this.g && this.play) { this.halt(); this.on.back(); }
     else if (d.t === 'bye') { const was = this.play; this.link?.close(); this.join(); this.on.gone(was); }
   }
 }

@@ -1,24 +1,24 @@
 // 進行・カメラ・画面。決まりと動きは fight.js、相手の考えは ai.js
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { helpHTML } from './help.js?v=12240856';
-import { infoHTML } from './info.js?v=12240856';
-import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240856';
-import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240856';
-import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240856';
-import { wrap, kin, pts } from './duel.js?v=12240856';
-import { finale } from './scene.js?v=12240856';
-import { ARMS as WPN } from './arms.js?v=12240856';
-import { makeStage } from './stage.js?v=12240856';
-import { FX } from './fx.js?v=12240856';
-import { Sound } from './audio.js?v=12240856';
-import { Foe, LEVELS, loadMind } from './ai.js?v=12240856';
-import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240856';
-import { Knives } from './knife.js?v=12240856';
-import { Cutin } from './cutin.js?v=12240856';
-import { lessons, dummy } from './keiko.js?v=12240856';
-import { Online } from './online.js?v=12240856';
-import { canNet, newRoom, tidy } from './net.js?v=12240856';
+import { helpHTML } from './help.js?v=12240904';
+import { infoHTML } from './info.js?v=12240904';
+import { Hand, Words, Gauge, ink, loadIcons, write, logo, wipe, setCalm } from './ui.js?v=12240904';
+import { Fighter, meet, loadBody, loadLook, shared, KEYS, K, BLADE } from './fighter.js?v=12240904';
+import { start, bout, after, resume, settled, menu, options, pose, room as spare, ready, intro, LIFE, SLOT, RULE, ATTACK, COST, isTech, EDGE } from './fight.js?v=12240904';
+import { wrap, kin, pts } from './duel.js?v=12240904';
+import { finale } from './scene.js?v=12240904';
+import { ARMS as WPN } from './arms.js?v=12240904';
+import { makeStage } from './stage.js?v=12240904';
+import { FX } from './fx.js?v=12240904';
+import { Sound } from './audio.js?v=12240904';
+import { Foe, LEVELS, loadMind } from './ai.js?v=12240904';
+import { CAST, IDS, HUE, looks, crestOf } from './cast.js?v=12240904';
+import { Knives } from './knife.js?v=12240904';
+import { Cutin } from './cutin.js?v=12240904';
+import { lessons, dummy } from './keiko.js?v=12240904';
+import { Online } from './online.js?v=12240904';
+import { canNet, newRoom, tidy } from './net.js?v=12240904';
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), Q = new URLSearchParams(location.search);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('hanaregiwa.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('hanaregiwa.' + k, JSON.stringify(v)); } catch { } } };
 let calm = store.get('calm', matchMedia('(prefers-reduced-motion:reduce)').matches); setCalm(calm);
@@ -35,9 +35,9 @@ function size() { W = innerWidth; H = innerHeight; R.setPixelRatio(ratio); R.set
 function draw() { shared.uScr.value.z = cam.projectionMatrix.elements[5] * R.domElement.height / 2; shared.uCam.value.set(cam.near, cam.far); R.info.render.frame++; /* 影を描いたあとは、骨の更新が飛ばされて一コマ遅れるため、番号を進めておく */ R.setRenderTarget(dep); R.render(back, cam); R.setRenderTarget(null); R.render(scene, cam); cut?.draw(cam); }
 addEventListener('resize', () => { size(); if (F && S.phase === 'title') { half = .2; shot(shots.title()); } else if (F && playing()) measure(); });
 /* ---------- 状態 ---------- */
-const S = { phase: 'load', who: (w => Array.isArray(w) && w.length === 2 && w.every(x => CAST[x]) ? w : ['kuro', 'shiro'])(store.get('who', null)), st: null, pick: [null, null], buf: [null, null], won: [0, 0], pace: 1, think: 0, first: null, mode: 'solo', level: store.get('level', 0), clip: null, t: 0, press: [0, 0], pp: [0, 0], pv: [0, 0], str: 0, c: 0, foe: null, blood: store.get('blood', true), n: 0, turns: 0, bl: 1, blT: .2, from: null, next: null, tail: null, show: null, tech: [0, 0], alt: 1 };
-const buzz = p => { if (S.clip?.again) return; try { navigator.vibrate?.(p); } catch { } };
-snd.on = store.get('sound', true); snd.music = store.get('music', true);
+const S = { phase: 'load', who: (w => Array.isArray(w) && w.length === 2 && w.every(x => CAST[x]) ? w : ['kuro', 'shiro'])(store.get('who', null)), st: null, pick: [null, null], buf: [null, null], won: [0, 0], pace: 1, think: 0, first: null, mode: 'solo', level: store.get('level', 0), clip: null, t: 0, press: [0, 0], pp: [0, 0], pv: [0, 0], str: 0, c: 0, foe: null, blood: store.get('blood', true), buzz: store.get('buzz', true), n: 0, turns: 0, bl: 1, blT: .2, from: null, next: null, tail: null, show: null, tech: [0, 0], alt: 1 };
+const buzz = p => { if (S.clip?.again || !S.buzz) return; try { navigator.vibrate?.(p); } catch { } };
+snd.setVol(store.get('sv', store.get('sound', true) ? 8 : 0)); snd.setMusic(store.get('mv', store.get('music', true) ? 7 : 0));
 const poseA = [new Float64Array(KEYS.length), new Float64Array(KEYS.length)], tmp = new Float64Array(KEYS.length);
 /* ---------- カメラ ---------- 見せたい幅と高さから距離を決める */
 const C = { tx: 0, ty: 1.15, tz: 0, w: 1.7, h: 1.6, az: 0, el: 3, roll: 0 }, G = { ...C }, shake = { a: 0, x: 0, y: 0 }, kk = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; let half = .22, uiC = 0, uiT = 0, uiS = 0, top = 0, side_ = 0, narrow = 0, uiN = 0; // ui=下 top=上 の、札や目盛りが占める高さ。横に持ったスマホでは札を左右の端に縦に並べる：narrow=左右から同じだけ狭める幅 side_=右だけ余分に占める幅
@@ -270,7 +270,7 @@ async function finish(id, c, st) { // 命が尽きた
   G.auto = true; S.skip = false; S.canSkip = true; await at(c.hit + .62); if (gone()) return; snd.chime(S.won[0] + S.won[1]); if (!dbl) S.won[w]++; hud(); const over = S.won[w] >= need2;
   if (!over) { await at(c.hit + 2.3); S.canSkip = false; if (gone()) return; bout_(id); return; }
   await at(c.hit + 1.9); S.canSkip = false; if (gone()) return;
-  S.phase = 'end'; if (S.mode === 'net') net.done(); $('#again span').textContent = S.mode === 'net' ? 'ロビーへ' : 'もう一度'; words.clear(); show('#call', false); G.auto = false; const p = F[w].chestPos; half = .9; shot({ tx: clamp(p.x + (w ? -.25 : .25), -EDGE + 1, EDGE - 1), tz: p.z, ty: .56, w: portrait() ? 2.7 : 3.6, h: portrait() ? 2.9 : 2.75, az: w ? 7 : -7, el: 0 });
+  S.phase = 'end'; if (S.mode === 'net') net.done(); ending(); words.clear(); show('#call', false); G.auto = false; const p = F[w].chestPos; half = .9; shot({ tx: clamp(p.x + (w ? -.25 : .25), -EDGE + 1, EDGE - 1), tz: p.z, ty: .56, w: portrait() ? 2.7 : 3.6, h: portrait() ? 2.9 : 2.75, az: w ? 7 : -7, el: 0 });
   $('#kekka').classList.toggle('lost', w === 1); show('#end'); ui = $('#end .box').offsetHeight * .92; top = side_ = narrow = 0; write($('#kekka'), dbl ? 'DRAW' : w ? 'LOSE' : 'WIN', { gap: 70, dur: 200 }); snd.swish(1); snd.sting(w ? 'lose' : 'win', w ? .85 : .8); if (!w) snd.voices('cheer', .5, .15); { const id2 = S.n; wait(w ? 6200 : 5600).then(() => { if (S.n === id2 && S.phase === 'end') snd.song('title'); }); }
   if (!calm) animate('#end .box > *', { opacity: [0, 1], translateY: [18, 0], delay: stagger(60, { start: 160 }), duration: 320, ease: 'outCubic' }); $('#again').focus({ preventScroll: true }); c.loop = 0;
 }
@@ -283,7 +283,7 @@ function again(c) {
 const sweep = (mid, dir) => window.HOLD ? (mid(), Promise.resolve()) : (snd.swish(1.2), wipe($('#wipe'), mid, dir)); let busy = false;
 const fresh = () => { snd.soft(1); S.bl = 1; S.tail = null; for (const q of jolt) q.a = q.w = 0; for (const f of F) { f.hit = 0; f.u.uBlood.value = 0; f.ghost.off(); } fx.clear(), knives.clear(); words.clear(); cut?.clear(); flow = []; for (const k of [0, 1]) show('#cn' + k, false); show('#call', false); };
 async function duel(quick) { // 新しい勝負（2本先取）
-  if (busy) return; busy = true; snd.start(); snd.snap(1); ++S.n; const from = !!S.ke; if (from) ke.leave(); if ((from || S.phase === 'title') && !await seat().catch(() => false)) { busy = false; return; } S.won = [0, 0]; S.tech = [0, 0]; S.foe = S.mode === 'solo' ? new Foe(S.level) : null; bout_(S.n, quick === true ? 1 : 0, true);
+  if (busy) return; busy = true; snd.start(); snd.snap(1); ++S.n; const from = !!S.ke; if (from) ke.leave(); if (!await seat().catch(() => false)) { busy = false; return; } S.won = [0, 0]; S.tech = [0, 0]; S.foe = S.mode === 'solo' ? new Foe(S.level) : null; bout_(S.n, quick === true ? 1 : 0, true);
 }
 // ラウンドの始まり。二人が前へ出て、合図で始まる
 function bout_(id, quick = 1, fromMenu) {
@@ -311,14 +311,17 @@ function title(first) {
   if (busy) return; const go = async () => { if (S.ke) { ke.leave(); await seat().catch(() => false); } S.st = start(arms()); S.tail = null; busy = false; ++S.n; S.phase = 'title'; S.clip = null; ui = top = 0; G.auto = false; fresh(); half = .8; for (const q of ['#hud', '#end', '#hand', '#hint']) show(q, false); show('#title'); snd.song('title'); pickers(); if (S.mode === 'net') room(); logo($('#logo'), first === true); shot(shots.title(), true); /* 題字と品書きを出してから、その大きさに合わせて二人を置く */ if (!calm) { animate('.menu > *', { opacity: [0, 1], translateY: [22, 0], delay: stagger(70, { start: 520 }), duration: 460, ease: 'outCubic' }); } };
   if (first === true) go(); else { busy = true; ++S.n; sweep(go, -1); }
 }
+// 結果の画面：もう一度か、ロビーに戻るか。友達との対戦では、二人とも「もう一度」を押すと、同じキャラですぐに始まる
+function ending() { const n = S.mode === 'net', me = n && net.me?.ready, fo = n && net.foe?.ready, e = $('#endn'); $('#again').hidden = n && !net.foe; $('#again span').textContent = me ? '相手を待っています' : 'もう一度'; $('#again').classList.toggle('wait', !!me); e.hidden = !(fo && !me); e.textContent = '友達は「もう一度」を選びました'; }
 /* ---------- 友達との対戦 ---------- 部屋で会い、キャラを選んで、二人とも「準備OK」を押すと始まる */
 const net = new Online({
-  lobby: () => { if (S.phase === 'title') { room(); } },
+  lobby: () => { if (S.phase === 'title') room(); else if (S.phase === 'end') ending(); },
+  back: () => { if (S.phase !== 'title') { title(); const e = $('#hint'); wait(900).then(() => { e.textContent = '友達が、ロビーに戻りました。'; e.hidden = false; wait(2600).then(() => { e.hidden = true; }); }); } },
   start: who => { awake(); snd.wake(); S.who = who; loadIcons(arms()).catch(() => { }); until(() => !busy).then(() => duel()); },
   chosen: () => { if (S.phase === 'pick') gauges[1].ket(true); },
   go: (r, st, ids) => { gauges[1].ket(false); gauges[1].muse(false); if (S.pick[0] !== ids[0]) deck.mark(SLOT[ids[0]] ?? null, 'sel'); /* 選びなおしが、相手の決めたあとに届いた */ run(st, ids, r); },
   fix: st => { S.tail = null; S.st = st; keep(.12); sync(); },
-  gone: was => { if (S.phase === 'title') room(); else if (S.mode === 'net' && S.phase !== 'end') title(); },
+  gone: was => { if (S.phase === 'title') room(); else if (S.phase === 'end') ending(); else if (S.mode === 'net') title(); },
   quiet: b => { document.body.classList.toggle('faint', b); if (S.phase === 'title') room(); },
 }), away = () => { net.leave(); S.mode = 'solo'; awake(); F[1]?.put(true, 1); document.body.classList.remove('lob', 'faint'); S.who = store.get('who', S.who); history.replaceState(null, '', location.pathname + location.search); seat().catch(() => false); };
 function lobby(no) { if (busy || S.phase !== 'title') return; snd.start(); S.mode = 'net'; net.enter(no, S.who[0]); history.replaceState(null, '', '#' + no); $('#room').value = no; document.body.classList.add('lob'); pickers(); room(); awake(); }
@@ -349,7 +352,7 @@ function placePlates() { // 名札は、それぞれの足もとに。せまい�
 // 剣士の札：押すだけで選べる（ロビー）
 function chips() { const e = $('#cast'); e.hidden = S.mode !== 'net'; if (e.hidden) return; e.innerHTML = IDS.map(id => `<button data-k="${id}" data-c="${CAST[id].crest}" class="${net.me?.w === id ? 'on' : ''}" aria-pressed="${net.me?.w === id}" ${net.me?.ready ? 'disabled' : ''}><b>${CAST[id].name}</b><small>${CAST[id].short || CAST[id].armName}</small></button>`).join(''); }
 async function choose(id) { if (S.phase !== 'title' || busy || S.mode !== 'net' || net.me.ready || net.me.w === id) return; snd.start(); snd.swish(.8); net.who(id); store.set('who', [id, net.next(id)]); await room(); fx.petals(0, F[0].chestPos, 18, .9); glint(0); }
-function pickers() { document.body.classList.toggle('lob', S.mode === 'net'); show('#start'); show('#lobw', false); if (S.mode !== 'net') { $('#start span').textContent = '戦う'; $('#start').classList.remove('wait'); for (const i of [0, 1]) $('#w' + i).classList.remove('rdy'); } $('#levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${S.mode === 'solo' && S.level === i ? 'on' : ''}" aria-pressed="${S.mode === 'solo' && S.level === i}">${l.name}</button>`).join(''); $('#lnote').textContent = LEVELS[S.level].note; plates(); chips(); }
+function pickers() { document.body.classList.toggle('lob', S.mode === 'net'); show('#start'); show('#lobw', false); if (S.mode !== 'net') { $('#start span').textContent = '戦う'; $('#start').classList.remove('wait'); for (const i of [0, 1]) $('#w' + i).classList.remove('rdy'); } $('#levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${S.mode === 'solo' && S.level === i ? 'on' : ''}" aria-pressed="${S.mode === 'solo' && S.level === i}">${l.name}</button>`).join(''); plates(); chips(); }
 function help() { $('#dlg .hp').innerHTML = helpHTML(arms()[0]); ink($('#dlg')); $('#dlg').showModal(); $('#dlg').scrollTop = 0; $('#close').focus({ preventScroll: true }); }
 /* ---------- 入力 ---------- 札は、触れて離すと出る。触れたままなら詳しい説明が出て、離しても手は出ない */
 for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, () => snd.start(), { passive: true }); // 音は、はじめに触れたときに起こす（題名の曲も、そこから鳴る）
@@ -364,12 +367,19 @@ addEventListener('beforeunload', e => { if (S.mode === 'net' && playing()) e.pre
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) { if (S.phase === 'title' && e.target.closest('#title,#view') && !e.target.closest('.menu,h1')) { const x = e.clientX / W * 2 - 1, y = 1 - e.clientY / H * 2; for (const i of [0, 1]) { a0.copy(F[i].chestPos).project(cam); b0.copy(F[i].headPos).project(cam); if (Math.abs(x - a0.x) * W < 130 && y < b0.y + .12 && y > a0.y - (b0.y - a0.y) * 3) { swap(i, 1); break; } } } return; } if (t.dataset.w !== undefined) { const [i, d] = t.dataset.w.split(',').map(Number); swap(i, d); return; } if (t.dataset.k) { choose(t.dataset.k); return; } if (t.dataset.s !== undefined) { if (e.detail === 0 && playing()) press(0, +t.dataset.s); return; } // 読み上げソフトやキーで押したとき
   if (t.dataset.l !== undefined) { S.mode = 'solo'; S.level = +t.dataset.l; store.set('level', S.level); snd.start(); snd.tick(); pickers(); return; }
-  ({ start: () => S.mode === 'net' ? (snd.start(), snd.tick(), net.ready(!net.me.ready)) : store.get('seen', false) ? duel() : ke.begin(), keiko: () => ke.begin(), keiko2: () => { $('#dlg').close(); S.phase === 'end' || S.phase === 'title' ? ke.begin() : 0; }, kego: () => duel(), kesk: () => { store.set('seen', true); duel(); }, again: () => S.mode === 'net' ? title() : duel(true), quit: () => { if (S.mode === 'net') { if (playing() && !(performance.now() - quitT < 2600)) { quitT = performance.now(); const e = $('#hint'); e.textContent = 'もう一度押すと、部屋を出る。'; e.hidden = false; setTimeout(() => { if (S.mode === 'net') e.hidden = true; }, 2500); return; } quitT = -9e9; $('#hint').hidden = true; away(); } title(); }, friend: () => lobby(newRoom()), invite, out: () => { away(); pickers(); shot(shots.title()); }, how: () => help(), close: () => $('#dlg').close(), snd: () => { snd.set(!snd.on); store.set('sound', snd.on); toggles(); }, bld: () => { S.blood = !S.blood; fx.bloodOn = S.blood; store.set('blood', S.blood); toggles(); }, mus: () => { snd.setMusic(!snd.music); store.set('music', snd.music); toggles(); }, mot: () => { calm = !calm; setCalm(calm); store.set('calm', calm); toggles(); } })[t.id]?.();
+  ({ start: () => S.mode === 'net' ? (snd.start(), snd.tick(), net.ready(!net.me.ready)) : store.get('seen', false) ? duel() : ke.begin(), keiko: () => ke.begin(), keiko2: () => { $('#dlg').close(); S.phase === 'end' || S.phase === 'title' ? ke.begin() : 0; }, kego: () => duel(), kesk: () => { store.set('seen', true); duel(); }, again: () => S.mode === 'net' ? (snd.tick(), net.ready(!net.me.ready)) : duel(true), friend: () => lobby(newRoom()), invite, out: () => { away(); pickers(); shot(shots.title()); }, how: () => help(), close: () => $('#dlg').close(), gear0: () => options_(), gear1: () => options_(), oclose: () => $('#opt').close(), ohow: () => { $('#opt').close(); help(); }, oback: () => { $('#opt').close(); toLobby(); }, lobby2: () => { if (S.mode === 'net') net.ready(false); title(); } })[t.id]?.();
 });
 const KEYMAP = { ArrowRight: 0, Space: 2, ArrowDown: 3, ArrowUp: 4, ArrowLeft: 5 }; [...'JKLASDUIO'].forEach((k, s) => { KEYMAP['Key' + k] = s; KEYMAP['Digit' + (s + 1)] = s; }); // 右手=攻める 左手=守る 上=必殺
-addEventListener('keydown', e => { if (e.repeat || $('#dlg').open) return; if (S.canSkip) { S.skip = true; return; } const s = KEYMAP[e.code]; if (!playing() || s === undefined || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); press(0, s); });
-function toggles() { $('#snd').textContent = snd.on ? '音 あり' : '音 なし'; $('#mus').textContent = snd.music ? '曲 あり' : '曲 なし'; $('#bld').textContent = S.blood ? '血 あり' : '血 なし'; $('#mot').textContent = calm ? '動き ひかえめ' : '動き ふつう'; }
-let quitT = -9e9, lamp = null; const awake = async () => { try { if (S.mode === 'net' && !document.hidden && (!lamp || lamp.released)) lamp = await navigator.wakeLock?.request('screen'); else if (S.mode !== 'net') { lamp?.release(); lamp = null; } } catch { } }; // 友達との対戦では、考えている間に画面が消えないようにする
+addEventListener('keydown', e => { if (e.repeat || $('#dlg').open || $('#opt').open) return; if (e.code === 'Escape' && playing()) { e.preventDefault(); options_(); return; } if (S.canSkip) { S.skip = true; return; } const s = KEYMAP[e.code]; if (!playing() || s === undefined || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); press(0, s); });
+/* ---- 設定 ---- 歯車を押すと、一覧で変えられる。戦っているあいだは、ここからロビーへ戻れる */
+const SET = { calm: v => { calm = !!v; setCalm(calm); store.set('calm', calm); }, blood: v => { S.blood = !!v; fx.bloodOn = S.blood; store.set('blood', S.blood); }, buzz: v => { S.buzz = !!v; store.set('buzz', S.buzz); if (v) buzz(30); } };
+function toggles() { const on = { calm: +calm, blood: +S.blood, buzz: +S.buzz }; for (const b of $$('#opt [data-o]')) { const [k, v] = b.dataset.o.split(','), y = on[k] === +v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); } $('#osfx').value = snd.sv; $('#omus').value = snd.mv; }
+function options_() { snd.start(); snd.tick(); toggles(); const f = playing() || S.phase === 'end'; $('#oback').hidden = !f; $('#opt').showModal(); $('#oclose').focus({ preventScroll: true }); }
+for (const [q, f, k] of [['#osfx', v => snd.setVol(v), 'sv'], ['#omus', v => snd.setMusic(v), 'mv']]) $(q).addEventListener('input', e => { snd.start(); f(+e.target.value); store.set(k, +e.target.value); if (k === 'sv') snd.tick(); });
+document.addEventListener('click', e => { const b = e.target.closest?.('#opt [data-o]'); if (!b) return; const [k, v] = b.dataset.o.split(','); SET[k](+v); snd.tick(); toggles(); }); for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); }); // まわりを押しても閉じる
+// 戦いをやめて、ロビー（キャラを選ぶ画面）へ。友達との対戦では、二人とも同じ部屋のロビーへ戻る
+function toLobby() { if (S.mode === 'net' && playing()) net.stop(); title(); }
+let lamp = null; const awake = async () => { try { if (S.mode === 'net' && !document.hidden && (!lamp || lamp.released)) lamp = await navigator.wakeLock?.request('screen'); else if (S.mode !== 'net') { lamp?.release(); lamp = null; } } catch { } }; // 友達との対戦では、考えている間に画面が消えないようにする
 document.addEventListener('visibilitychange', () => { if (snd.c) document.hidden ? snd.c.suspend().catch(() => { }) : snd.wake(); awake(); });
 for (const k of ['online', 'pageshow', 'focus']) addEventListener(k, () => { if (!document.hidden) snd.wake(); }); { let t = 0; navigator.mediaDevices?.addEventListener?.('devicechange', () => { clearTimeout(t); t = setTimeout(() => { if (!document.hidden) snd.wake(true); }, 500); }); } // 電波が戻った・別のアプリから戻った・イヤホンをつなぎ替えた：音を起こし直す
 /* ---------- 始動 ---------- */

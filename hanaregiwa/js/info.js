@@ -1,6 +1,6 @@
 // 札の詳しい説明。勝ち負けは、いまの状態と決まり（fight.js）から毎回出すので、決まりを変えても食い違わない
-import { judge, options, RULE, COST } from './fight.js?v=12240856';
-import { chips } from './ui.js?v=12240856';
+import { judge, options, RULE, COST } from './fight.js?v=12240904';
+import { chips } from './ui.js?v=12240904';
 const D = RULE.dmg;
 export const WHAT = {
   k: `大きく斬る。傷${D.k}。`,
