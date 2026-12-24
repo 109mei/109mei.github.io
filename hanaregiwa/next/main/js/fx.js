@@ -5,17 +5,17 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE, CAST } from './cast.js?v=1224204744';
-import { ARMS } from './arms.js?v=1224204744';
-import { shared, gpu } from './shared.js?v=1224204744';
-import { GFX } from './gfx.js?v=1224204744';
-import { feed } from './body.js?v=1224204744';
-import { Grit } from './grit.js?v=1224204744';
-import { Flock } from './flock.js?v=1224204744';
-import { Air } from './air.js?v=1224204744';
-import { Rock } from './rock.js?v=1224204744';
-import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224204744';
-import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224204744';
+import { HUE, CAST } from './cast.js?v=1224204838';
+import { ARMS } from './arms.js?v=1224204838';
+import { shared, gpu } from './shared.js?v=1224204838';
+import { GFX } from './gfx.js?v=1224204838';
+import { feed } from './body.js?v=1224204838';
+import { Grit } from './grit.js?v=1224204838';
+import { Flock } from './flock.js?v=1224204838';
+import { Air } from './air.js?v=1224204838';
+import { Rock } from './rock.js?v=1224204838';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224204838';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224204838';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる
@@ -43,7 +43,7 @@ export class FX {
     this.TONE = [HUE.kuro.tone, HUE.shiro.tone, ...MEAN]; this.glows = [HUE.kuro.glow, HUE.shiro.glow, ...MEAN.map(m => m[3])];
     this.makeMarks(); this.makeTrails(); this.makeLances(); this.makeShards(); this.makePuffs(); this.makeBlood();
     this.rock = new Rock(scene); // 割れて持ち上がる石畳
-    this.haze = [shared.uHaze.value.clone(), shared.uHaze2.value.clone()]; this.tintC = new THREE.Color(); this.tintK = 0; this.tintT = .2; this.echoes = new WeakMap(); this.live = []; this.grit = new Grit(scene, R, this.lv); { const q = new URLSearchParams(location.search).get('air'); this.air = gpu.on && (this.lv > 2 || q) ? new Air(scene, R, q === '2') : null; } // 流れる煙（パソコンの段だけ。?air=2 は、確かめる道具用の粗い格子）
+    this.haze = [shared.uHaze.value.clone(), shared.uHaze2.value.clone()]; this.tintC = new THREE.Color(); this.tintK = 0; this.tintT = .2; this.echoes = new WeakMap(); this.live = []; this.grit = new Grit(scene, R, this.lv); { const q = new URLSearchParams(location.search).get('air'); this.air = gpu.on && q ? new Air(scene, R, q === '2') : null; } // 流れる煙は使わない（二人の姿が隠れるため）。?air=1 で確かめるときだけ
     this.booms = [...Object.values(this.marks).flatMap(p => p.L), ...[this.grit, this.flock, this.air].filter(Boolean), { m: this.pm }, { m: this.bm }, ...this.rock.L.flatMap(q => q.m.map(m => ({ m }))), ...this.trails.flatMap(t => [{ m: t.m }, ...(t.w ? [{ m: t.w }] : [])])]; this.moon = this.marks.slash.L[0].m; // 起動時に、塗りをまとめて用意してもらうための名札（main.js）
   }
   get calm() { return document.body.classList.contains('calm'); }
@@ -169,9 +169,9 @@ export class FX {
     this.pm = new THREE.Mesh(g, puffMat()); this.pm.frustumCulled = false; this.pm.renderOrder = 6; this.scene.add(this.pm); this.puffs = Array.from({ length: N }, () => ({ l: 0, m: 1, p: V(), v: V(), s0: 0, s1: 0, o: 1, sd: 0, r: 0, c: new THREE.Color() })); this.pi = 0;
   }
   // 流れる煙が使えるときは、板の煙のかわりに、そちらへ出す。人の煙＝その人だけの色と熱（motif.js の AIR）
-  smoke(i, p, o = {}) { const a = this.air, A = AIR[this.mot[i]] || AIR[0]; if (!a || this.calm) return; a.put(p, { c: A[0], heat: A[2] * (o.hot ?? 1), ...o, d: A[1] * (o.d ?? 1) }); }
-  puff(p, o = {}) { const q = this.puffs[this.pi = (this.pi + 1) % this.NP]; q.l = q.m = o.life ?? 1.1; q.p.copy(p); q.v.set(o.vx ?? 0, o.vy ?? .12, o.vz ?? 0); q.s0 = o.s ?? .25; q.s1 = o.s1 ?? .7; q.o = o.o ?? .8; q.sd = R(40); q.r = R(TAU); q.c.set(o.c ?? '#d9bd8c'); }
-  dust(p, d = 0, n = 3, k = 1) { const X = d.x ?? d, Zz = d.z ?? 0; if (this.air) { this.air.put(e2.set(p.x, .07 * k, p.z), { r: .10 * k + .022 * n, v: [X * 1.5, .5 * k, Zz * 1.5], push: .5 * k, d: min(1.6, .30 * n * k), c: SAND, flat: 1.35 }); return; } n = max(1, round(n * (this.low ? .6 : 1))); for (let i = 0; i < n; i++) { e2.set(p.x + R(.24, -.12), .04 + R(.06) * k, p.z + R(.24, -.12)); this.puff(e2, { vx: X * R(.8, .3), vz: Zz * R(.8, .3), vy: R(.20, .06), s: .06 * k, s1: (.15 + R(.13)) * k, life: R(.35, .42) * (.8 + .2 * k), o: .80 }); } }
+  smoke() { } // 技の煙も出さない
+  puff() { } // もくもくした煙は出さない（二人の姿が隠れるため）
+  dust(p, d = 0, n = 3, k = 1) { const X = d.x ?? d; this.streaks(e2.set(p.x, .03, p.z), max(2, round(n * 1.6)), e3.set(X * .8, .55, 0), { v: 1.5 + .7 * k, sp: .55, j: .16, life: .26, w: .007, len: .9, g: 9, c: DIRT }); } // 足もとは、煙ではなく、細かい砂がはねるだけ
   breath(p, d) { e2.set(p.x + d.x * .06, p.y, p.z + d.z * .06); this.puff(e2, { vx: d.x * .24, vy: .05, vz: d.z * .24, s: .015, s1: .075, life: 1.0, o: .22, c: '#f4f5f4' }); }
   updPuffs(dt) { const A = this.pa.array, B = this.pb.array, C = this.pc.array; let n = 0; for (const q of this.puffs) { if (q.l <= 0) continue; q.l -= dt; if (q.l <= 0) continue; const u = 1 - q.l / q.m; q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(exp(-2.4 * dt)); const i = n * 4; A[i] = q.p.x; A[i + 1] = q.p.y; A[i + 2] = q.p.z; A[i + 3] = (q.s0 + (q.s1 - q.s0) * (1 - (1 - u) ** 3)) * 1.35; B[i] = u; B[i + 1] = q.sd; B[i + 2] = q.r + u * .7; B[i + 3] = q.o; C[i] = q.c.r; C[i + 1] = q.c.g; C[i + 2] = q.c.b; n++; } this.pm.geometry.instanceCount = n; this.pm.visible = n > 0; if (n) this.pa.needsUpdate = this.pb.needsUpdate = this.pc.needsUpdate = true; }
   /* ---- 血 ---- */

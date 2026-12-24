@@ -3,9 +3,9 @@
 // ・1か所を1回の描画で出す。34枚の場所・傾き・動きは、番号と経った時間だけから、頂点の側で計算する
 import * as THREE from 'three';
 import { Fn, abs, attribute, clamp, cos, cross, dot, exp, float, hash, instanceIndex, max, min, mix, normalize, positionGeometry, normalGeometry, select, sin, smoothstep, sqrt, step, userData, varyingProperty, vec3, vec4 } from 'three/tsl';
-import { mat, clip, air, AA, n21 } from './tsl.js?v=1224204744';
-import { shared } from './shared.js?v=1224204744';
-import { lampLight } from './light.js?v=1224204744';
+import { mat, clip, air, AA, n21 } from './tsl.js?v=1224204838';
+import { shared } from './shared.js?v=1224204838';
+import { lampLight } from './light.js?v=1224204838';
 const N = 34, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 function slab() { // 角の欠けた、不ぞろいな多角形の板。上の面は少し小さい
   const P = [], A = [0, 58, 121, 176, 243, 301].map(d => d * Math.PI / 180), R = [1, .86, 1.04, .90, 1.08, .84], top = A.map((a, i) => V(Math.cos(a) * R[i] * .92, 1, Math.sin(a) * R[i] * .92)), bot = A.map((a, i) => V(Math.cos(a) * R[i], -1, Math.sin(a) * R[i])), tri = (a, b, c) => P.push(...a.toArray(), ...b.toArray(), ...c.toArray()), n = A.length;

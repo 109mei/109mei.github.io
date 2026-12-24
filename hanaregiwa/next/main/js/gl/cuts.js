@@ -3,8 +3,8 @@
 // 画面の場所は q（上が正。縦が −1〜1、横は縦横の比だけ広い）にそろえる。screenUV は上が 0
 import * as THREE from 'three';
 import { Discard, Fn, abs, atan, clamp, cos, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalize, positionGeometry, pow, screenSize, screenUV, select, sign, sin, smoothstep, step, texture, userData, vec2, vec3, vec4 } from 'three/tsl';
-import { mat, clip, world, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224204744';
-import { stamp, over, behind } from './marks.js?v=1224204744';
+import { mat, clip, world, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224204838';
+import { stamp, over, behind } from './marks.js?v=1224204838';
 const V4 = k => userData(k, 'vec4'), C3 = k => userData(k, 'color'), a = C3('a'), b = C3('b'), ink = C3('ink'), TAU = 6.2831853, W = vec3(1, .97, .92), inv = x => float(1).sub(x), at01 = x => clamp(x, 0, 1), pw = (x, k) => pow(max(x, 0), k);
 const asp = screenSize.x.div(screenSize.y), Q = vec2(screenUV.x.sub(.5).mul(asp), float(.5).sub(screenUV.y)).mul(2), toUV = q => vec2(q.x.div(asp), q.y.negate()).mul(.5); // toUV=画面の場所のずれを、絵の読み場所のずれへ
 const full = vec4(positionGeometry.xy, 0, 1), sheet = (frag, m = {}) => mat({ frag, vert: full, transparent: true, depthTest: false, depthWrite: false, ...m }), turn = (q, g) => vec2(q.x.mul(cos(g)).add(q.y.mul(sin(g))), q.y.mul(cos(g)).sub(q.x.mul(sin(g))));
