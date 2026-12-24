@@ -166,3 +166,11 @@ export const DRAPE = [
   [0, 0, 2.2, 90, 0],      // 16 鎖：横へ引く
   [0, 3, 2.4, 0, 0],       // 17 画素：回路
 ];
+/* ---------- 刃の軌跡と斬り跡 ---------- 武器ごとに違う。w=帯の太さ（刃の長さに対する割合） T=残る長さの倍率 hair=筆の毛（小さいほど太い筆） cut=すじの数 edge=ふちの柄の細かさ over=刃先より外へ出る割合
+   kind=帯の形：0筆のひと払い 1三日月（両はしが細い） 2光の残り 3針（細い線だけ） 4節（切れ切れ） 5爪あと（離れた線）  both=石突の側にも刃がある
+   hit=斬り跡：brush ひと払い heavy 重い影つき thin 細い三筋 cross 交わる moon 大きな弧 point 一点の星 chop 叩き割り snake うねる claw 並ぶ三筋 ring 輪 light 焼ける線 */
+export const STROKE = {
+  kata: { w: .82, T: 1, hair: .80, edge: 1.4, over: .05, hit: 'brush' }, odachi: { w: 1, T: 1.2, hair: .48, edge: .9, over: .10, hit: 'heavy' }, yari: { w: .42, T: .95, hair: .95, edge: 1.6, over: .06, hit: 'thin' }, nagi: { w: .66, T: 1.1, hair: .62, edge: 1.1, over: .06, kind: 1, both: 1, hit: 'moon' }, shinobi: { w: .60, T: .8, hair: 1.1, cut: 3, edge: 2, over: .04, hit: 'thin' }, soken: { w: .60, T: .9, hair: .8, cut: 2, edge: 1.6, over: .05, kind: 1, hit: 'cross' },
+  rapier: { w: .34, T: .75, hair: 1.2, cut: 3, edge: 2.2, over: .03, kind: 3, hit: 'point' }, sabre: { w: .70, T: 1.05, hair: .42, edge: 1.2, over: .06, kind: 1, hit: 'moon' }, axe: { w: .52, T: 1.15, hair: .36, edge: .8, over: .12, hit: 'chop' }, scythe: { w: .62, T: 1.35, hair: .46, edge: 1, over: .10, kind: 1, hit: 'moon' }, halberd: { w: .50, T: 1.1, hair: .52, edge: 1, over: .08, hit: 'chop' }, whip: { w: .50, T: 1.4, hair: .75, edge: 1.4, over: .06, kind: 4, hit: 'snake' },
+  dagger: { w: .90, T: .8, hair: 1.2, cut: 2, edge: 2.4, over: .34, kind: 3, hit: 'point' }, claw: { w: 1, T: 1, hair: .9, cut: 3, edge: 1.8, over: .20, kind: 5, hit: 'claw' }, hatchet: { w: .60, T: .95, hair: .42, edge: 1, over: .12, hit: 'chop' }, chakram: { w: .95, T: 1.05, hair: .9, cut: 2, edge: 1.8, over: .06, kind: 5, hit: 'ring' }, cleaver: { w: .84, T: 1.1, hair: .30, edge: .7, over: .10, hit: 'chop' }, beam: { w: .95, T: 1.8, hair: .6, edge: 1, over: .04, kind: 2, hit: 'light' },
+};

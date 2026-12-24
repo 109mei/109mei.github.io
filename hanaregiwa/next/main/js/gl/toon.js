@@ -2,7 +2,7 @@
 import { Fn, If, abs, add, atan, clamp, cross, distance, dot, exp, float, floor, fract, fwidth, length, max, min, mix, mul, normalize, pow, reflect, select, sign, sin, smoothstep, sqrt, step, sub, vec2, vec3, vec4 } from 'three/tsl';
 export default (U, W = {}) => {
 const { uPal, uShd, uKey, uHaze, uHaze2, uIris, uBrow, uShine, uLine, uFog, uCut, uFwd, uRgt, uBlood, uImp, uPat, uHN, uFem, uStr, uInk, uMon, uHT, uHA, uDep, uScr, uCam } = U;
-const { vN, vW, vBind, vBN, vAO, vMat, vZ, AT, EYE, VIEW } = W;
+const { vN, vW, vBind, vBN, vAO, vMat, vZ, AT, EYE, VIEW, RICH, CAST, LAMP } = W;
 const h31 = /*@__PURE__*/ Fn( ( [ q ] ) => {
 	const p = fract( q.mul( .1031 ) ).toVar();
 	p.addAssign( dot( p, p.zyx.add( 31.32 ) ) );
@@ -171,6 +171,7 @@ const body = /*@__PURE__*/ Fn( () => {
 		const k = max( max( over( AT.add( l.mul( .34 ) ), vZ, a, b ), over( AT.add( l.mul( .66 ) ), vZ, a, b ) ), over( AT.add( l.mul( .92 ) ), vZ, a, b ).add( over( AT.add( l.mul( 1.04 ) ), vZ, a, b ) ).mul( .5 ) );
 		s.mulAssign( sub( 1., k ) );
 	} );
+	if ( RICH ) If( uScr.w.greaterThan( .5 ), () => { s.mulAssign( sub( 1., CAST( vW, N0 ).mul( select( head, .0, 1. ) ) ) ); } ); // 街灯の影：腕や武器の影が、体や相手に落ちる
 	const c = mix( shd, lit, s ).toVar();
 	const deep = sub( 1., smoothstep( .22, .26, vAO.add( t.sub( .4 ).mul( .25 ) ) ) );
 	If( vMat.greaterThan( 0 ).and( vMat.notEqual( 4 ) ).and( vMat.notEqual( 14 ) ), () => {
@@ -226,6 +227,7 @@ const body = /*@__PURE__*/ Fn( () => {
 		rim.assign( 0. );
 	} );
 	c.assign( mix( c, mix( lit, neon, .80 ).add( .05 ), rim.mul( side ).mul( select( skin, .55, .78 ) ) ) );
+	if ( RICH ) c.addAssign( lit.mul( LAMP( vW, N, { cel: 1 } ) ).mul( .85 ) ); // 技の光
 	return vec4( air( c ), 1. );
 
 } );

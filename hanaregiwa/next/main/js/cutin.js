@@ -1,12 +1,12 @@
 // 割り込みの絵：顔の帯（剛撃は太い筆の帯、カウンターは細く開く目の帯）、決着で画面が斬れる絵、必殺の映像（film.js）の幕と筆の払い
 // 作り：main の描画のあとに、もう一枚の場面（this.sc）を画面へ重ねる。顔は、いま動いている本物の体を、別のカメラで別の絵に写したもの。塗りは gl/cuts.js（TSL）
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=1224114316';
-import { tex, DRAPE } from './motif.js?v=1224114316';
-import { near } from './shared.js?v=1224114316';
-import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224114316';
-import { beat } from './fx.js?v=1224114316';
-import { Film } from './film.js?v=1224114316';
+import { HUE } from './cast.js?v=1224174304';
+import { tex, DRAPE } from './motif.js?v=1224174304';
+import { near } from './shared.js?v=1224174304';
+import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224174304';
+import { beat } from './fx.js?v=1224174304';
+import { Film } from './film.js?v=1224174304';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), D = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), out = x => 1 - (1 - clamp(x)) ** 4;
 export class Cutin {
   constructor(R, shared, scene, back, F, who) {
@@ -26,6 +26,7 @@ export class Cutin {
   gash(i, an, p, k = 1) { const h = HUE[this.who()[i]], q = this.gashes; q.t = 0; q.p = V().copy(p); q.an = an; q.u.a.set(h.band[1]); q.u.b.set(h.tone[1]); q.u.ink.set(h.band[2]); q.k = k; }
   get on() { return this.list.length > 0; }
   get live() { return this.list.length > 0 || this.gashes.m.visible || this.wipe.m.visible; } // 仕上げのあとに重ねる絵が、いまあるか（顔の帯・画面が斬れる・筆の払い）
+  get solo() { const m = this.mov; return m.o && m.k >= 0 && m.k < 2 ? m.i : -1; } // 映像の①②の間は、その人だけを写す（0か1。−1＝ふだんどおり）。post.js の層の選び方が見る
   /* ---- 顔の帯 ---- T=割れるまでの時間 y=高さ(-1〜1) half=太さ style=形（g 筆の帯・s 細く開く目の帯） */
   go(i, { T = .56, y = .12, half = .40, tilt = .10, zoom = 1, x = -.30, slot = 0, style = 'g' } = {}) { this.list = this.list.filter(q => q.slot !== slot); this.list.push({ i, T, y, half, tilt: style === 's' ? -.05 : tilt, zoom, x, slot, slit: style === 's' ? 1 : 0, t: 0, seed: Math.random() * 40 }); }
   skip() { for (const q of this.list) q.t = Math.max(q.t, q.T); }
@@ -45,7 +46,7 @@ export class Cutin {
       const W = R.domElement.width, H = R.domElement.height, bg = scene.background, sh = R.shadowMap.autoUpdate, scr = shared.uScr.value.clone(), cm = shared.uCam.value.clone(), dp = shared.uDep.value, imp = shared.uImp.value, fg = shared.uFog.value.w, ca = R.getClearAlpha(); R.getClearColor(this.clr); R.shadowMap.autoUpdate = false; shared.uImp.value = 0; shared.uFog.value.w = 0; scene.background = null;
       if (!this.warm) { this.warm = true; for (const i of [0, 1]) this.shootFace(this.slots[i], i, 0, 52, 20); } // はじめに一度だけ小さく写して、用意をすませておく（最初の割り込みで引っかからないように）
       for (const q of this.list) {
-        const s = this.slots[q.slot], u = s.u, h = Math.min(560, Math.round(H * q.half * .92)), e = this.shootFace(s, q.i, q.t, Math.round(h * 2.6), h), T = HUE[this.who()[q.i]], sd = q.i ? -1 : 1, asp = W / H, g = clamp((q.t - .17) / .07) * (1 - clamp((q.t - .27) / .22)); e.project(this.cam);
+        const s = this.slots[q.slot], u = s.u, h = Math.min(720, Math.round(H * q.half * .92 * Math.max(1, q.zoom))), e = this.shootFace(s, q.i, q.t, Math.round(h * 2.6), h), T = HUE[this.who()[q.i]], sd = q.i ? -1 : 1, asp = W / H, g = clamp((q.t - .17) / .07) * (1 - clamp((q.t - .27) / .22)); e.project(this.cam);
         u.a.set(T.band[0]); u.b.set(T.band[1]); u.ink.set(T.band[2]); u.v.set(q.y, q.half, q.tilt * sd, q.x * asp); u.k.set(q.slit ? clamp((q.t - .05) / .13) ** .5 : out(q.t / .16), clamp((q.t - q.T) / .28), sd, q.t * 3); u.m.set(q.seed, g, sd * (q.i ? -1 : 1), q.zoom * (1 + .07 * q.t / q.T)); u.e.set(e.x * .5 + .5, e.y * .5 + .5, q.slit, T.motif); s.m.visible = true;
       }
       scene.background = bg; shared.uScr.value.copy(scr); shared.uCam.value.copy(cm); shared.uDep.value = dp; shared.uImp.value = imp; shared.uFog.value.w = fg; R.shadowMap.autoUpdate = sh; R.setClearColor(this.clr, ca); R.setRenderTarget(to);

@@ -1,25 +1,26 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=1224114316';
-import './looks_a.js?v=1224114316'; import './looks_b.js?v=1224114316'; import './looks_c.js?v=1224114316';
-import { shared } from './shared.js?v=1224114316';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224114316';
-import { KEYS, K } from './keys.js?v=1224114316';
-import { makeSword, BLADE } from './blades.js?v=1224114316';
-import { ARMS } from './arms.js?v=1224114316';
-import { Arm, PALM } from './limb.js?v=1224114316';
-import { Hand, loadHand, grip } from './hand.js?v=1224114316';
-import { frame, warp, BUILD_OF } from './build.js?v=1224114316';
-import { lash } from './lash.js?v=1224114316';
+import { LOOKS } from './looks.js?v=1224174304';
+import './looks_a.js?v=1224174304'; import './looks_b.js?v=1224174304'; import './looks_c.js?v=1224174304';
+import { shared } from './shared.js?v=1224174304';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=1224174304';
+import { KEYS, K } from './keys.js?v=1224174304';
+import { makeSword, BLADE } from './blades.js?v=1224174304';
+import { city } from './city.js?v=1224174304';
+import { ARMS } from './arms.js?v=1224174304';
+import { Arm, PALM } from './limb.js?v=1224174304';
+import { Hand, loadHand, grip } from './hand.js?v=1224174304';
+import { frame, warp, BUILD_OF } from './build.js?v=1224174304';
+import { lash } from './lash.js?v=1224174304';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224114316', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=1224174304', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); await hand; prepare();
 }
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224114316`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=1224174304`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = { meta: j.meta, b64: j.b64 }; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
@@ -175,7 +176,7 @@ export class Fighter {
     const Z = (this._z ||= new THREE.Matrix4()).makeScale(k, k, k).setPosition(this.rx * (1 - k), 0, this.rz * (1 - k)); for (const b of this.bones) b.matrixWorld.premultiply(Z); for (const m of [this.sword, this.off, this.hands.R, this.hands.L]) if (m) { m.matrix.premultiply(Z); m.matrixWorld.copy(m.matrix); }
     for (const v of [this.tip, this.base, this.tip2, this.base2, this.headPos, this.chestPos, ...this.u.uHip.value]) v?.applyMatrix4(Z); for (const q of [this.elbow, this.wrist, this.knee, this.ankle, this.shoulder]) for (const s of 'RL') q[s].applyMatrix4(Z);
   }
-  flush(R) { this.skel.update(); for (const k of 'RL') this.fingers[k].skel.update(); if (this.runs.length && this.meshes[0].visible) R.compute(this.runs); } // 骨の行列を、塗りへ渡す形にし、いまの形を解く。描く直前に一度だけ呼ぶ
+  flush(R) { city(R); this.skel.update(); for (const k of 'RL') this.fingers[k].skel.update(); if (this.runs.length && this.meshes[0].visible) R.compute(this.runs); } // 骨の行列を、塗りへ渡す形にし、いまの形を解く。描く直前に一度だけ呼ぶ
   pose(p0, dt = 0, real = dt) { // dt=ゲームの中の秒数 real=本当に過ぎた秒数（ゆっくり見せている間は、刃の引きのばしを弱めるため）
     const born = this.first, { J, PIV, LT, LS, k: tall, b: bd } = this.fr, p = (this._p ||= new Float64Array(p0.length)); p.set(p0); FX = (bd.cd + bd.wd) / 2; FZ = (bd.chest + bd.waist) / 2; this.rx = p[K.rx]; this.rz = p[K.rz]; if (tall !== 1) { const up = p[K.hy] * (tall - 1); for (const k of LIFT) p[k] += up; for (const s of 'RL') { p[K['f' + s + 'y']] *= tall; for (const a of 'xz') { const i = K['f' + s + a], r = p[K['r' + a]]; p[i] = r + (p[i] - r) * SPREAD(tall); } } } // 脚の長さに合わせて、腰から上と手を持ち上げ、足の幅を広げる
     const B = this.B, g = k => p[K[k]], root = this._r ||= new THREE.Matrix4(), tm = this._t ||= new THREE.Matrix4();

@@ -1,5 +1,5 @@
 // 新しい人の見た目（ハルバード・蛇腹剣・ダガー・クローの使い手）
-import { LOOKS, look, twin } from './looks.js?v=1224114316';
+import { LOOKS, look, twin } from './looks.js?v=1224174304';
 // 素材の番号は looks.js の先頭と同じ。形は build/wear_b.py が書き出す
 const tone = (o, s = {}) => { const l = look(o); for (const i in s) l.shd[i] = s[i]; return l; }; // s=影の色を手で決める素材（金や草色は、式のままだと茶色く濁るため）
 Object.assign(LOOKS, {
@@ -11,8 +11,8 @@ Object.assign(LOOKS, {
   mage: tone({ fem: 1, pat: 11, legs: [.092, .070, .066, .050], wear: 'wear_mage', hair: 'hairMage', knot: [-.080, 1.722, 0], axis: [-.62, .78, 0], hn: 21, mon: '#ff5ac4', skin: '#e79c9a', pal: ['#ffe4d8', '#c41f82', '#3a1746', '#2a0f33', '#e8439f', '#f8d480', '#f6e8f2', '#33143e', '#33143e', '#1a0820', '#ff6ac8', '#ff86cc', '#f8d480', '#33143e', '#17061c', '#ffd98a'], iris: ['#6a2c06', '#ffd257'], brow: '#8a2464', shine: '#ffa2da', line: '#1d0820', ghost: ['#7a1458', '#ff8ad4'] }, { 1: '#6e1465', 5: '#b8743e', 15: '#c08546', 4: '#9a2a86', 11: '#c43f9c' }),
 });
 Object.assign(LOOKS, {
-  // セピア：こげ茶の大きなフードをかぶった情報屋。生成りのえり巻きと、灯りの色の縁。目と無線機の光だけが青緑
-  sepia: tone({ pat: 12, legs: [.090, .070, .064, .050], wear: 'wear_sepia', hair: 'hairSepia', knot: [-.040, 1.722, 0], axis: [-.20, 1, 0], hn: 15, mon: '#e8c07a', skin: '#c98670', pal: ['#ffd8bc', '#85593a', '#40384a', '#a8683a', '#d8b98e', '#e6c27a', '#f3e8cf', '#3a2a24', '#94603a', '#efe0bf', '#f0bd62', '#3a2030', '#62f0dc', '#eedcb4', '#150c10', '#f0c877'], iris: ['#07484e', '#66f2e2'], brow: '#5a4028', shine: '#fff0d0', line: '#170d12', ghost: ['#5a3a24', '#f0c877'] }, { 1: '#573641', 5: '#a5703c', 15: '#b5804c', 13: '#bda497', 3: '#6e3c40', 2: '#241d38' }),
+  // セピア：影の暗殺者。先の垂れたフードと、うしろへ流れる生成りのえり巻き。こげ茶・墨・生成りの三色に、差し色は青緑（目・裏地・灯り）
+  sepia: tone({ pat: 12, glove: .5, legs: [.088, .068, .063, .050], wear: 'wear_sepia', hair: 'hairSepia', knot: [-.040, 1.722, 0], axis: [-.20, 1, 0], hn: 15, mon: '#e8c07a', skin: '#c98670', pal: ['#ffd8bc', '#7e5237', '#2f2a42', '#8c5532', '#d8b98e', '#e6c27a', '#f3e8cf', '#2c2230', '#4c3029', '#1c1420', '#f0bd62', '#1d6f74', '#62f0dc', '#f1e3c0', '#150c10', '#f3d596'], iris: ['#07484e', '#66f2e2'], brow: '#5a4028', shine: '#fff0d0', line: '#170d12', ghost: ['#5a3a24', '#f0c877'] }, { 1: '#472b3f', 5: '#a5703c', 15: '#b5804c', 13: '#b79c93', 3: '#53303a', 2: '#1b1630', 8: '#2a1a26', 11: '#123c4e' }),
 });
 Object.assign(LOOKS, {
   // アンバー：琥珀色の短い上着に、生成りの毛皮。左右で長さの違う靴下と、尾のような飾りひも。差し色は朱
@@ -22,5 +22,5 @@ Object.assign(LOOKS, {
 const twin2 = (id, c, o = {}, s = {}) => { twin(id, c, o); const l = LOOKS[id + '2']; for (const i in s) l.shd[i] = s[i]; };
 twin2('olive', { 1: '#c23a3e', 2: '#2c2a38', 8: '#26232c', 7: '#3a2626', 10: '#ffd45e', 11: '#43182a', 13: '#32303e' }, { mon: '#ffd45e', iris: ['#5a2606', '#ffc04a'] }, { 1: '#6a2146', 5: '#a9743c', 10: '#b5803e', 15: '#b5854a' });
 twin2('mage', { 1: '#1c9aa8', 2: '#23304a', 3: '#17233a', 4: '#5c3f9c', 7: '#1e2a42', 8: '#1e2a42', 9: '#121a2c', 10: '#6ff0e4', 11: '#8af4e8', 13: '#1e2a42' }, { mon: '#6ff0e4', brow: '#3a2a6a', shine: '#b8a8f0', line: '#0c1424' }, { 1: '#17586e', 4: '#37276e', 5: '#b8743e', 11: '#3aa8b0', 15: '#c08546' });
-twin2('sepia', { 1: '#4d6a86', 2: '#33303c', 3: '#7a4a34', 4: '#8a4a34', 8: '#5a6a7c', 10: '#ff9a4a', 11: '#1c2440', 12: '#ffb04a', 13: '#e2e6ee', 15: '#ffc48a' }, { mon: '#ff9a4a', brow: '#4a2418', shine: '#e8a888', iris: ['#6a2a06', '#ffb04a'] }, { 1: '#2f3b62', 13: '#a2a6c4', 5: '#a5703c', 15: '#b5774c' });
+twin2('sepia', { 1: '#4d6a86', 2: '#2b2a3a', 3: '#6e4634', 4: '#8a4a34', 8: '#33303c', 10: '#ff9a4a', 11: '#a8441e', 12: '#ffb04a', 13: '#e2e6ee', 15: '#ffc48a' }, { mon: '#ff9a4a', brow: '#4a2418', shine: '#e8a888', iris: ['#6a2a06', '#ffb04a'] }, { 1: '#2f3b62', 13: '#a2a6c4', 5: '#a5703c', 15: '#b5774c', 11: '#6a2430', 8: '#1c1a2a' });
 twin2('amber', { 1: '#3a3550', 2: '#8c2f4a', 4: '#f4e9f0', 7: '#2a2438', 8: '#3a3550', 9: '#ff7ab0', 10: '#ff7ab0', 11: '#5a1f4a', 12: '#ff7ab0', 13: '#ff7ab0', 15: '#ffe6ee' }, { mon: '#ff7ab0', brow: '#9a7a94', shine: '#ffffff', iris: ['#5a1040', '#ff8ac0'] }, { 1: '#221c3e', 4: '#a898cc', 15: '#b89cc4', 10: '#a83a78', 9: '#a83a78', 13: '#a83a78' });

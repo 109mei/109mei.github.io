@@ -2,10 +2,12 @@
 // 塗りは TSL（three.js の塗りの言葉）。WebGPU でも、使えない端末の WebGL 2 でも、同じ物が動く。式の中身は gl/toon.js（色）と gl/cloth.js（形）
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, distance, dot, exp, float, instanceIndex, int, length, max, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=1224114316';
-import { mat, col, num, v3, v4, n31 } from './tsl.js?v=1224114316';
-import paint from './gl/toon.js?v=1224114316';
-import drape from './gl/cloth.js?v=1224114316';
+import { shared, gpu } from './shared.js?v=1224174304';
+import { mat, col, num, v3, v4, n31 } from './tsl.js?v=1224174304';
+import paint from './gl/toon.js?v=1224174304';
+import drape from './gl/cloth.js?v=1224174304';
+import { castSharp, lampLight } from './light.js?v=1224174304';
+import { GFX } from './gfx.js?v=1224174304';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cols = a => uniformArray(a.map(c => new THREE.Color(c)), 'color');
 /* ---- 形の渡し方 ---- aX=(素材の番号/255, すみの暗さ, 布の揺れやすさ)。素材の境をまたぐ三角は、最後の頂点の素材にそろえる（端末によって、どの頂点の値を使うかが違うため、はじめから分けておく） */
 export function pack({ P, N, I, m, ao, flow, si, sw }) {
@@ -52,7 +54,7 @@ const place = (make, u, line) => Fn(() => {
   If(w.y.lessThan(.014), () => { w.y.assign(exp(w.y.sub(.014).div(.014)).mul(.014)); }); // 地面では折れて止まる
   const v = cameraViewMatrix.mul(vec4(w, 1)).toVar(); tX.assign(vec3(X.x.mul(255), X.y, v.z.negate())); return cameraProjectionMatrix.mul(v);
 })();
-const colour = (u, k) => Fn(() => paint({ ...shared, ...u }, { vN: tN, vW: tW, vBind: tB, vBN: tBN, vAO: tX.y, vMat: int(tX.x.add(.5)).toVar(), vZ: tX.z, AT: screenUV, EYE: cameraPosition, VIEW: cameraViewMatrix })[k]())();
+const colour = (u, k) => Fn(() => paint({ ...shared, ...u }, { vN: tN, vW: tW, vBind: tB, vBN: tBN, vAO: tX.y, vMat: int(tX.x.add(.5)).toVar(), vZ: tX.z, AT: screenUV, EYE: cameraPosition, VIEW: cameraViewMatrix, RICH: GFX.fine, CAST: castSharp, LAMP: lampLight })[k]())();
 // 骨の行列の並び（Skeleton の boneMatrices）を、塗りから読めるようにする
 export const boneNode = skel => buffer(skel.boneMatrices, 'mat4', skel.bones.length);
 // skel=体の骨組み。返り値 { u, body, line, depth, hand(骨組み) → [塗り, 線, 奥行き] }。u の値は .value で書きかえる

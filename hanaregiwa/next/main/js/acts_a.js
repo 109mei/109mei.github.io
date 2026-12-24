@@ -1,10 +1,10 @@
 // はじめの6人の、構え・息・技の動き（剣・大剣・長剣・双刃剣・忍者刀・双剣）
 // 手の場所は、体の形から右肩（左肩）の場所を求め、「肩から見て、どこへ手を出すか」で書く。腕の長さが見えるので、手が胸に近すぎる（ひじが深く曲がり、手首がねじれる）形になりにくい
 //   肩から握る所まで：.52=ほぼ伸ばしきる .45=斬る瞬間 .38=構え .30=深く引いた形
-import { KEYS, K } from './keys.js?v=1224114316';
-import { ARMS } from './arms.js?v=1224114316';
-import { kin, pts } from './duel.js?v=1224114316';
-import { FEET, spin, leap, add, kick, toss } from './acts_lib.js?v=1224114316';
+import { KEYS, K } from './keys.js?v=1224174304';
+import { ARMS } from './arms.js?v=1224174304';
+import { kin, pts } from './duel.js?v=1224174304';
+import { FEET, spin, leap, add, kick, toss } from './acts_lib.js?v=1224174304';
 const N = KEYS.length, P0 = new Float64Array(N), Q0 = pts(), { max, min } = Math, put = o => { P0.fill(0); for (const k in o) if (K[k] !== undefined && typeof o[k] === 'number') P0[K[k]] = o[k]; return kin(P0, Q0); };
 // 体の形。書かない項目はふつうの値。首は、体がひねれ・かがんでも、相手を見るように決める
 const B = o => { const b = { hx: 0, hy: .845, hz: 0, hp: 0, hr: 0, hw: -14, sp: 0, sr: 0, sw: 0, ...o }; return { nw: max(-58, min(58, -(b.hw + b.sw) * .86)), np: max(-34, min(30, -(b.hp + b.sp) * .62)), nr: 0, ...b }; };

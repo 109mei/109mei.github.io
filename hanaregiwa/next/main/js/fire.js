@@ -8,16 +8,17 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224114316';
-import { ARMS } from './arms.js?v=1224114316';
-import { MOVES, PASSIVE } from './moves.js?v=1224114316';
-import { K, KEYS } from './keys.js?v=1224114316';
-import { beat } from './fx.js?v=1224114316';
-import { LEAD } from './film.js?v=1224114316';
+import { HUE, CAST } from './cast.js?v=1224174304';
+import { ARMS } from './arms.js?v=1224174304';
+import { MOVES, PASSIVE } from './moves.js?v=1224174304';
+import { K, KEYS } from './keys.js?v=1224174304';
+import { beat } from './fx.js?v=1224174304';
+import { LEAD } from './film.js?v=1224174304';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
   const mass = i => ARMS[arms()[i]].m, len = i => ARMS[arms()[i]].len, techOf = (c, i) => /^[gsz]$/.test(c?.ids?.[i] || '') ? c.ids[i] : '', heft = (c, i, n) => M.fx.heft(mass(i), n ?? c?.dmg?.[1 - i] ?? 1, techOf(c, i)), chest = i => M.F[i].chestPos.clone(), at = e => e.pos ? V().fromArray(e.pos) : chest(e.who < 2 ? e.who : 0);
+  const scr = () => { const e = M.cam.matrixWorld.elements; return e[0] < 0 ? -1 : 1; }; // 画面の右が、舞台の右か（カメラが裏へ回ると逆になる）
   const wayOf = e => e.stab ? 't' : e.flat ? 'f' : e.rise ? 'r' : 'd', color = c => new THREE.Color(c).toArray(), again_ = () => !!S.clip?.again;
   const recent = (c, key, dt = .12) => { const t = c?.seen?.[key]; return t !== undefined && abs(S.t - t) < dt; };
   const once = (c, key, dt = .05) => { const q = c.seen ||= {}, t = q[key]; if (t !== undefined && abs(S.t - t) < dt) return false; q[key] = S.t; return true; }; // 同じ時に重なった出来事（剛撃と傷など）は、絵を一度だけ出す
@@ -113,7 +114,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     cut(e, c) {
       const w = e.who, l = 1 - w, vf = M.F[l], m = c.m[w], id = techOf(c, w), q = { ...heft(c, w, 4), t: 2 }, way = wayOf(e), stab = way === 't', p = V().fromArray(e.pos); p.y = clamp(p.y, .85, 1.45); vf.hit = 1; glint(w);
       if (e.foot) { snd.kick(1.3, pan(p)); M.fx.thump(p, side(w), 1.5); M.fx.crest(w, p, 3.0, { at: 'back', dur: .9, spin: 1.6 }); M.fx.quake(p, w, .9, side(w), 1); } else { once(c, 'hit' + w); snd.cut(stab, pan(p)); snd.play('smash', .5, { pan: pan(p), rate: .84, send: .3 }); M.fx.hit(w, p, { way, t: 2, dir: side(w), cam: M.cam, id: 'K', z: 1.12 }); }
-      jar(w, l, q, way, 'K', 1.15); shock(l, .030, 7); invert(w, 1); lines.go(p, .30, 1.2); if (!M.calm) ramp([[.36, .09], [.32, .20], [.30, .5]]); if (id === 'z') FIRE.finisher(w, p, c); else if (!M.calm && !again_()) M.cut.gash(w, M.fx.angle(w, way, side(w), M.cam), p);
+      jar(w, l, q, way, 'K', 1.15); shock(l, .030, 7); invert(w, 1); lines.go(p, .30, 1.2); if (!M.calm) ramp([[.36, .09], [.32, .20], [.30, .5]]); if (id === 'z') FIRE.finisher(w, p, c); else if (!M.calm && !again_()) { M.cut.gash(w, M.fx.angle(w, way, side(w), M.cam), p); const n = S.n; wait(620).then(() => { if (S.n === n && S.clip === c) M.fx.form(w, chest(w), { cam: M.cam, dir: side(w) * scr(), follow: M.F[w].chestPos, hold: 1.25 }); }); } // 勝った人の陣が、背に開く
       const n = S.n; if (!M.calm && !again_()) for (let k = 0; k < 9; k++) wait(420 + 210 * k).then(() => { if (S.n === n && S.clip === c) M.fx.petals(w, V(p.x + (k % 3 - 1) * .9, 2.3, .1), 2, .28, V(-side(w) * .5, -1, 0), { big: 1.1 }); }); // 余韻：勝った人のかけらが、静かに降る
       if (S.blood && !e.foot) { const o = V().fromArray(e.pos).applyMatrix4(new THREE.Matrix4().copy(vf.B.chest).invert()), an = stab ? null : m.flat ? 0 : (m.rise ? -1 : 1) * 57 * D * (m.s || 1); vf.u.uCut.value.set(stab ? 0 : sin(an) * .55, clamp(o.y + 1.2, 1.02, 1.36), clamp(o.z, -.08, .08), stab ? 0 : cos(an)); }
     },
@@ -138,7 +139,7 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     const cue = k => {
       if (k === 0) { M.fx.petals(i, chest(i), 26, 1.1, V(side(i) * .3, .4, 0)); M.fx.motes(chest(i), 90, V(side(i) * .4, .3, 0), { c: HUE[skin(i)].glow, j: .6, life: 1.4 }); }
       else if (k === 1) { snd.slash(); snd.drop(1, .9); nameCut(0, i, nameOf(i, 'z'), portrait() ? -.36 : -.52, LEN[1] - .16, NAME.z); }
-      else if (k === 3) { snd.play('glint', .45, { rate: .8, send: .5 }); snd.swish(.8); glint(i); M.fx.crest(i, chest(i), 3.3, { at: 'back', dur: 1.15, spin: 1.2, hold: .72 }); M.fx.motes(chest(i), 120, V(0, .6, 0), { c: HUE[skin(i)].glow, j: 1.0, life: 1.6 }); }
+      else if (k === 3) { snd.play('glint', .45, { rate: .8, send: .5 }); snd.swish(.8); glint(i); wait(16).then(() => M.fx.form(i, chest(i), { cam: M.cam, dir: side(i) * scr(), follow: M.F[i].chestPos, hold: .92 })); M.fx.motes(chest(i), 120, V(0, .6, 0), { c: HUE[skin(i)].glow, j: 1.0, life: 1.6 }); }
     };
     M.cut.film(i, { len: LEN, hit: h, lands, alt: turn_, now: () => S.clip === r ? S.t : 99, dir: () => side(i), fx: M.fx, cue, end: skipped => { for (const k of [0, 1]) $('#cn' + k).hidden = true; if (skipped) { M.flow = []; M.stop = 0; snd.swish(1); } else kick(0, 0, 1.2); } });
   }

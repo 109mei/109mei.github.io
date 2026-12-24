@@ -5,11 +5,15 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=1224114316';
-import { shared } from './shared.js?v=1224114316';
-import { Grit } from './grit.js?v=1224114316';
-import { MARKS, plane, trailMat, dragMat, lanceMat, shardMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224114316';
-import { tex, FLY, RING, CROWN, NEUTRAL } from './motif.js?v=1224114316';
+import { HUE, CAST } from './cast.js?v=1224174304';
+import { ARMS } from './arms.js?v=1224174304';
+import { shared, gpu } from './shared.js?v=1224174304';
+import { GFX } from './gfx.js?v=1224174304';
+import { feed } from './body.js?v=1224174304';
+import { Grit } from './grit.js?v=1224174304';
+import { Flock } from './flock.js?v=1224174304';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224174304';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE } from './motif.js?v=1224174304';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる
@@ -26,20 +30,21 @@ export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛
 ];
 export const beat = { r: 1 / 60 }; // いま進んだ、本当の時間。割り込みの絵（cutin.js）が毎コマ書く。止めの間は、ゲームの時間が 0 になるため
 export const LOW = min(innerWidth, innerHeight) < 600 || (navigator.hardwareConcurrency || 8) <= 4;
-const UPW = V(0, 1, 0), DIRT = [.30, .26, .46], NIL = V(), e4_ = V(), e1 = V(), e2 = V(), e3 = V(), e4 = V(), qa = new THREE.Quaternion(), mt = new THREE.Matrix4(), Z = V(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2), ob = new THREE.Object3D(), WIND = [1, .97, .92, .85];
+const rank = () => shared.tier?.value ?? shared.tier ?? (gpu.on ? (GFX.q >= 2 ? 3 : 2) : 1); // 質の段：3=パソコン 2=スマホの WebGPU 1=WebGL 2・遅い端末（画質の段 gfx.js に合わせて、途中でも上げ下げする）
+const NOQ = new THREE.Quaternion(), UPW = V(0, 1, 0), DIRT = [.30, .26, .46], NIL = V(), e4_ = V(), e1 = V(), e2 = V(), e3 = V(), e4 = V(), qa = new THREE.Quaternion(), mt = new THREE.Matrix4(), Z = V(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2), ob = new THREE.Object3D(), WIND = [1, .97, .92, .85];
 const tint3 = () => ({ a: new THREE.Color(), b: new THREE.Color(), ink: new THREE.Color() }), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
 /* ---------- 本体 ---------- */
 export class FX {
   constructor(scene, R) { // R=描く人（粒の計算を頼む相手）
-    this.scene = scene; this.R = R; this.q = LOW ? .5 : 1; this.low = LOW; this.bloodOn = true; this.slow = null; this.lens = null; /* 必殺の映像（film.js）が、カメラを置き直すところ */ this.vd = V(0, 0, -1); /* カメラの奥の向き（水平） */ this.dtg = 1 / 60; this.mot = [0, 1, ...NEUTRAL]; this.st = [];
+    this.scene = scene; this.R = R; this.lv = rank(); this.low = this.lv < 2; this.q = this.low ? .5 : 1; this.bloodOn = true; this.slow = null; this.lens = null; /* 必殺の映像（film.js）が、カメラを置き直すところ */ this.vd = V(0, 0, -1); /* カメラの奥の向き（水平） */ this.dtg = 1 / 60; this.mot = [0, 1, ...NEUTRAL]; this.st = []; this.stk = [STROKE.kata, STROKE.odachi]; this.arm = ['kata', 'odachi'];
     this.tex = tex(); this.blow = V4(.5, .5, 0, 0); /* 画面のぶれ（blast） */
     this.TONE = [HUE.kuro.tone, HUE.shiro.tone, ...MEAN]; this.glows = [HUE.kuro.glow, HUE.shiro.glow, ...MEAN.map(m => m[3])];
     this.makeMarks(); this.makeTrails(); this.makeLances(); this.makeShards(); this.makePuffs(); this.makeBlood();
-    this.haze = [shared.uHaze.value.clone(), shared.uHaze2.value.clone()]; this.tintC = new THREE.Color(); this.tintK = 0; this.tintT = .2; this.echoes = new WeakMap(); this.live = []; this.grit = new Grit(scene, R, LOW);
+    this.haze = [shared.uHaze.value.clone(), shared.uHaze2.value.clone()]; this.tintC = new THREE.Color(); this.tintK = 0; this.tintT = .2; this.echoes = new WeakMap(); this.live = []; this.grit = new Grit(scene, R, this.lv);
     this.booms = Object.values(this.marks).flatMap(p => p.L); this.moon = this.marks.slash.L[0].m; // 起動時に、塗りをまとめて用意してもらうための名札（main.js）
   }
   get calm() { return document.body.classList.contains('calm'); }
-  tier(hi) { this.low = !hi; this.q = hi ? 1 : .5; this.grit.size(!hi); } // 粒の数の段
+  tier(n) { n = n === true ? max(2, rank()) : n || 1; this.lv = n; this.low = n < 2; this.q = n > 1 ? 1 : .5; this.grit.size(n); this.flock.size(n); } // 粒の数の段
   /* ---- 当たりの形 ---- */
   makeMarks() {
     this.marks = {}; const g = new THREE.PlaneGeometry(2, 2); for (const [k, d] of Object.entries(MARKS(this.tex))) { const mt = plane(d.frag, d.m), L = Array.from({ length: d.n }, () => { const m = new THREE.Mesh(g, mt), u = m.userData = { p: V4(0, 0, 1, 1), o: V4(), o2: V4(), o3: V4(), fr: 0, ...tint3() }; m.visible = false; m.frustumCulled = false; this.scene.add(m); return { m, u, l: 9, d: 1, wait: 0, flat: false, rot: 0, koma: 0, sd: 0, on: false, back: false, base: V() }; }); this.marks[k] = { L, i: 0 }; }
@@ -71,15 +76,7 @@ export class FX {
       if (!c) for (let k = 0; k < 1 + t * big + big; k++) { q.copy(p); q.x += dir * (.16 + .30 * k); const s = (.70 + .30 * k + .16 * t) * z; this.put('ring', q, [s * .42, s], { tone: i, dur: .22 + .06 * t, rot: dir * -.10, at: k ? 'back' : 'in', wait: .02 + .03 * k, v: [.24, .5, .1, .7] }); }
       this.put('burst', p, (.50 + .14 * t + .2 * big) * z, { tone: i, dur: .14 + .03 * t, rot: a, koma: 20, v: [.95, 7, 2.4, .9] });
     } else {
-      const bow = way === 'f' ? .15 : .26, thin = way === 'f' ? .62 : 1, L = (1.50 + .50 * t + .55 * big) * z;
-      if (t === 0) { // 軽い：細い線が、つづけて何本も走る
-        const n = c ? 1 : 3; for (let k = 0; k < n; k++) { const b = an + [0, .46, -.34][k] * flip, s = L * [1, .82, .70][k]; q.copy(p); q.x += [0, .06, -.05][k] * dir; q.y += [0, .10, -.09][k]; this.put('slash', q, [s, s * .5], { tone: i, dur: .20, wait: k * .042, rot: b, at: k ? 'back' : 'front', v: [bow * .8 * flip, .052, .35, 0] }); }
-        this.put('burst', p, .46 * z, { tone: i, dur: .13, rot: an, koma: 22, at: 'back', v: [.9, 7, 2.2, .7] });
-      } else { // ふつう・重い：太いひと払いは体のうしろ。手前には、斬れた所を示す細い線だけ
-        const T = (t > 1 ? .42 : .30) + .06 * big, th = (t > 1 ? .185 : .110) * thin; q.copy(p); q.x -= dir * .10; if (way === 'r') q.y += .10 * t; if (t > 1) { e3.copy(q); e3.x -= .05 * dir; e3.y -= .07; this.put('slash', e3, [L * 1.10, L * .66], { tone: i, dur: T * 1.12, wait: .02, rot: an, at: 'back', v: [bow * flip, th * 1.12, .42, 1], al: .82 }); }
-        this.put('slash', q, [L, L * .62], { tone: i, dur: T, rot: an, at: 'back', v: [bow * flip, th, t > 1 ? .50 : .72, 0] }); this.put('line', p, [L * .80, L * .22], { tone: i, dur: T * .62, wait: .012, rot: an, v: [.016 + .010 * t, .12, 8] }); this.put('burst', p, (.58 + .16 * t + .3 * big) * z, { tone: i, dur: .16 + .05 * t, rot: an, koma: 18, at: 'back', v: [.85, 8 + t, 1.9, .8] });
-        if (big) this.put('ring', p, (1.7 + .35 * t) * z, { tone: i, dur: .40, wait: .03, at: 'back', v: [.13, .5, R(), 1.0] });
-      }
+      this.stroke(i, p, { way, t, dir, an, flip, big, z });
       if (t && !c) { if (way === 'd') { q.set(p.x + dir * (.20 + .12 * t), 0, p.z); this.dust(q, dir * .7, t + big, .7 + .25 * t); } else if (way === 'f') { if (big || t > 1) this.put('ring', foot, 2.0 + .5 * t, { tone: T_.road, dur: .38 + .08 * t, at: 'flat', v: [.12, .6, R(), 1] }); this.dust(foot, dir * 1.1, 1 + t, .7 + .2 * t); } else this.streaks(foot, 5 + 4 * t, V(dir * .25, 1, 0), { v: 3.4, sp: .22, life: .30, w: .010, len: 2.4, j: .22, c: W, g: 4 }); }
     }
     if (t > 1) this.quake(p, i, big ? z : way === 'd' ? .62 : .48, dir, big);
@@ -93,6 +90,22 @@ export class FX {
     e3.set(dir * (way === 't' ? 1.5 : .8), way === 'r' ? 1.1 : way === 'd' ? -.15 : .3, .15); this.petals(i, p, [5, 7, 11][t] + big * 16, [1.25, 1.35, 1.55][t] * (1 + .2 * big) * z, e3, { big: [.8, 1, 1.3][t] + .25 * big }); this.sparks(p, [12, 18, 26][t] + big * 16, [.7, .85, 1.05][t], e3); this.streaks(p, [7, 11, 16][t] + big * 10, V(dir * .9, way === 'r' ? .9 : .25, .1), { v: [5.6, 5.2, 4.6][t], sp: way === 't' ? .30 : .75, life: [.20, .28, .38][t], w: [.007, .011, .016][t], len: 1.6, g: 3, c: this.st[i] || W });
     if (this.bloodOn && !o.dry) this.spill(p, dir, way, t);
   }
+  // 武器ごとの斬り跡（STROKE の hit）。太い形は体のうしろ、手前には、斬れた所を示す細い線だけ
+  stroke(i, p, { way, t, dir, an, flip, big, z }) {
+    const S = this.stk[i], H = this.calm && S.hit !== 'point' ? 'brush' : S.hit, bow = way === 'f' ? .15 : .26, thin = way === 'f' ? .62 : 1, L = (1.50 + .50 * t + .55 * big) * z, T = [.22, .30, .42][t] + .06 * big, th = [.075, .110, .185][t] * thin, q = e4.copy(p), nx = -sin(an), ny = cos(an), cs = cos(an), sn = sin(an); q.x -= dir * .08; if (way === 'r') q.y += .10 * t;
+    const cut = (x, y, l, o) => this.put('slash', e3.set(q.x + x, q.y + y, q.z), [L * l, L * l * (o.h ?? .62)], { tone: i, dur: T * (o.T ?? 1), wait: o.wait || 0, rot: an + (o.r || 0), at: o.at || 'back', al: o.al, v: [(o.b ?? bow) * flip, th * (o.th ?? 1), o.hair ?? S.hair * .7, o.ink || 0] }), edge = (l = .80, r = 0, w = 1, wait = .012) => this.put('line', p, [L * l, L * .22], { tone: i, dur: T * .62, wait, rot: an + r, v: [(.016 + .010 * t) * w, .12, 8] }), pop = (s, v, k = 18) => this.put('burst', p, s * z, { tone: i, dur: .15 + .05 * t, rot: an, koma: k, at: 'back', v });
+    if (H === 'claw') { for (const k of [-1, 0, 1]) cut(nx * .17 * k, ny * .17 * k, .92 - .12 * abs(k), { th: .55, b: bow * .8, wait: .012 * (k + 1), at: k ? 'back' : 'front', T: 1.05 }); pop(.5 + .1 * t, [.9, 7, 2.2, .7]); }
+    else if (H === 'cross') { cut(0, 0, 1, { r: .46 * flip, th: .8 }); cut(0, 0, 1, { r: -.46 * flip, th: .8, wait: .045 }); edge(.7, .46 * flip, .8); edge(.7, -.46 * flip, .8, .055); pop(.55 + .14 * t, [.3, 8, 2, .8]); }
+    else if (H === 'moon') { cut(nx * -.10 * flip, ny * -.10 * flip, 1.18, { b: .46, th: 1.25, h: .86, T: 1.15 }); if (t) cut(nx * .16 * flip, ny * .16 * flip, .86, { b: .42, th: .35, h: .86, wait: .03, at: 'front' }); edge(.72); pop(.5 + .12 * t, [.8, 8, 2, .8]); }
+    else if (H === 'point') { this.put('burst', p, (.95 + .25 * t + .4 * big) * z, { tone: i, dur: .20 + .04 * t, rot: PI / 4, koma: 16, at: 'back', v: [.05, 4, 1.5, .95] }); edge(1.1, 0, 1.2); edge(.55, PI / 2, .7); cut(0, 0, .7, { th: .45, hair: 1.1 }); }
+    else if (H === 'chop') { cut(-.05 * dir, -.07, 1.02, { ink: 1, th: 1.5, wait: .02, T: 1.1, al: .85 }); cut(0, 0, .92, { th: 1.45, b: bow * .55, hair: .30 }); for (const r of [.62, -.5, 1.1]) edge(.42, r * flip, .8, .02); pop(.80 + .22 * t + .3 * big, [.6, 7, 1.7, .7], 14); }
+    else if (H === 'snake') { for (let k = 0; k < 3; k++) { const x = (k - 1) * L * .30; cut(cs * x, sn * x, .52, { b: (k % 2 ? -1 : 1) * .30, th: .75, wait: .035 * k, h: .8 }); } edge(.9, 0, .7); pop(.5 + .1 * t, [.7, 7, 2.2, .7]); }
+    else if (H === 'ring') { this.put('swirl', p, (1.15 + .28 * t + .3 * big) * z, { tone: i, dur: .30 + .05 * t, at: 'back', v: [.17, .85, 2] }); cut(0, 0, .74, { th: .6 }); edge(.62); pop(.45 + .1 * t, [.3, 8, 2.2, .7]); }
+    else if (H === 'light') { this.put('line', p, [L * 1.15, L * .42], { tone: i, dur: T * 1.25, rot: an, at: 'back', v: [.075 + .03 * t, .05, 9] }); edge(.95, 0, 1.5); this.put('glow', p, (1.3 + .3 * t) * z, { tone: i, dur: .30, at: 'back', al: .5 }); this.put('scar', p, [L * .62, L * .20], { tone: i, dur: .9, rot: an, at: 'in', order: 17, v: [.10, .5, 1.3, 0] }); pop(.5 + .1 * t, [.4, 6, 2.2, .95]); }
+    else if (H === 'thin' || t === 0) { for (let k = 0; k < (this.calm ? 1 : 3); k++) cut([0, .06, -.05][k] * dir, [0, .10, -.09][k], [1, .82, .70][k], { r: [0, .46, -.34][k] * flip, th: .62, b: bow * .8, h: .5, wait: k * .042, at: k ? 'back' : 'front' }); pop(.46 + .1 * t, [.9, 7, 2.2, .7], 22); }
+    else { if (t > 1 || H === 'heavy') cut(-.05 * dir, -.07, 1.10, { ink: 1, th: 1.12, wait: .02, T: 1.12, al: .82, h: .60 }); cut(0, 0, 1, {}); edge(); pop(.58 + .16 * t + .3 * big, [.85, 8 + t, 1.9, .8]); }
+    if (big) this.put('ring', p, (1.7 + .35 * t) * z, { tone: i, dur: .40, wait: .03, at: 'back', v: [.13, .5, R(), 1.0] });
+  }
   // 重い一撃が、地面まで響く：ひび・石・砂ぼこり。必殺では、柱も突き上がる
   quake(p, i, k = 1, dir = 0, big = 0) { const g = V(p.x + dir * .10, 0, p.z + .06), c = this.calm, own = i < 2; this.put('crack', g, 2.7 * k, { tone: i, dur: big ? 1.9 : 1.3, at: 'flat', v: [0, 11, big ? .22 : .10] }); if (c) return; if (big) { g.z = -.26; g.y = .40 * k; this.put('crown', g, [2.3 * k, .80 * k], { tone: own ? i : T_.road, dur: .44, at: 'in', order: 4, v: [own && CROWN[this.mot[i]] === 3 ? 7 : 9, .55, 0, own ? CROWN[this.mot[i]] : 0] }); } g.set(p.x, 0, p.z + .08); this.petals(T_.road, g, round(6 * k + 5 * big), 1.0 + .3 * k, null, { big: 1.1 + .2 * big, up: 1.35 }); this.streaks(g, round(26 * k + 30 * big), UPW, { v: 5.2 * k + big, sp: .62, j: .25, life: .62, w: .013, len: .7, g: 13, c: DIRT }); for (const s of [-1, 1]) this.dust(e1.set(p.x + s * .32 * k, 0, p.z), s * 1.5 * k, 2 + big, .85 + .4 * k); }
   // 人にあたる街の明かりを、当てた人の色に染める（顔と体のふちが、その色に光る）
@@ -100,14 +113,15 @@ export class FX {
   /* ---- 斬撃の軌跡 ---- 帯の外のふちが刃先。古いほど細く、かすれて、人ごとの柄がふちに立つ */
   makeTrails() {
     const H = 26, SUB = 5, n = (H - 1) * SUB + 1, MT = trailMat(this.tex), MW = dragMat(); this.trails = [0, 1, 0, 1].map((side, k) => { const p = new Float32Array(n * 6), q = new Float32Array(n * 8), r = new Float32Array(n * 4), ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(q, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('r', new THREE.BufferAttribute(r, 2).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
-      const u = { p: V4(.2, side, 1, 1), o: V4(.8, .8, 0, 1), o2: V4(), sweep: new THREE.Vector2(), ...tint3() }, mesh = (mt, z) => { const m = new THREE.Mesh(g, mt); m.userData = u; m.frustumCulled = false; m.renderOrder = z; m.visible = false; this.scene.add(m); return m; }, m = mesh(MT, 15), w = k < 2 ? mesh(MW, 14) : null; // w=うしろの絵をゆがませる帯
-      return { m, w, u, H, SUB, N: n, n: 0, drag: 0, h: Array.from({ length: H }, () => ({ b: V(), d: V(), t: V(), L: 1, a: 9, k: 0, u: 0, s: 0 })), T: .2, ext: .06, W: .8, over: .05, side }; });
+      const u = { p: V4(.2, side, 1, 1), o: V4(.8, .8, 0, 1), o2: V4(), o3: V4(), sweep: new THREE.Vector2(), ...tint3() }, mesh = (mt, z) => { const m = new THREE.Mesh(g, mt); m.userData = u; m.frustumCulled = false; m.renderOrder = z; m.visible = false; this.scene.add(m); return m; }, m = mesh(MT, 15), w = k < 2 ? mesh(MW, 14) : null; // w=うしろの絵をゆがませる帯
+      return { m, w, u, H, SUB, N: n, n: 0, drag: 0, shed: 0, h: Array.from({ length: H }, () => ({ b: V(), d: V(), t: V(), L: 1, a: 9, k: 0, u: 0, s: 0 })), T: .2, ext: .06, W: .8, over: .05, side }; });
   }
   // これから振る一振りの、軌跡の作り。重い武器は太く長く残り、軽い武器は細い筋が何本も、すぐ消える。T=振り始めから当たって抜けるまでの秒（帯の長さを、当たる時間に合わせる）
-  swing(i, o = {}) { const { t = 1, id = '', T = .2 } = o; for (const j of [i, i + 2]) { const q = this.trails[j]; q.T = clamp(T * [.80, .95, 1.10][t], .11, .36) * (id ? 1.12 : 1) * (j > 1 ? .85 : 1); q.W = [.62, .88, 1][t]; q.ext = [.05, .09, .14][t] + (id ? .07 : 0); q.u.o.set(q.W, [.95, .80, .52][t], t ? 0 : 3, [2.0, 1.4, 1.0][t]); q.over = [.02, .05, .10][t] + (id ? .06 : 0); q.drag = this.calm || this.low ? 0 : id === 'z' ? .060 : id === 'g' ? .046 : t > 1 ? .026 : 0; q.u.o2.x = q.drag; } } // drag=うしろの絵を引きずる量（強い技と重い武器だけ）
+  swing(i, o = {}) { const { t = 1, id = '', T = .2 } = o, S = this.stk[i]; for (const j of [i, i + 2]) { const q = this.trails[j]; q.T = clamp(T * [.80, .95, 1.10][t], .11, .36) * (id ? 1.12 : 1) * S.T * (j > 1 && !S.both ? .85 : 1); q.W = S.w * [.86, 1, 1.12][t]; q.ext = [.05, .09, .14][t] + (id ? .07 : 0); q.u.o.set(q.W, S.hair * [1.12, 1, .82][t], S.cut || 0, S.edge * [1.2, 1, .85][t]); q.u.o3.x = S.kind || 0; q.over = S.over * [.7, 1, 1.35][t] + (id ? .06 : 0); q.drag = this.calm || this.low ? 0 : id === 'z' ? .060 : id === 'g' ? .046 : t > 1 ? .026 : 0; q.u.o2.x = q.drag; q.shed = this.calm || this.low ? 0 : id ? 5 : S.kind === 2 ? 3 : t > 1 ? 2 : 0; } } // drag=うしろの絵を引きずる量（強い技と重い武器だけ） shed=刃からこぼれる粒の数
   // 刃の通ったあとを1コマぶん足す。on=濃さ
   trail(i, on, base, tip) {
-    const t = this.trails[i], h = t.h, l = t.n ? h[0] : null; if (l && l.t.distanceToSquared(tip) < 1e-7) return; const q = h[t.H - 1]; for (let k = t.H - 1; k > 0; k--) h[k] = h[k - 1]; h[0] = q; const s = l ? l.t.distanceTo(tip) : 0; q.b.copy(base); q.d.subVectors(tip, base); q.L = q.d.length() || 1; q.d.divideScalar(q.L); q.t.copy(tip); q.a = 0; q.k = on; q.u = (l ? l.u : 0) + s; const v = clamp(s / max(.004, this.dtg) / 17); q.s = l ? l.s + (v - l.s) * .6 : v; if (q.u > 400) for (const z of h) z.u -= 380; t.n = min(t.H, t.n + 1); if (i < 2) { const z = max(.004, this.dtg); if (l && on > .4 && s > .02) e1.subVectors(tip, l.t).divideScalar(z).clampLength(0, 14); else e1.set(0, 0, 0); this.grit.blade(i, base, tip, e1, 1); } // 漂う粒は、振られた刃にさらわれる
+    const t = this.trails[i], h = t.h, l = t.n ? h[0] : null; if (l && l.t.distanceToSquared(tip) < 1e-7) return; const q = h[t.H - 1]; for (let k = t.H - 1; k > 0; k--) h[k] = h[k - 1]; h[0] = q; const s = l ? l.t.distanceTo(tip) : 0; q.b.copy(base); q.d.subVectors(tip, base); q.L = q.d.length() || 1; q.d.divideScalar(q.L); q.t.copy(tip); q.a = 0; q.k = on; q.u = (l ? l.u : 0) + s; const v = clamp(s / max(.004, this.dtg) / 17); q.s = l ? l.s + (v - l.s) * .6 : v; if (q.u > 400) for (const z of h) z.u -= 380; t.n = min(t.H, t.n + 1); if (i < 2) { const z = max(.004, this.dtg); if (l && on > .4 && s > .02) e1.subVectors(tip, l.t).divideScalar(z).clampLength(0, 14); else e1.set(0, 0, 0); this.grit.blade(i, base, tip, e1, 1); if (l && on > .5 && t.shed && s > .06) this.grit.put(e2.lerpVectors(base, tip, .82), round(t.shed * (.6 + s * 5)), e1.multiplyScalar(.05), { v: 1.6, sp: .8, j: .16, life: .42, w: .0065, g: 1.2, len: 1.5, sw: 3, c: this.glows[i], kind: 0 }); } // 漂う粒は、振られた刃にさらわれる。強い技では、刃からも粒がこぼれる
+    if (i < 2 && this.stk[i].both) { const f = this.F_?.[i], W = f?.W, m = f?.sword?.matrix; if (W && m) this.trail(i + 2, on, e3.set(0, W.butt + W.blade, 0).applyMatrix4(m), e4_.set(0, W.butt, 0).applyMatrix4(m)); } // 両はしに刃のある武器は、軌跡も二本
   }
   updTrails(dt, cam) {
     for (const t of this.trails) {
@@ -126,31 +140,16 @@ export class FX {
     const mt = lanceMat(this.tex); this.spins = [0, 1].map(() => { const m = new THREE.Mesh(g, mt), u = m.userData = { p: V4(0, 0, 1, 1), o: V4(0, 5, 0, 0), ...tint3() }; m.matrixAutoUpdate = false; m.visible = false; m.frustumCulled = false; m.renderOrder = 16; this.scene.add(m); return { m, u, on: null, t: 0, D: .3, L: 1, R: 1, y: 1 }; });
   }
   spin(i, sword, o = {}) { const s = this.spins[i], { t = 1, len = .8 } = o; s.on = sword; s.t = 0; s.D = [.18, .25, .33][t]; s.y = len + .16 + .07 * t; s.L = min(1.25, len * .85) + .25 + .12 * t; s.R = [.62, .95, 1.35][t]; s.u.o.y = [7, 5, 4][t]; s.m.visible = true; }
-  /* ---- かけら ---- 形も飛び方も違う。1枚の絵から切り出し、一度に描く */
-  makeShards() {
-    const N = this.NS = 200, g = new THREE.PlaneGeometry(2.4, 2.4), at = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('k', at); this.sk = at; this.pal = [0, 1, 2].map(i => this.TONE.map(t => new THREE.Color(t[i]))); const m = this.shard = new THREE.InstancedMesh(g, shardMat(this.tex, ...this.pal.map(tones)), N);
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.renderOrder = 18; this.scene.add(m); this.sd = Array.from({ length: N }, () => ({ l: 0, m: 1, p: V(), v: V(), ax: V(0, 1, 0), to: V(), fr: V(), an: 0, w: 0, s: .05, f: 0, k: 0, c: 0, home: false, out: 0, jx: 0, jy: 0, jt: 0 })); this.si = 0;
-  }
+  /* ---- かけら ---- 人ごとに、形も飛び方も違う。GPU で動く（flock.js）。質の段が上がると、大きいのは少しのまま、細かいのが増える */
+  makeShards() { this.pal = [0, 1, 2].map(i => this.TONE.map(t => new THREE.Color(t[i]))); this.flock = new Flock(this.scene, this.R, this.lv, this.tex, this.pal.map(tones)); }
   // 色の番号 i のかけらを散らす。dir=流れる向き o={ big 大きさ, up 上への勢い, motif }
-  petals(i, p, n = 16, pow = 1, dir = null, o = {}) {
-    const k = o.motif ?? this.mot[i] ?? 18, F = FLY[k], big = o.big ?? 1; n = max(1, round(n * F.k * this.q * (this.calm ? .6 : 1)));
-    for (let j = 0; j < n; j++) { const q = this.sd[this.si = (this.si + 1) % this.NS], a = R(TAU), r = R(1.7, .35) * pow, up = F.up * (o.up ?? 1); q.home = false; q.k = k; q.c = i; q.p.set(p.x + R(.24, -.12), max(.02, p.y + R(.24, -.12)), p.z + R(.24, -.12)); q.v.set(cos(a) * r + (dir ? dir.x * pow * 1.9 : 0), (R(1.1, .15) * up + (dir ? dir.y : 0)) * pow, sin(a) * r * .55 + (dir ? dir.z * pow : 0)); q.ax.set(R(2, -1), R(2, -1), R(2, -1)).normalize(); q.an = R(TAU); q.w = (R(1, .5) * F.sp) * (Math.random() < .5 ? -1 : 1); q.s = R(F.s[1], F.s[0]) * big * .5; q.l = q.m = F.l * R(.6, .7) * (big > 1.2 ? 1.15 : 1); q.f = R(TAU); q.jt = 0; q.jx = q.jy = 0; }
-  }
-  // 一方から他方へ、吸い込まれるように流れる（引き寄せる・ゲージを奪う・たまる）
-  flow(i, from, to, n = 10, T = .5, o = {}) { const k = o.motif ?? this.mot[i], w = o.wide ?? 1; n = max(3, round(n * this.q)); for (let j = 0; j < n; j++) { const q = this.sd[this.si = (this.si + 1) % this.NS]; q.home = true; q.k = k; q.c = i; q.fr.set(from.x + R(.3, -.15) * w, max(.03, from.y + R(.5, -.25) * w), from.z + R(.2, -.1)); q.to.copy(to); q.ax.set(R(.5, -.25) * w, o.flat ? 0 : R(.45, .05) * w, o.flat ? 0 : R(.6, -.2)); q.out = o.flat ? 1 : 0; q.p.copy(q.fr); q.v.set(0, 0, 0); q.an = R(TAU); q.w = R(6, 3); q.s = R(FLY[k].s[1], FLY[k].s[0]) * .5 * (o.big ?? 1); q.l = q.m = T * R(.5, .75); q.f = R(TAU); } }
-  updShards(dt, cam) {
-    const M = this.shard, K = this.sk.array; let n = 0; for (const q of this.sd) {
-      if (q.l <= 0) continue; q.l -= dt; if (q.l <= 0) continue; const F = FLY[q.k], a = q.m - q.l, u = a / q.m; let sc = min(1, q.l / q.m * 4, a * 16 + .2), sx = 1, sy = 1;
-      if (q.home) { const e = q.out ? 1 - (1 - u) ** 3 : u * u * (3 - 2 * u) * u ** .4, m = 4 * e * (1 - e); e1.copy(q.p); q.p.lerpVectors(q.fr, q.to, e).addScaledVector(q.ax, m); q.v.subVectors(q.p, e1).divideScalar(max(dt, 1e-4)); }
-      else { q.v.multiplyScalar(exp(-F.d * dt)); q.v.y -= F.g * dt; if (F.fl) { q.f += dt * 5.2; q.v.x += cos(q.f) * F.fl * 2.4 * dt; q.v.y += abs(sin(q.f)) * F.fl * .9 * dt; } q.p.addScaledVector(q.v, dt); if (q.p.y < .025) { q.p.y = .025; if (F.bo && q.v.y < -.6) { q.v.y *= -F.bo; q.v.x *= .6; q.v.z *= .6; q.w *= .6; } else { q.v.set(q.v.x * .2, 0, q.v.z * .2); q.w *= .8; } } }
-      q.an += q.w * dt; ob.position.copy(q.p); if (F.jit && !q.home) { q.jt -= dt; if (q.jt <= 0) { q.jt = .055; const j = F.jit * .11; q.jx = R(j, -j / 2); q.jy = R(j, -j / 2); q.an += R(2.4, -1.2) * F.jit; } ob.position.x += q.jx; ob.position.y += q.jy; }
-      if (F.flap) sx = .22 + .78 * abs(cos(a * 15 + q.f)); if (F.tw) sc *= .45 + .55 * abs(sin(a * 13 + q.f)); if (F.pop && u > .86) sc = 1 + (u - .86) * 3.4;
-      if (F.way === 1 && q.v.lengthSq() > .01) { e2.copy(q.v).normalize(); e3.subVectors(cam.position, q.p).normalize(); e1.crossVectors(e2, e3).normalize(); e3.crossVectors(e1, e2); mt.makeBasis(e1, e2, e3); ob.quaternion.setFromRotationMatrix(mt); sy = 1 + min(1.6, q.v.length() * (F.jit ? .28 : .16)); if (F.jit) ob.quaternion.multiply(qa.setFromAxisAngle(Z, sin(q.an) * .7)); } else if (F.way) ob.quaternion.copy(cam.quaternion).multiply(qa.setFromAxisAngle(Z, F.flap ? sin(q.f) * .5 : F.pop || F.jit === .6 ? 0 : q.an)); else ob.quaternion.setFromAxisAngle(q.ax, q.an);
-      ob.scale.set(q.s * sc * sx, q.s * sc * sy, q.s * sc); ob.updateMatrix(); M.setMatrixAt(n, ob.matrix); K[n * 2] = q.k; K[n * 2 + 1] = q.c; n++;
-    } M.count = n; M.visible = n > 0; if (n) { M.instanceMatrix.needsUpdate = true; this.sk.needsUpdate = true; }
-  }
+  petals(i, p, n = 16, pow = 1, dir = null, o = {}) { const k = o.motif ?? this.mot[i] ?? 18; this.flock.put(p, max(1, n * FLY[k].k * [0, .5, 2, 3.6][this.lv] * (this.calm ? .5 : 1)), dir, k, i, { pow, up: o.up, big: (o.big ?? 1) * (this.lv > 1 ? 1.12 : 1) }); }
+  // 一方から他方へ、吸い込まれるように流れる（引き寄せる・ゲージを奪う・たまる）。flat=まっすぐ寄って、そこで止まる
+  flow(i, from, to, n = 10, T = .5, o = {}) { this.flock.put(from, max(3, n * this.q), null, o.motif ?? this.mot[i], i, { pow: .5, up: .8, big: o.big ?? 1, j: .28 * (o.wide ?? 1), mode: o.flat ? 3 : 1, at: this.flock.anchor(to), T }); }
+  // 陣：何百枚ものかけらが、その人だけの大きな形を組み、hold 秒たつと弾ける（必殺だけ）。follow=動く体について行く
+  form(i, p, o = {}) { if (this.calm) return; const k = this.mot[i], n = [0, 90, 520, 1500][this.lv] * (o.n ?? 1); e1.set(o.dir || 1, 0, 0).applyQuaternion(o.cam ? o.cam.quaternion : NOQ); /* 陣は、いまのカメラへ正面を向ける。dir=その人の前（画面の右か左） */ this.flock.put(p, n, null, k, i, { pow: .4, big: (o.big ?? 1) * (this.lv > 2 ? 1.25 : 1.7), j: .35, mode: 2, at: this.flock.anchor(p, o.scale ?? 1, e1, o.follow), T: o.hold ?? .9 }); }
   /* ---- 細かい粒 ---- 火花・力の筋・漂う光のくず。GPU で動く（grit.js）ので、大きな技では何百も出せる。k=ふだんの数に対する倍率（きれいな段だけ） */
-  grain(n) { return this.low ? max(3, round(n * .8)) : round(n * 1.7); }
+  grain(n) { return max(3, round(n * [0, .8, 2.6, 7][this.lv])); }
   sparks(p, n, pow = 1, dir = null) { e4_.set((dir?.x || 0) * 1.2, (dir?.y || 0) * .6, dir?.z || 0); this.grit.put(p, this.grain(n), e4_, { v: 4.6 * pow, sp: 1, j: .02, life: .27 * (.7 + .4 * pow) * 1.3, w: .0046, g: 7.5, len: 1, sw: .6, kind: 1 }); }
   // 向きのある筋：力の流れ・風
   streaks(p, n, d, o = {}) { this.grit.put(p, n > 1 ? this.grain(n) : n, d, { v: o.v ?? 2, sp: o.sp ?? .5, j: o.j ?? .06, life: o.life ?? .3, w: o.w ?? .006, g: o.g ?? 0, len: o.len ?? 1.6, sw: o.sw ?? 0, c: o.c, kind: o.c ? 0 : 1 }); }
@@ -231,17 +230,17 @@ export class FX {
   brink(i, f) { const p = f.chestPos, g = V(p.x, 0, p.z); this.crest(i, p, 3.0, { at: 'back', dur: 1.0, spin: 2, hold: .6 }); this.crest(i, g, 2.9, { at: 'flat', dur: 1.2, spin: 2, hold: .7 }); this.put('crown', e4.set(p.x, .62, p.z - .24), [1.9, 1.25], { tone: i, dur: .7, at: 'in', order: 4, v: [8, .3, 0, CROWN[this.mot[i]]] }); this.put('glow', p, 2.6, { tone: i, dur: .8, at: 'back', al: .5 }); this.petals(i, p, 24, 1.25, e3.set(0, 1, 0)); this.streaks(p, 26, V(0, 1, 0), { v: 3.4, sp: .4, life: .6, w: .012, len: 2.6, j: .32, c: this.glows[i] }); this.tint(i, .5); }
   /* ---- 毎コマ ---- dt=ゲームの時間（止めの間は0、スローでは小さい） */
   update(dt, cam) {
-    if (dt > 0) this.dtg = dt; if (this.warm?.length && this.seen_++ > 1) { for (const g of this.warm) if (g.t > 1) g.show(false); this.warm.length = 0; } this.lens?.(cam); cam.getWorldDirection(this.vd); this.vd.y = 0; this.vd.normalize(); const q = this.slow ? this.slow() : 1, r = beat.r * q, mk = max(dt * q, r * .80), fl = max(dt * q, r * .30); // 形は止めの間も動かし切る。粒は、止めの間はゆっくり漂う（宙に浮いて見える）
+    if (dt > 0) this.dtg = dt; { const n = rank(); if (n !== this.rk) { this.rk = n; this.tier(n); } } feed(this.F_, dt); if (this.warm?.length && this.seen_++ > 1) { for (const g of this.warm) if (g.t > 1) g.show(false); this.warm.length = 0; } this.lens?.(cam); cam.getWorldDirection(this.vd); this.vd.y = 0; this.vd.normalize(); const q = this.slow ? this.slow() : 1, r = beat.r * q, mk = max(dt * q, r * .80), fl = max(dt * q, r * .30); // 形は止めの間も動かし切る。粒は、止めの間はゆっくり漂う（宙に浮いて見える）
     for (const k in this.marks) for (const b of this.marks[k].L) { if (!b.on) continue; if (b.wait > 0) { b.wait -= mk; if (b.wait > 0) continue; b.m.visible = true; } if (b.back && b.l === 0) b.m.position.copy(b.base).addScaledVector(this.vd, .42); b.l += mk / b.d; if (b.l >= 1) { b.on = false; b.m.visible = false; continue; } b.u.p.x = b.l; if (b.koma) b.u.p.y = b.sd + floor(b.l * b.d * b.koma); if (!b.flat) { b.m.quaternion.copy(cam.quaternion); if (b.rot) b.m.quaternion.multiply(qa.setFromAxisAngle(Z, b.rot)); } }
     if (shared.uBlast) { const B = this.blow; B.z = B.z < .02 ? 0 : B.z * exp(-r * 17); B.w *= exp(-r * 9); shared.uBlast.value.copy(B); }
-    this.updTrails(max(dt * q, r * .28), cam); this.updShards(fl, cam); this.grit.update(fl); this.updPuffs(fl); this.updBlood(max(dt * q, r * .18));
+    this.updTrails(max(dt * q, r * .28), cam); this.grit.update(fl); this.flock.update(fl, this.grit.U.w); this.updPuffs(fl); this.updBlood(max(dt * q, r * .18));
     for (const s of this.spins) if (s.on) { s.t += mk / s.D; if (s.t >= 1) { s.on = null; s.m.visible = false; continue; } s.u.p.x = s.t; s.m.matrix.copy(s.on.matrix).multiply(mt.makeScale(s.R, s.L, s.R).setPosition(0, s.y, 0)); }
     if (this.tintK > 0) { this.tintK = max(0, this.tintK - r / this.tintT); const k = this.tintK ** .7; shared.uHaze.value.copy(this.haze[0]).lerp(this.tintC, k * .85); shared.uHaze2.value.copy(this.haze[1]).lerp(this.tintC, k * .85); }
     for (let i = this.live.length - 1; i >= 0; i--) { const g = this.live[i]; if (g.wait_ > 0) { g.wait_ -= fl; if (g.wait_ <= 0) g.go(g.f_); continue; } g.update(fl); if (g.t > 1) this.live.splice(i, 1); }
   }
-  clear() { this.slow = null; for (const b of this.booms) { b.on = false; b.m.visible = false; } this.grit.clear(); for (const b of this.blood) b.l = 0; for (const s of this.stains) s.visible = false; for (const q of this.puffs) q.l = 0; for (const t of this.trails) { t.n = 0; t.m.visible = false; if (t.w) t.w.visible = false; } for (const q of this.sd) q.l = 0; for (const s of this.spins) { s.on = null; s.m.visible = false; } for (const g of this.live) g.off(); this.live.length = 0; if (this.tintK > 0) { this.tintK = 0; shared.uHaze.value.copy(this.haze[0]); shared.uHaze2.value.copy(this.haze[1]); } }
+  clear() { this.slow = null; for (const b of this.booms) { b.on = false; b.m.visible = false; } this.grit.clear(); this.flock.clear(); for (const b of this.blood) b.l = 0; for (const s of this.stains) s.visible = false; for (const q of this.puffs) q.l = 0; for (const t of this.trails) { t.n = 0; t.m.visible = false; if (t.w) t.w.visible = false; } for (const s of this.spins) { s.on = null; s.m.visible = false; } for (const g of this.live) g.off(); this.live.length = 0; if (this.tintK > 0) { this.tintK = 0; shared.uHaze.value.copy(this.haze[0]); shared.uHaze2.value.copy(this.haze[1]); } }
   // 人に合わせて、色と柄を替える
-  dress(ids) { ids.forEach((id, i) => { const h = HUE[id]; this.TONE[i] = h.tone; this.glows[i] = h.glow; this.mot[i] = h.motif; this.st[i] = h.st; for (const u of [this.trails[i].u, this.trails[i + 2].u, this.spins[i].u]) { u.a.set(h.tone[0]); u.b.set(h.tone[1]); u.ink.set(h.tone[2]); } this.trails[i].u.p.y = this.trails[i + 2].u.p.y = h.motif; this.pal.forEach((L, k) => L[i].set(h.tone[k])); this.swing(i); }); }
+  dress(ids) { ids.forEach((id, i) => { const h = HUE[id], arm = CAST[id.replace('2', '')]?.arm || 'kata'; this.arm[i] = arm; this.stk[i] = STROKE[arm]; this.TONE[i] = h.tone; this.glows[i] = h.glow; this.mot[i] = h.motif; this.st[i] = h.st; for (const u of [this.trails[i].u, this.trails[i + 2].u, this.spins[i].u]) { u.a.set(h.tone[0]); u.b.set(h.tone[1]); u.ink.set(h.tone[2]); } this.trails[i].u.p.y = this.trails[i + 2].u.p.y = h.motif; this.pal.forEach((L, k) => L[i].set(h.tone[k])); this.swing(i); }); }
   // 映像の中へも、軌跡・突きの光・かけらを写す（層1・2＝左右の人だけを写す層。人物は fighter.js の put で分けてある）
-  share() { this.trails.forEach((t, k) => t.m.layers.enable(1 + (k & 1))); this.spins.forEach((s, k) => s.m.layers.enable(1 + k)); for (const m of [this.shard, this.grit.m, ...this.booms.map(b => b.m)]) { m.layers.enable(1); m.layers.enable(2); } }
+  share() { this.trails.forEach((t, k) => t.m.layers.enable(1 + (k & 1))); this.spins.forEach((s, k) => s.m.layers.enable(1 + k)); for (const m of [this.flock.m, this.grit.m, ...this.booms.map(b => b.m)]) { m.layers.enable(1); m.layers.enable(2); } }
 }

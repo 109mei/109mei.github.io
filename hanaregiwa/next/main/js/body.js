@@ -1,0 +1,13 @@
+// 二人の体を、粒（grit.js・flock.js）と空気（air.js）の計算へ渡す形にする。関節の玉と、そのあいだをつなぐ棒（1人13本）。動く速さも渡すので、けった足や振った腕が、粒や煙をはね飛ばす
+import * as THREE from 'three';
+import { If, Loop, clamp, dot, float, length, max, min, mix, uniform, uniformArray } from 'three/tsl';
+const V4 = () => new THREE.Vector4(), P = Array.from({ length: 30 }, V4), V = Array.from({ length: 30 }, V4);
+// 関節の並び（fighter.js の uOwn）：0腰 1胸 2頭 3右ひざ 4右足首 5右つま先 6左ひざ 7左足首 8左つま先 9右肩 10右ひじ 11右手首 12左肩 13左ひじ 14左手首。[はじめ, 終わり, ふつうの体の太さ(m), 体格のどの割合をかけるか（build.js）]
+const ROD = [[0, 1, .150, 'chest'], [1, 2, .095, 'nk'], [2, 2, .130, 'head'], [0, 3, .095, 'thigh'], [3, 4, .062, 'calf'], [4, 5, .052, 'foot'], [0, 6, .095, 'thigh'], [6, 7, .062, 'calf'], [7, 8, .052, 'foot'], [9, 10, .052, 'arm'], [10, 11, .043, 'fore'], [12, 13, .052, 'arm'], [13, 14, .043, 'fore']];
+const rods = [0, 1].flatMap(i => ROD.map(([a, b, r]) => new THREE.Vector4(a + i * 15, b + i * 15, r, i)));
+export const bodyP = uniformArray(P, 'vec4'), bodyV = uniformArray(V, 'vec4'), RODS = uniformArray(rods, 'vec4'), NROD = rods.length, bodies = uniform(0); // bodies=体があるか（試し場では 0）
+// 毎コマ、関節の場所と速さを写す。急に場所が変わったとき（始めの位置に戻る・見せ直し）は、速さを 0 にする
+let last = null; export function feed(F, dt) { if (!F) return; bodies.value = 1; if (last !== F) { last = F; F.forEach((f, i) => { const b = f.fr?.b, k = b?.size ?? 1; ROD.forEach((r, j) => { rods[i * 13 + j].z = r[2] * (b?.[r[3]] ?? 1) * k; }); }); } F.forEach((f, i) => f.u.uOwn.value.forEach((q, k) => { const j = i * 15 + k, p = P[j], v = V[j], d = max_(dt, .004), x = (q.x - p.x) / d, y = (q.y - p.y) / d, z = (q.z - p.z) / d, s = Math.hypot(x, y, z); if (dt > 0) { if (s > 18) v.set(0, 0, 0, 0); else v.set(v.x * .4 + x * .6, v.y * .4 + y * .6, v.z * .4 + z * .6, 0); } p.set(q.x, q.y, q.z, 0); })); }
+const max_ = Math.max;
+// 粒が体の中に入ったら、外へ押し出して、はね返す（TSL。計算シェーダーの中で使う）。q=場所 g=速さ（どちらも書きかえる変数） pad=粒の半径 e=はね返りの強さ
+export const bounce = (q, g, pad, e) => If(bodies.greaterThan(.5).and(min(length(q.xz.sub(bodyP.element(1).xz)), length(q.xz.sub(bodyP.element(16).xz))).lessThan(1.25)), () => { Loop(NROD, ({ i }) => { const R = RODS.element(i), a = R.x.add(.5).toInt(), b = R.y.add(.5).toInt(), A = bodyP.element(a).xyz, ab = bodyP.element(b).xyz.sub(A), h = clamp(dot(q.sub(A), ab).div(max(dot(ab, ab), 1e-5)), 0, 1).toVar(), d = q.sub(A.add(ab.mul(h))).toVar(), l = length(d).toVar(), r = R.z.add(pad); If(l.lessThan(r), () => { const n = d.div(max(l, 1e-4)).toVar(), rel = g.sub(mix(bodyV.element(a).xyz, bodyV.element(b).xyz, h)), vn = dot(rel, n).toVar(); q.addAssign(n.mul(r.sub(l))); g.addAssign(n.mul(min(vn, 0).mul(float(e).add(1).negate()))); g.subAssign(rel.sub(n.mul(vn)).mul(.12)); }); }); });

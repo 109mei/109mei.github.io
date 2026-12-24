@@ -4,12 +4,12 @@
 // ・書きかえる変数を使わず、式だけでつなぐ（TSL は、使った所で計算されるため。途中で書きかえると、思わぬ値になる）
 import * as THREE from 'three';
 import { Discard, Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dot, exp, float, floor, fract, fwidth, length, log, log2, max, min, mix, mod, normalize, positionGeometry, pow, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, uniformArray, userData, uv, varyingProperty, vec2, vec3, vec4, viewportTexture } from 'three/tsl';
-import { mat, clip, world, worldN, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224114316';
-import { shared } from '../shared.js?v=1224114316';
-import { COLS, ROWS, CELL, UNIT, SPREAD, KINDS } from '../motif.js?v=1224114316';
+import { mat, clip, world, worldN, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224174304';
+import { shared } from '../shared.js?v=1224174304';
+import { COLS, ROWS, CELL, UNIT, SPREAD, KINDS } from '../motif.js?v=1224174304';
 // 描きかけの画面の写し（うしろの絵をゆがませるため）。ひとつを使い回すので、写し取るのは、1回の描画に1度だけ
 const VIEW = viewportTexture(); export const behind = uv => VIEW.sample(uv).rgb;
-const TAU = 6.2831853, W = vec3(1, .995, .97), V4 = k => userData(k, 'vec4'), C3 = k => userData(k, 'color');
+const TAU = 6.2831853, W = vec3(1.75, 1.70, 1.58), /* 白い芯は1より明るい＝仕上げで、まわりへにじむ */ V4 = k => userData(k, 'vec4'), C3 = k => userData(k, 'color');
 // p=[進み t(0〜1), ばらつきの種 s, 濃さ, 板の縦横の比] o・o2・o3=形ごとの数 a・b・ink=色 fr=1なら、体より手前に描く
 const p = V4('p'), t = p.x, s = p.y, al = p.z, asp = p.w, o = V4('o'), o2 = V4('o2'), o3 = V4('o3'), a = C3('a'), b = C3('b'), ink = C3('ink'), fr = userData('fr', 'float');
 const u = uv().mul(2).sub(1), inv = x => float(1).sub(x), pw = (x, k) => pow(max(x, 0), k), sq = x => x.mul(x), at01 = x => clamp(x, 0, 1);
@@ -38,7 +38,7 @@ export const MARKS = ({ sh, ed, br }) => ({
     let c = mix(a, b, A(float(.58).sub(w))); c = mix(c, W, A(float(.26).sub(w))); return out(mix(ink, c, A(f.sub(.008))), A(f));
   })() },
   // 斬り跡：筆のひと払い。頭は丸く太く、尾は細く長い。刃が抜けると、内側からかすれて切れる。o=[反り, 太さ, 毛の細かさ, 墨の影]
-  slash: { n: 10, frag: Fn(() => {
+  slash: { n: 16, frag: Fn(() => {
     const x = u.x, S = x.add(1).mul(.5), pr = pw(at01(S.mul(1.04)), .74).mul(pw(at01(inv(S).mul(3.4)), .60)), th = max(o.y.mul(pr).mul(smoothstep(0, .14, t).mul(.55).add(.45)).mul(inv(smoothstep(.35, 1, t).mul(.35))), .001), yc = o.x.mul(inv(x.mul(x)).sub(.62)), y = u.y.mul(asp).sub(yc).div(th), run = t.mul(1.2 / .17).sub(S).mul(1.2), age = at01(t.sub(.13).sub(S.mul(.16)).div(.80));
     const k = texture(br, vec2(mix(.14, 1, S), y.mul(.5).add(.5).mul(o.z).add(s.mul(.17)))).rg, L = k.r.mul(1.05).add(y.mul(.20)).add(.06), f = min(min(inv(abs(y)).mul(th), run), L.sub(age.mul(1.30)).mul(.16)), w = inv(y).mul(.5).add(k.g.sub(.5).mul(.34));
     let c = mix(a, b, A(float(.50).sub(w))); c = mix(c, W, A(inv(age.mul(.5)).mul(.25).sub(w))); c = mix(c, mix(a, ink, .72), A(w.sub(.88))); return out(mix(mix(ink, c, A(f.sub(.010))), ink, o.w), A(f));
@@ -102,13 +102,15 @@ export const MARKS = ({ sh, ed, br }) => ({
   })() },
 });
 /* ---------- 斬撃の軌跡 ---------- 帯の外のふちが刃先。古いほど細く、かすれて、人ごとの柄がふちに立つ
-   頂点の値 q=[通った長さ, 0内〜1外, 経った時間, 濃さ] r=[速さ, 刃先のある所]  物ごとの値 o=[幅, 毛の細かさ, 筋の数, ふちの柄の細かさ] p=[残る長さ, 柄] */
+   頂点の値 q=[通った長さ, 0内〜1外, 経った時間, 濃さ] r=[速さ, 刃先のある所]  物ごとの値 o=[幅, 毛の細かさ, 筋の数, ふちの柄の細かさ] o3=[帯の形（motif.js の STROKE の kind）] p=[残る長さ, 柄] */
 const flatPlace = Fn(() => clip(world()))();
 export const trailMat = ({ ed, br }) => mat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vert: flatPlace, frag: Fn(() => {
-  const v = attribute('q', 'vec4'), w = attribute('r', 'vec2'), y = v.y, g = at01(v.z.div(p.x)), ye = w.y, WD = max(o.x.mul(mix(.34, 1, w.x)).mul(pw(inv(g), .70)).mul(ye), .001), yy = y.sub(ye).add(WD).div(WD), q = texture(br, vec2(inv(g.mul(.97)), yy.mul(o.y).add(.21))).rg, q2 = texture(br, vec2(sin(v.x.mul(1.7)).mul(.4).add(.55), yy.mul(o.y).mul(1.9).add(.63))).rg;
-  const up = inv(ye).mul(texture(ed, vec2(v.x.mul(o.w), p.y.add(.5).div(KINDS))).r).mul(smoothstep(.02, .24, g)).mul(inv(smoothstep(.62, 1, g))), L = q.r.add(yy.mul(.58)).sub(.27), f0 = min(min(L.sub(g.mul(1.28)).mul(.30), y.sub(ye).add(WD).mul(.9)), ye.add(up).sub(y)), f1 = select(o.z.greaterThan(.5), min(f0, float(.40).sub(g.mul(.30)).sub(abs(fract(yy.mul(o.z)).sub(.5))).mul(WD).div(max(o.z, 1))), f0);
-  const hair = inv(g).mul(.013).sub(abs(y.sub(ye).add(.014))), f = min(max(f1, hair), at01(v.w).sub(.22).mul(.5)), d = inv(yy).add(q.g.sub(.5).mul(g.mul(.30).add(.30))).add(q2.r.sub(.5).mul(.16)); // hair=さいごに残る、刃先の通った細い線
-  let c = mix(a, b, A(float(.44).sub(d))); c = mix(c, W, A(inv(g.mul(.5)).mul(.20).sub(d))); c = mix(c, mix(a, ink, .45), A(d.sub(.70)).mul(.75)); c = mix(c, W, A(float(.045).sub(g)).mul(.85)); c = mix(c, a, A(y.sub(ye).sub(.004))); c = mix(ink, c, A(f.sub(.016))); c = mix(c, b, A(hair.sub(.002)).mul(step(.25, g))); return out(inkOff(c), A(f).mul(at01(v.w.mul(4))));
+  const kd = k => abs(o3.x.sub(k)).lessThan(.5), v = attribute('q', 'vec4'), w = attribute('r', 'vec2'), y = v.y, g = at01(v.z.div(p.x)), ye = w.y, WD = max(o.x.mul(mix(.34, 1, w.x)).mul(pw(inv(g), .70)).mul(select(kd(1), smoothstep(0, .34, g).mul(.72).add(.28), 1)).mul(ye), .001), yy = y.sub(ye).add(WD).div(WD), q = texture(br, vec2(inv(g.mul(.97)), yy.mul(o.y).add(.21))).rg, q2 = texture(br, vec2(sin(v.x.mul(1.7)).mul(.4).add(.55), yy.mul(o.y).mul(1.9).add(.63))).rg;
+  const up = inv(ye).mul(texture(ed, vec2(v.x.mul(o.w), p.y.add(.5).div(KINDS))).r).mul(smoothstep(.02, .24, g)).mul(inv(smoothstep(.62, 1, g))), L = q.r.add(yy.mul(.58)).sub(.27), f0 = min(min(L.sub(g.mul(1.28)).mul(.30), y.sub(ye).add(WD).mul(.9)), ye.add(up).sub(y)), f1 = select(o.z.greaterThan(.5), min(f0, select(kd(5), .24, select(kd(3), .15, .40)).sub(g.mul(select(kd(5), .14, select(kd(3), .10, .30)))).sub(abs(fract(yy.mul(o.z)).sub(.5))).mul(WD).div(max(o.z, 1))), f0), f2 = select(kd(4), min(f1, float(.40).sub(g.mul(.26)).sub(abs(fract(v.x.mul(2.5)).sub(.5))).mul(.30)), f1); // すじ・爪あと・節
+  const hair = inv(g).mul(.013).sub(abs(y.sub(ye).add(.014))), f = min(max(f2, hair), at01(v.w).sub(.22).mul(.5)), d = inv(yy).add(q.g.sub(.5).mul(g.mul(.30).add(.30))).add(q2.r.sub(.5).mul(.16)); // hair=さいごに残る、刃先の通った細い線
+  let c = mix(a, b, A(float(.44).sub(d))); c = mix(c, W, A(inv(g.mul(.5)).mul(.20).sub(d))); c = mix(c, mix(a, ink, .45), A(d.sub(.70)).mul(.75)); c = mix(c, W, A(float(.045).sub(g)).mul(.85)); c = mix(c, a, A(y.sub(ye).sub(.004))); c = mix(ink, c, A(f.sub(.016))); c = mix(c, b, A(hair.sub(.002)).mul(step(.25, g)));
+  const la = pw(inv(g), 1.5).mul(smoothstep(0, .42, yy)).mul(inv(smoothstep(0, .02, y.sub(ye)))), lc = mix(mix(a.mul(1.1), b.mul(1.7), yy.mul(yy)), W.mul(3), smoothstep(.86, .98, yy).mul(inv(g))); // 光の残り：毛も墨もない、なめらかな帯。刃先の通った所だけが白く焼ける
+  return out(inkOff(select(kd(2), lc, c)), select(kd(2), la, A(f)).mul(at01(v.w.mul(4))));
 })() });
 // 刃が、うしろの絵を引きずってゆがませる帯（強い技だけ。軌跡と同じ形に重ねて、先に描く）。o2=[ずらす量]。向きは、刃の走る向き（画面の上）
 export const dragMat = () => mat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vert: flatPlace, frag: Fn(() => {
@@ -121,11 +123,6 @@ export const lanceMat = ({ br }) => mat({ transparent: true, depthWrite: false, 
   const f = min(min(min(k.mul(1.1).sub(.10).sub(S.mul(.32)).sub(die.mul(1.05)).mul(.30), inv(die).mul(.30).add(inv(S).mul(.10)).sub(st).mul(.4)), go.mul(1.1).sub(S).mul(.5)), S.sub(die.mul(.35)).mul(.6).add(.02));
   let c = mix(a, b, A(float(.62).sub(S).sub(die.mul(.5)))); c = mix(c, W, A(inv(S).mul(.15).sub(st.mul(.6)).add(.02))); return out(inkOff(mix(ink, c, A(f.sub(.012)))), A(f));
 })() });
-/* ---------- かけら ---------- 形も飛び方も違う。1枚の絵から切り出し、一度に描く。頂点の値 k=[形の番号, 色の番号]。uA・uB・uI=色の一覧 */
-export const shardMat = ({ sh }, uA, uB, uI) => { const Q = varyingProperty('vec2', 'sQ'), K = varyingProperty('float', 'sK'), S = varyingProperty('float', 'sS'), cA = varyingProperty('vec3', 'sA'), cB = varyingProperty('vec3', 'sB'), cI = varyingProperty('vec3', 'sI'), L = new THREE.Vector3(-.35, .72, .60).normalize();
-  return mat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vert: Fn(() => { const k = attribute('k', 'vec2'), i = k.y.add(.5).toInt(); Q.assign(positionGeometry.xy); K.assign(k.x); cA.assign(uA.element(i)); cB.assign(uB.element(i)); cI.assign(uI.element(i)); S.assign(dot(worldN(), vec3(L.x, L.y, L.z)).mul(.5).add(.5)); return clip(world()); })(), frag: Fn(() => {
-    const px = max(max(fwidth(Q.x), fwidth(Q.y)), 1e-4), d = stamp(sh, Q, floor(K.add(.5)), px), al1 = over(d.x, px), li = step(.60, S); Discard(al1.lessThan(.02)); let c = mix(mix(cA, cI, .12), mix(cA, cB, .60), li); c = mix(c, mix(cB, W, li), over(d.y, px).mul(.95)); c = mix(mix(cI, cA, .25), c, over(d.x.sub(max(px.mul(.75), .075)), px)); return vec4(inkOff(c), al1);
-  })() }); };
 export const tones = L => uniformArray(L, 'color');
 /* ---------- 砂ぼこり ---------- 二色に塗り分けた、もくもくした煙。薄くなるのでなく、欠けて消える。頂点の値 pa=[場所, 大きさ] pb=[進み, 種, 向き, 濃さ] pc=色 */
 export const puffMat = () => { const U = varyingProperty('vec2', 'pU'); return mat({ transparent: true, depthWrite: false, vert: Fn(() => { const pa = attribute('pa', 'vec4'), m = cameraViewMatrix.mul(vec4(pa.xyz, 1)); U.assign(positionGeometry.xy); return cameraProjectionMatrix.mul(vec4(m.xy.add(positionGeometry.xy.mul(pa.w)), m.z, 1)); })(), frag: Fn(() => {
