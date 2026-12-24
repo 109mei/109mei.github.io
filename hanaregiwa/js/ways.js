@@ -1,10 +1,12 @@
 // 人ごとの身のこなし：崩れ方（DOWN・collapse）、かわす・下がる・弾いた決め・弾かれた・足をすくわれた・打たれた（FORM）。fight.js が使う（画面のことは知らない。どの端末でも同じ数になるよう、三角関数は dm.js だけを使う）
 // 書き方は acts_lib.js の先頭と同じ。長柄（mir）は、右手・右足が前の形で書く（左右は turnOver で裏返る）
 // 形は、目で直さず tools/posefit.py（腕の長さ・にぎり・手首・重なり・床へのめりこみを調べて、近くで直す）に通してから、ここへ書く
-import { K } from './keys.js?v=12250159';
-import { sin, cos } from './dm.js?v=12250159';
-import { turnOver } from './duel.js?v=12250159';
-const D = Math.PI / 180, { min, max } = Math, clamp = (x, a, b) => min(b, max(a, x)), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
+import { K } from './keys.js?v=12250211';
+import { sin, cos } from './dm.js?v=12250211';
+import { turnOver } from './duel.js?v=12250211';
+import { SZ } from './size.js?v=12250211';
+import { ACTS } from './acts.js?v=12250211';
+const D = Math.PI / 180, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x)), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 const Z = { hx: 0, hz: 0, hr: 0, sr: 0, nr: 0, hw: 0, sw: 0, nw: 0, kt: 0, kw: 0, kr: 0, gl: 1, gr: 1, gs: 0, gv: 0, lv: 0, qo: 0, lo: 0, lp: 0, lw: 0, lt: 0, lr: 0, ex: 0, ec: 0, es: 0 }; // 書かなかった項目は、これ
 // 崩れた形：武器は、見せなくてよい。力の抜けた自然な腕を先に決め、武器は床に落とす・向こう側に置く。胸は、いつもこちらへ
 export const DOWN = {
@@ -50,10 +52,14 @@ const FALL = { kata: .40, odachi: .36, yari: .42, nagi: .50, shinobi: .38, soken
 const HIP = ['hx', 'hy', 'hz', 'hp', 'hr', 'hw'].map(k => K[k]), CHEST = ['sp', 'sr', 'sw'].map(k => K[k]), HEAD = ['np', 'nr', 'nw'].map(k => K[k]), ARM_ = ['kx', 'ky', 'kz', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz', 'gs'].map(k => K[k]), HOLD_ = ['gl', 'gr', 'gv', 'lv', 'qo', 'lo'].map(k => K[k]), EDGE_ = ['kp', 'kt', 'kw', 'kr', 'lp', 'lt', 'lw', 'lr'].map(k => K[k]), REST_ = ['ex', 'ec', 'es', 'wx', 'wy', 'wz'].map(k => K[k]), FEET_ = [['fl', 'L'], ['fr', 'R']].map(([a, s]) => [a, ['x', 'z', 'w', 'p', 'y'].map(k => K['f' + s + k])]);
 const drop = u => u <= 0 ? 0 : u >= 1 ? 1 : u < .58 ? (u / .58) * (u / .58) : 1 - .085 * sin((u - .58) / .42 * 180 * D) * (1 - (u - .58) / .42 * .5), late = (u, a, s) => { u = clamp((u - a) / (1 - a), 0, 1) - 1; return 1 + (s + 1) * u * u * u + s * u * u; };
 const memo = {}, form = W => memo[W.id] ||= W.mir ? { ...DOWN[W.id], ...turnOver(DOWN[W.id]) } : DOWN[W.id];
-// p=いまの姿勢（世界座標） t=崩れはじめてからの秒。体の場所（rx・rz・ry）は変えずに、DOWN の形へ混ぜる
-export function collapse(p, W, t) {
-  const g = form(W); if (!g || t <= 0) return p; const u = clamp(t / FALL[W.id], 0, 1), kh = drop(u), kc = late(u, .10, 1.1), kn = late(u, .20, 1.7), ka = late(u, .06, .9), ke = late(u, .02, .7), kf = min(1, u * 1.7), ks = kf * kf * (3 - 2 * kf), to = (L, k, ang) => { for (const j of L) { const v = g[KEY[j]]; if (v !== undefined) p[j] += (ang ? wrap(v - p[j]) : v - p[j]) * k; } };
-  to(HIP, kh); to(CHEST, kc); to(HEAD, kn); to(ARM_, ka); to(HOLD_, ks); to(EDGE_, ke, 1); to(REST_, min(1, u * 1.4));
+// 同じ武器の向きは、2通りの角度で書ける：(kp, kw, kt, kr) と (180-kp, kw+180, -kt, kr+180)。次の形 g に近いほうの書き方へそろえてから、つなぐ（そろえないと、向きは近いのに、武器が裏をぐるりと回ってしまう）
+export const twin = (p, g) => { for (const q of ['k', 'l']) { const J = ['p', 'w', 't', 'r'].map(n => K[q + n]), G = ['p', 'w', 't', 'r'].map(n => g[q + n]); if (G[0] === undefined || G[1] === undefined || q === 'l' && !(p[K.gl] < .5)) continue; const v = J.map(j => p[j]), u = [180 - v[0], v[1] + 180, -v[2], v[3] + 180], far = a => a.reduce((n, x, i) => n + abs(wrap(x - (G[i] ?? 0))), 0); if (far(u) < far(v) - 20) J.forEach((j, i) => { p[j] = wrap(u[i]); }); } return p; };
+// 刃の上げ下げを v から g へ回す量。近いほうが真下（-90度＝自分の脚の間）を通るなら、前と上を通って回す
+export const swingTo = (v, g) => { const d = wrap(g - v); if (abs(d) < 95) return d; const n = Math.floor((v + 90) / 360) !== Math.floor((v + d + 90) / 360), e = d < 0 ? d + 360 : d - 360; return n && abs(e) < 268 ? e : d; };
+// p=いまの姿勢（世界座標） t=崩れはじめてからの秒 p0=崩れはじめの姿勢（武器の回る向きを、ここで決めて、途中で変えない）。体の場所（rx・rz・ry）は変えずに、DOWN の形へ混ぜる
+export function collapse(p, W, t, p0) {
+  let g = form(W); if (!g || t <= 0) return p; const u = clamp(t / FALL[W.id], 0, 1), kh = drop(u), kc = late(u, .10, 1.1), kn = late(u, .20, 1.7), ka = late(u, .06, .9), ke = late(u, .02, .7), kf = min(1, u * 1.7), ks = kf * kf * (3 - 2 * kf), to = (L, k, ang) => { for (const j of L) { const v = g[KEY[j]]; if (v !== undefined) p[j] += (ang ? wrap(v - p[j]) : v - p[j]) * k; } };
+  if (p0) { const a = twin(Float64Array.from(p0), g), sw = abs(wrap(a[K.kp] - p0[K.kp])) + abs(wrap(a[K.kw] - p0[K.kw])) > 1, sl = abs(wrap(a[K.lp] - p0[K.lp])) + abs(wrap(a[K.lw] - p0[K.lw])) > 1; g = { ...g }; for (const [q, on] of [['k', sw], ['l', sl]]) { if (on) { p[K[q + 'p']] = 180 - p[K[q + 'p']]; p[K[q + 'w']] += 180; p[K[q + 't']] *= -1; p[K[q + 'r']] += 180; } for (const n of ['p', 'w', 't', 'r']) { const j = K[q + n]; p[j] = a[j] + wrap(p[j] - a[j]); if (g[q + n] !== undefined) g[q + n] = a[j] + (n === 'p' ? swingTo(a[j], g[q + n]) : wrap(g[q + n] - a[j])); } } } to(HIP, kh); to(CHEST, kc); to(HEAD, kn); to(ARM_, ka); to(HOLD_, ks); to(EDGE_, ke, !p0); to(REST_, min(1, u * 1.4));
   const c = cos(p[K.ry] * D), s = sin(p[K.ry] * D); for (const [a, F] of FEET_) { const f = g[a], w = [p[K.rx] + f[0] * c - f[1] * s, p[K.rz] + f[0] * s + f[1] * c, p[K.ry] + (f[2] ?? 0), f[3] ?? 0, f[4] ?? 0]; F.forEach((j, n) => { p[j] += (n === 2 ? wrap(w[2] - p[j]) : w[n] - p[j]) * ks; }); } return p;
 }
 const KEY = Object.fromEntries(Object.entries(K).map(([k, i]) => [i, k]));
@@ -219,22 +225,46 @@ const POLES = new Set(['yari', 'nagi', 'scythe', 'halberd']); for (const n in FO
 const get = (n, W) => FORM[n][W.id], mixK = (a, b, u) => { const o = {}; for (const n in a) o[n] = typeof a[n] === 'number' && typeof b[n] === 'number' ? a[n] + (b[n] - a[n]) * u : a[n]; return o; }, lean_ = (k, s, d = 8) => ({ ...k, hr: k.hr + d * s, sr: k.sr + d * .6 * s });
 const scale_ = (k, u, S) => { const o = { ...k }; for (const n of ['hp', 'hr', 'sp', 'sr', 'np', 'nr']) o[n] = k[n] * u; return o; };
 // かわす：ためる→一瞬で奥へ→決める。s=よける側（+1 なら +z） bk=同時に下がる長さ th=刃が来る時刻
+const SWAY = { odachi: [-13, -13, 10, -.055], rapier: [-9, -14, -8, -.05], halberd: [-9, -12, -8, -.06], beam: [0, -8, 6, -.02], scythe: [-6, -9, -6, 0], cleaver: [-8, -10, 6, -.03], axe: [-6, -10, 8, -.04] }; // 剣や重い武器の人の、上体の引き（腰の前傾 胸の前傾 ひねり 腰の高さ に足す）
 export function dodge(W, th, s, bk) {
   const A = get('dodge', W), B = get('dodged', W), a = max(.05, th - .22), h = A.mv.hop || 0, spin = A.mv.y ? { y: A.mv.y } : { y: -14 * s }, end = B.mv.y ? { y: B.mv.y } : { y: -20 * s };
   return { kind: 'step', dodge: 1, s: 1, hit: 9, raw: 1, fade: th - .14, hop: h ? [a, th + .20, h, 1] : null, ev: [[a, 'cloth'], [a + .04, 'step', .7], [th + .20, 'step', h > .3 ? 1 : .7]], keys: [{ t: a, x: -.02, z: .05 * s, hy: min(.76, A.k.hy + .08), sp: 14, np: -12 },
     { t: th - .015, e: 'out', x: (A.mv.x ?? -.10) - bk * .6, z: .50 * s, ...spin, ...lean_(A.k, s) }, { t: th + .20, x: (B.mv.x ?? -.13) - bk, z: .58 * s, ...end, ...lean_(B.k, s, 2) }, { t: th + .42, x: (B.mv.x ?? -.13) - bk, z: .58 * s, ...end, ...B.k, hy: B.k.hy + .012 }] };
 }
-// 下がる：一歩ぶん（far m）を、その人のやり方で
+// 下がる：一歩ぶん（far m）を、その人のやり方で。着いたら沈んで受け止め、起きる
 export function backstep(W, far) {
   const A = get('back', W), B = get('backed', W), h = A.mv.hop || 0; return { kind: 'step', s: 0, back: 1, hit: 9, raw: 1, act: [9, 9], pw: .5, hop: h ? [.06, .33, h, 1] : null, ev: [[.04, 'cloth'], [.08, 'step', .7], [.32, 'step', h > .15 ? 1 : .8]], keys: [{ t: .06, x: .02, hy: min(.74, A.k.hy + .04), sp: 14, np: -12 },
     { t: .18, e: 'out', x: -far * .60, ...(A.mv.y ? { y: A.mv.y } : {}), ...A.k }, { t: .34, x: -far, ...(B.mv.y ? { y: B.mv.y } : {}), ...B.k }, { t: .54, x: -far, ...(B.mv.y ? { y: B.mv.y } : {}), ...B.k, hy: B.k.hy + .014 }] };
 }
 // 弾いたあとの決め。t=受けた時刻
 export const finish = (W, t) => { const { k } = get('parry', W); return [{ t: t + .25, e: 'out', ...k }, { t: t + .46, ...k, hy: k.hy + .010 }]; };
+// 上体を、腕と武器ごと回す（肩から先の形は変わらないので、ひじや手首に無理が出ない）。dh=腰の前傾 ds=胸の前傾 dw=ひねり に足す度。顔は、相手の方に残す（neck=残すきき具合）
+const turnXY = (o, a, b, x0, y0, c, s) => { const x = o[a] - x0, y = o[b] - y0; o[a] = x0 + x * c - y * s; o[b] = y0 + x * s + y * c; };
+export function bow(k, dh, ds, dw = 0, neck = .5) {
+  const o = { ...k }, hands = [['kx', 'ky', 'kz'], ...(k.gl ? [] : [['lx', 'ly', 'lz']])], blades = [['kp', 'kw'], ...(k.gl || !(k.lp || k.lw || k.lt || k.lr) ? [] : [['lp', 'lw']])], tilt = (d, y0) => { const c = cos(-d * D), s = sin(-d * D); for (const [x, y] of hands) turnXY(o, x, y, k.hx, y0, c, s); for (const [p, w] of blades) o[p] -= d * cos(k[w] * D); };
+  tilt(ds, k.hy + .22); tilt(dh, k.hy); if (dw) { const c = cos(dw * D), s = sin(dw * D); for (const [x, , z] of hands) turnXY(o, x, z, k.hx, k.hz, c, s); for (const [, w] of blades) o[w] += dw; }
+  o.hp += dh; o.sp += ds; o.hw += dw; o.np -= (dh + ds) * neck; o.nw -= dw * .7; return o;
+}
+const foot = (k, s, dx, p = 0, y = 0) => { const f = k[s].slice(); f[0] += dx; f[3] = (f[3] || 0) + p; f[4] = (f[4] || 0) + y; return f; };
+// 体の大きさと武器の重さで変わる、よろけの大きさ q と速さ（重い人は、小さく、ゆっくり、長くこらえる）
+const heft = W => { const z = SZ[W.id] || 0, h = W.hv || 0; return { q: (z > 0 ? .62 : z < 0 ? 1.22 : 1) * (1.08 - .16 * h), v: (z > 0 ? 1.18 : z < 0 ? .90 : 1) * (.94 + .16 * h) }; };
 // やられる動き。name=recoil（弾かれた）stagger（突き飛ばされる・崩される前）swept（足をすくわれる）wound（打たれた） far=後ろへ流れる長さ d=傷の深さ 0〜1
+// 打たれた・突き飛ばされた・弾かれたは、その人の構えを土台にする。武器は構えの向きのまま、体と一緒に揺れて、少しだけ遅れて下がる（構えから遠い形へ持っていくと、手がねじれ、剣が一瞬で裏へ回ってしまう）
+const base = {}, stand = W => base[W.id] ||= { ...Z, ...(W.mir ? turnOver(ACTS[W.id].pose) : ACTS[W.id].pose) };
 export function flinch(W, name, far, d = 0) {
   if (name === 'swept') { const { k, mv } = get('swept', W), h = mv.hop || .12; return { hop: [.02, .30, h, 1], ev: [[.02, 'cloth'], [.30, 'step', 1.2]], keys: [{ t: .15, e: 'out', x: -far * .45, ...k }, { t: .30, x: -far * .92, ...k, hy: k.hy * .72 }, { t: .46, x: -far, ...k, hy: k.hy * .66 }] }; }
-  const { k } = get(name === 'wound' ? 'wound' : 'recoil', W); if (name === 'wound') { const u = 1 + .30 * d, q = scale_(k, u); return { ev: [[.05, 'cloth'], [.27, 'step', .8]], keys: [{ t: .085, e: 'out', x: -far * .38, ...q, hy: k.hy - .02 * d }, { t: .28, x: -far * .82, ...scale_(k, .9 * u), hy: k.hy - .03 - .03 * d }, { t: .54, x: -far, ...scale_(k, .55), hy: k.hy - .01 }] }; }
-  if (name === 'stagger') return { ev: [[.05, 'cloth'], [.22, 'step', 1], [.46, 'step', 1]], keys: [{ t: .11, e: 'out', x: -far * .32, ...k }, { t: .27, x: -far * .84, ...scale_(k, 1.12), hy: k.hy - .03 }, { t: .50, x: -far, ...scale_(k, .7), hy: k.hy - .08 }] };
-  return { ev: [[.03, 'cloth'], [.30, 'step', .8]], keys: [{ t: .11, e: 'out', x: -far * .5, ...k }, { t: .30, x: -far, ...scale_(k, .86), hy: k.hy - .02 }, { t: .58, x: -far, ...scale_(k, .45), hy: k.hy - .01 }] };
+  const k = stand(W), { q, v } = heft(W), back = k.fl[0] < k.fr[0] ? 'fl' : 'fr', fore = back === 'fl' ? 'fr' : 'fl', keep = { fl: k.fl, fr: k.fr }, tw = k.hw + k.sw >= 0 ? 1 : -1, lean = max(0, k.hp + k.sp), low = (o, a) => ({ ...o, kp: o.kp - a * cos(o.kw * D), ky: o.ky - a * .0022 });
+  if (name === 'wound') { // 衝撃でのけぞる → 足が下がる → 胸がもどって、痛みをこらえる → 息をつく
+    const A = q * (.85 + .5 * d), hit = low(bow(k, -8 * A - lean * .28, -15 * A - lean * .30, -7 * A * tw, -.30), 9 * A), brace = low(bow(k, 5 * A, 9 * A, 5 * A * tw, .55), 6 * A), slump = low(bow(k, 2 * A, 4 * A, 0, .5), 3 * A);
+    return { ev: [[.04, 'cloth'], [.17 * v, 'step', .9], [.36 * v, 'step', .6]], keys: [
+      { t: .055 * v, e: 'out', x: -far * .22, ...mixK(k, hit, .62), hy: k.hy + .012, ...keep, [back]: foot(k, back, -.03 * A, 10, .03) },
+      { t: .125 * v, e: 'out', x: -far * .52, ...hit, hy: k.hy + .018 * A, ...keep, [back]: foot(k, back, -.13 * A, 6, 0), [fore]: foot(k, fore, 0, -10 * A, .02 * A) },
+      { t: .275 * v, x: -far * .88, ...brace, hy: k.hy - .055 * A, ...keep, [back]: foot(k, back, -.10 * A, 4, 0) },
+      { t: .43 * v, x: -far, ...slump, hy: k.hy - .035 * A, ...keep }, { t: .60 * v, x: -far, ...k, hy: k.hy - .01 }] }; }
+  if (name === 'stagger') { // 突き飛ばされる：腰から持っていかれて上体が後ろへ残り、たたらを踏んで、前へつんのめって止まる
+    const over = low(bow(k, -9 * q - lean * .2, -16 * q - lean * .2, 0, -.30), 12 * q), fold = low(bow(k, 9 * q, 13 * q, 0, .60), 10 * q);
+    return { ev: [[.05, 'cloth'], [.20 * v, 'step', 1], [.40 * v, 'step', 1]], keys: [{ t: .10 * v, e: 'out', x: -far * .34, ...over, hy: k.hy + .01, ...keep, [fore]: foot(k, fore, .04, -12, .06) }, { t: .26 * v, x: -far * .80, ...low(k, 6 * q), hy: k.hy - .03, ...keep, [back]: foot(k, back, -.10 * q, 8, 0) }, { t: .42 * v, x: -far, ...fold, hy: k.hy - .07 * q, ...keep }, { t: .58 * v, x: -far, ...low(k, 3), hy: k.hy - .05 }] }; }
+  // 弾かれる：武器がはね上がり、体は一拍おくれて引かれる。足をふんばって止める
+  const pull = low(bow(k, -5 * q, -11 * q, -4 * tw, .10), -16 * q), hold = low(bow(k, 4 * q, 6 * q, 0, .60), 3);
+  return { ev: [[.03, 'cloth'], [.24 * v, 'step', .8]], keys: [{ t: .075 * v, e: 'out', x: -far * .28, ...mixK(k, pull, .55), hy: k.hy + .01, ...keep }, { t: .16 * v, e: 'out', x: -far * .64, ...pull, hy: k.hy, ...keep, [back]: foot(k, back, -.10 * q, 8, .02) }, { t: .34 * v, x: -far, ...hold, hy: k.hy - .05 * q, ...keep, [back]: foot(k, back, -.07 * q, 4, 0) }, { t: .56 * v, x: -far, ...k, hy: k.hy - .01 }] };
 }

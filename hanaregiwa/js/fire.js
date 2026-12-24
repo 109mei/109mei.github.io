@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=12250159';
-import { ARMS } from './arms.js?v=12250159';
-import { MOVES, OWN, TYPES } from './moves.js?v=12250159';
-import { K, KEYS } from './keys.js?v=12250159';
-import { beat } from './fx.js?v=12250159';
-import { mark } from './ui.js?v=12250159';
+import { HUE, CAST } from './cast.js?v=12250211';
+import { ARMS } from './arms.js?v=12250211';
+import { MOVES, OWN, TYPES } from './moves.js?v=12250211';
+import { K, KEYS } from './keys.js?v=12250211';
+import { beat } from './fx.js?v=12250211';
+import { mark } from './ui.js?v=12250211';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -31,6 +31,8 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     // 弾：白く光る一粒が、まっすぐ走る。通ったあとに細い光の筋と、空気の輪が残る
     fx.streaks(p, 1, V(s, (to.y - p.y) / L, 0), { v: 40, sp: 0, j: 0, life: L / 40, w: .034, len: 4.5, g: 0, c: [1, .96, .84] }); fx.put('line', V(p.x + s * (L / 2 + .05), (p.y + to.y) / 2, 0), [L * 1.06, .16], { tone: i, dur: .20, rot: tilt, v: [.045, .2, 7] }); for (const [k, u] of [.24, .50, .76].entries()) fx.put('ring', on(u), [.13 + .02 * k, .46 - .07 * k], { tone: i, dur: .20, rot: tilt, wait: .012 + .016 * k, at: 'front', v: [.16, .5, .1 * k, .9] });
     fx.streaks(p, 16, V(s, .03, 0), { v: 6.5, sp: .20, life: .13, w: .009, len: 3, c: hot }); fx.sparks(p, 10, .5, V(s * .8, .25, 0)); fx.streaks(p, 1, V(-s * .28, 1, .25), { v: 2.5, sp: .08, life: .55, w: .014, len: .32, g: 9.8, c: [1, .78, .32] }); /* 薬きょう */ if (e.end === 'off') wait(40).then(() => { fx.sparks(to, 14, .7, V(-s, .5, 0)); snd.clank(.9, pan(to)); }); };
+  // 出した形を、動くものに付けて運ぶ（手のひらの光・走る波）。f が真を返すまで、毎コマ呼ぶ
+  const ride = (L, p) => { for (const q of L) { q.base.copy(p); q.m.position.copy(p); } }, along = f => { const go = () => { if (!f()) wait(1).then(go); }; go(); };
   /* ---- 止め ---- */
   const drag = [null, null]; // 一人ずつの、時計のずれ
   function stick(i, n, rate, creep) { if (!M.calm && !again_()) drag[i] = { c: S.clip, s: S.t, o: 0, n, rate, creep }; } // n=止めのあと、ゆっくり動く長さ rate=その速さ creep=止めの間に進む速さ
@@ -123,8 +125,22 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     fall(e) { const v = chest(e.who); snd.fall(pan(v)); M.fx.land(v, 1.25); kick(0, -1.2); },
     // 追い込まれた：体から気が立ちのぼり、超必殺の札が灯る
     brink(e) { const i = e.who; snd.sting('brink', .95); buzz([20, 60, 20, 60, 30, 50, 90]); M.fx.brink(i, M.F[i]); },
-    // 手のひらから出る、見えない衝撃（光剣の「崩す」）：輪が三つ、続けて前へ広がる
-    pulse(e) { const i = e.who, p = M.F[i].wrist.L.clone(), s = side(i), h = HUE[skin(i)], fx = M.fx; snd.kick(.7, pan(p)); snd.whoosh([10, 30, 40, 34, 22, 10], 1 / 60, { pan: pan(p), g: 1 }); buzz([16, 12, 24]); for (const [k, x] of [.15, .5, .95].entries()) wait(k * 40).then(() => fx.put('ring', p.clone().add(V(s * x, 0, 0)), .55 + x * .75, { tone: i, dur: .24 + x * .16, at: 'back', v: [.12, .5, .2, 1] })); fx.streaks(p, 24, V(s, .04, 0), { v: 6, sp: .22, life: .26, w: .010, len: 3, c: h.glow }); M.gust = s * 1.8; kick(s * .8, 0, .5); },
+    // 手のひらから放つ衝撃の波（光剣の「崩す」）。刃も体も届かない所に当たるので、何が・どこから・どこへ、の三つを、本人の色で続けて見せる
+    // palm=手のひらに光がたまる（どこから） → pulse=三日月の波が、相手まで走る（何が） → 着いた所で、同じ色の光がはじける（どこへ）。着く時刻は、当たる時刻そのもの（due）
+    palm(e, c) { const i = e.who, fx = M.fx, f = M.F[i], s = side(i), t0 = S.t, end = c.ev.find(x => x.type === 'pulse' && x.who === i && x.t > e.t)?.t ?? e.t + .2, T = max(.12, end - e.t), at_ = () => f.wrist.L.clone().add(V(s * .10, 0, 0)), p = at_(), L = [fx.put('gather', p, 1.5, { tone: i, dur: T * 1.25, v: [.10, 16] }), fx.put('glow', p, 1.2, { tone: i, dur: T * 2.4, al: .85 }), fx.put('burst', p, .56, { tone: i, dur: T * 1.8, koma: 16, v: [0, 7, .3, 1.6] })];
+      snd.play('hum', .4, { pan: pan(p), rate: 1.7 }); along(() => { const on = S.clip === c && S.t >= t0 && S.t < end; if (on) ride(L, at_()); else for (const q of L) q.l = 1; return !on; }); },
+    pulse(e, c) {
+      const i = e.who, j = 1 - i, fx = M.fx, s = side(i), h = HUE[skin(i)], t0 = S.t, off = c.ev.find(x => x.type === 'fly' && x.who === j && x.t > e.t), th = min(due(c, i, e.t), off ? off.t - .012 : 9) /* 守りを崩して飛ばしたときは、当たりの出来事がない。飛び始めが、当たった時刻 */, hit = /hit|trade/.test(c.how?.[i]), met = c.how?.[i] === 'clash', palm = () => M.F[i].wrist.L.clone().add(V(s * .12, 0, 0)), p = palm(), foe = chest(j), gap = max(.3, (foe.x - p.x) * s), far = hit ? max(.2, gap - .14) : met ? gap * .5 : c.how?.[j] === 'evade' ? gap + .7 : min(1.7, max(.4, gap - .45)), to = V(p.x + s * far, hit ? foe.y * .6 + p.y * .4 : p.y, hit ? foe.z : p.z), turn = -s * scr() * PI / 2;
+      snd.kick(.7, pan(p)); snd.whoosh([10, 30, 40, 34, 22, 10], 1 / 60, { pan: pan(p), g: 1 }); buzz([16, 12, 24]); M.gust = s * 1.8; kick(s * .8, 0, .5);
+      // 手もと：短い閃光。波：進む向きへふくらむ三日月が、大小三つ連なって走る。先頭がいちばん大きい
+      const flash = fx.put('burst', p, .85, { tone: i, dur: .16, rot: s * scr() > 0 ? 0 : PI, koma: 20, v: [.9, 7, 2.4, 1] }); const go = () => clamp((S.t - t0) / max(.02, th - t0), 0, 1), W = (M.calm ? [1] : [1, .74, .52]).map((z, k) => ({ k, q: fx.put('slash', p, [1.42 * z, 1.0 * z], { tone: i, dur: .34 - .04 * k, rot: turn, v: [.34, .30 - .05 * k, .5, 0] }) }));
+      along(() => { if (S.clip !== c || S.t < t0) { for (const { q } of W) q.l = 1; return true; } const u = go(); for (const { k, q } of W) ride([q], palm().lerp(to, max(0, u - .20 * k * (1 - u * .35)))); if (u < 1) return false; land(); return true; });
+      // 通り道：手から相手まで、光の筋と、進むほど大きくなる輪が残る。筋は、手のひらから波の先頭までにいつも張る（走りながら放っても、手から離れない）
+      const run = max(.03, th - t0), beam = fx.put('line', p, [1, .34], { tone: i, dur: .32, v: [0, .12, 5] }), tie = () => { const a = palm(), z = a.clone().lerp(to, max(.06, go())), D = a.distanceTo(z), w = D * 1.12; ride([flash], a); ride([beam], a.clone().lerp(z, .5)); beam.m.scale.x = w / 2; beam.u.p.w = .34 / w; beam.u.o.x = min(.12, .19 / w); beam.rot = Math.atan2(z.y - a.y, abs(z.x - a.x) + .001) * s * scr() + (s * scr() > 0 ? 0 : PI); }; tie(); along(() => { if (S.clip !== c || S.t < t0) { beam.l = 1; return true; } tie(); return S.t > th + .06 || !beam.on; });
+      if (!M.calm) for (const [k, u] of [.30, .62].entries()) fx.put('ring', p.clone().lerp(to, u), [.20 + .10 * k, .62 + .30 * k], { tone: i, dur: .30, wait: run * u, v: [.17, .5, .2 * k, .8] }); fx.streaks(p, 18, V(s, .02, 0), { v: 7, sp: .14, life: .24, w: .011, len: 3, c: h.glow });
+      const land = () => { if (!hit) { if (!met) fx.streaks(to, 8, V(s, .1, 0), { v: 2, sp: .5, life: .26, w: .009, len: 1.8, c: h.glow }); return; } // 届かなければ、その場でほどける
+        if (once(c, 'body' + i)) FIRE.body(i, to.clone(), 1.1); /* 遠くへ押し飛ばして崩したときは、当たりの出来事が来ないので、ここで鳴らして止める */ fx.put('burst', to, 1.35, { tone: i, dur: .32, rot: s * scr() > 0 ? 0 : PI, koma: 18, v: [.5, 9, 2.2, 1] }); fx.put('ring', to, [.62, 1.55], { tone: i, dur: .36, v: [.17, .5, .1, 1] }); fx.put('glow', to, 2.0, { tone: i, dur: .30, at: 'back', al: .7 }); fx.petals(i, to, 14, 1.2, V(s * .9, .4, .1)); fx.streaks(to, 16, V(s, .2, .1), { v: 5.5, sp: .5, life: .28, w: .011, len: 2, c: h.glow }); fx.shine(i, to, 1.4, 2.8, .26); };
+    },
     // 投げる：手を離れて、相手へ飛ぶ。投げナイフは別の物が飛ぶ。斧と輪（e.x あり）は、持っている武器そのものが飛び、手もとへ戻る（knife.js の Flight）
     toss(e, c) {
       if (e.x === 'shot') { shotOf(e); return; } const i = e.who, p = V().fromArray(e.from), h = HUE[skin(i)], q = heft(c, i), id = techOf(c, i); snd.whoosh([8, 24, 34, 26, 10], 1 / 60, { pan: pan(p), g: .8 }); M.fx.streaks(p, 8, V(side(i), .02, 0), { v: 4.2, sp: .16, life: .2, w: .008, len: 2.4, c: h.glow });

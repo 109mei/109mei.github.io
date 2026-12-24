@@ -2,12 +2,12 @@
 // 塗りは TSL（three.js の塗りの言葉）。WebGPU でも、使えない端末の WebGL 2 でも、同じ物が動く。式の中身は gl/toon.js（色）と gl/cloth.js（形）
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, distance, dot, exp, float, instanceIndex, int, length, max, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=12250159';
-import { mat, col, num, v3, v4, n31 } from './tsl.js?v=12250159';
-import paint from './gl/toon.js?v=12250159';
-import drape from './gl/cloth.js?v=12250159';
-import { castSharp, lampLight } from './light.js?v=12250159';
-import { GFX } from './gfx.js?v=12250159';
+import { shared, gpu } from './shared.js?v=12250211';
+import { mat, col, num, v3, v4, n31 } from './tsl.js?v=12250211';
+import paint from './gl/toon.js?v=12250211';
+import drape from './gl/cloth.js?v=12250211';
+import { castSharp, lampLight } from './light.js?v=12250211';
+import { GFX } from './gfx.js?v=12250211';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cols = a => uniformArray(a.map(c => new THREE.Color(c)), 'color');
 /* ---- 形の渡し方 ---- aX=(素材の番号/255, すみの暗さ, 布の揺れやすさ)。素材の境をまたぐ三角は、最後の頂点の素材にそろえる（端末によって、どの頂点の値を使うかが違うため、はじめから分けておく） */
 export function pack({ P, N, I, m, ao, flow, si, sw }) {

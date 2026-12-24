@@ -1,32 +1,32 @@
 // キャラ：造形データの読み込み、骨の計算（手足は目標位置から逆算）、武器
 import * as THREE from 'three';
-import { LOOKS } from './looks.js?v=12250159';
-import './looks_a.js?v=12250159'; import './looks_b.js?v=12250159'; import './looks_c.js?v=12250159';
-import { shared } from './shared.js?v=12250159';
-import { toonMaterials, ghostMaterial, pack } from './toon.js?v=12250159';
-import { bones, ANKLE } from './bones.js?v=12250159';
-import { pistol } from './pistol.js?v=12250159';
-import { MORE, reskin, pivots, bendTorso } from './torso.js?v=12250159';
-import { KEYS, K } from './keys.js?v=12250159';
-import { makeSword, BLADE } from './blades.js?v=12250159';
-import { around } from './around.js?v=12250159';
-import { ARMS } from './arms.js?v=12250159';
-import { Arm, PALM, HAND } from './limb.js?v=12250159';
-import { Hand, loadHand, grip } from './hand.js?v=12250159';
-import { frame, warp, BUILD_OF } from './build.js?v=12250159';
-import { Head, headGeo, bare } from './head.js?v=12250159'; // 顔と髪
-import { lash } from './lash.js?v=12250159';
+import { LOOKS } from './looks.js?v=12250211';
+import './looks_a.js?v=12250211'; import './looks_b.js?v=12250211'; import './looks_c.js?v=12250211';
+import { shared } from './shared.js?v=12250211';
+import { toonMaterials, ghostMaterial, pack } from './toon.js?v=12250211';
+import { bones, ANKLE } from './bones.js?v=12250211';
+import { pistol } from './pistol.js?v=12250211';
+import { MORE, reskin, pivots, bendTorso } from './torso.js?v=12250211';
+import { KEYS, K } from './keys.js?v=12250211';
+import { makeSword, BLADE } from './blades.js?v=12250211';
+import { around } from './around.js?v=12250211';
+import { ARMS } from './arms.js?v=12250211';
+import { Arm, PALM, HAND } from './limb.js?v=12250211';
+import { Hand, loadHand, grip } from './hand.js?v=12250211';
+import { frame, warp, BUILD_OF } from './build.js?v=12250211';
+import { Head, headGeo, bare } from './head.js?v=12250211'; // 顔と髪
+import { lash } from './lash.js?v=12250211';
 export { shared, BLADE, KEYS, K };
 let BONES, JOINTS, PARTS; // assets/body.json（自作の造形データ）
 export const BODY_BYTES = 538841;
 export async function loadBody(progress = () => { }) {
-  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=12250159', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
+  const hand = loadHand(), r = await fetch(new URL('../assets/body.json?v=12250211', import.meta.url)); if (!r.ok) throw new Error('造形データを読めませんでした'); let txt;
   if (r.body) { const rd = r.body.getReader(), ch = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; progress(Math.min(1, n / BODY_BYTES)); } txt = await new Blob(ch).text(); } else txt = await r.text();
   ({ BONES, JOINTS, PARTS } = JSON.parse(txt)); BONES.push(...MORE); /* 胴の骨を足す（torso.js） */ await hand; prepare();
 }
 // 髪の揺れ方：[元の垂れ方から曲がる大きさ, 揺れの速さ]。長くおろした髪は小さく、束ねた髪や布の尾は大きくなびく
 const STRAND = { hairNo: [.52, 11], hairD: [.50, 11.5], hair_cyan: [.36, 13], hair_mint: [.70, 11], hairMage: [.86, 9.5], hairC: [.85, 11.5], hairAz: [.80, 12], hairR: [1.25, 12], hairCo: [1.2, 12], hairTe: [.9, 12], hairSepia: [.55, 13], hair_gris: [1.2, 12] };
-const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12250159`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
+const waits = {}, part = n => PARTS?.[n] ? null : waits[n] ||= fetch(new URL(`../assets/${n}.json?v=12250211`, import.meta.url)).then(r => { if (!r.ok) throw new Error('造形データを読めませんでした'); return r.json(); }).then(j => { PARTS[n] = j; if (j.tail) TAIL[n] = j.tail.map(a => V(a[0], a[1], a[2])); }).catch(e => { delete waits[n]; throw e; });
 export { LOOKS };
 export const loadLook = id => Promise.all([part(LOOKS[id].wear), part(LOOKS[id].hair)]); // 服と髪は、選ばれたときに読む
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
@@ -145,6 +145,13 @@ export class Fighter {
     if (need > 0 && yy < 0) need = Math.min(need, Math.max(0, (e[13] + yy * this.W.len - .05) / -yy)); // 切先が地面に入らないように
     this.ext = this.first || !(dt > 0) ? (this.first ? need : this.ext ?? need) : (this.ext ?? 0) + (need - (this.ext ?? 0)) * (1 - Math.exp(-dt * 24)); e[12] += yx * this.ext; e[13] += yy * this.ext; e[14] += yz * this.ext;
   }
+  // 手首が止まった分の回し方（元の向き q0 から、止めた後の向きへ）が、一コマで大きく変わったら、前のコマとの差を持ち越して、少しずつなくす（腕がひっくり返る境目で、武器が一瞬で反対を向かないように）
+  settle(A, q0, bent, dt) {
+    const m0 = this._m4 ||= new THREE.Matrix4(), m1 = this._m5 ||= new THREE.Matrix4(), q = this._qa ||= new THREE.Quaternion(), r = this._qb ||= new THREE.Quaternion(), one = this._qc ||= new THREE.Quaternion(); if (this.first) A.cq = null;
+    if (bent) { ax.set(q0[0], q0[1], q0[2]); ay.set(q0[3], q0[4], q0[5]); m0.makeBasis(ax, ay, az.crossVectors(ax, ay)).transpose(); ax.fromArray(A.L); ay.fromArray(A.R); m1.makeBasis(ax, ay, az.crossVectors(ax, ay)).multiply(m0); q.setFromRotationMatrix(m1); } else q.identity();
+    if (!A.cq) { A.cq = q.clone(); A.cd = new THREE.Quaternion(); return false; } if (dt > 0) A.cd.slerp(one.identity(), 1 - Math.exp(-dt * 16)); r.copy(A.cd).multiply(q); if (r.angleTo(A.cq) > 38 * D) { A.cd.copy(A.cq).multiply(r.copy(q).invert()).normalize(); if (dt > 0) A.cd.slerp(one.identity(), 1 - Math.exp(-dt * 16)); r.copy(A.cd).multiply(q); } A.cq.copy(r); if (A.cd.angleTo(one.identity()) < .004) { A.cd.identity(); return false; }
+    for (const k of ['L', 'R', 'P']) ax.fromArray(A[k]).applyQuaternion(A.cd).toArray(A[k]); const i = 1 / A.LB, n = A.n; A.tau = A.twist((A.W[0] - A.E[0]) * i, (A.W[1] - A.E[1]) * i, (A.W[2] - A.E[2]) * i, n[0], n[1], n[2]); return true;
+  }
   // 片腕：胸から見た座標（左腕は左右を裏返す）に直して limb.js で解き、骨・手・手首へ写す。loose=柄を離れた割合
   reachOut(s, blade, loose, root, CI, HI, g, dt, p) {
     const B = this.B, A = this.limb[s], m = A.g, C = B.chest.elements, M = blade.matrix.elements, W = this.W, yc = this.yc[s], loc = (o, i, x, y, z) => { x -= C[12]; y -= C[13]; z -= C[14]; o[i] = x * C[0] + y * C[1] + z * C[2]; o[i + 1] = x * C[4] + y * C[5] + z * C[6]; o[i + 2] = (x * C[8] + y * C[9] + z * C[10]) * m; }, dir = (o, i, e, k, f) => { const x = e[k] * f, y = e[k + 1] * f, z = e[k + 2] * f; o[i] = x * C[0] + y * C[1] + z * C[2]; o[i + 1] = x * C[4] + y * C[5] + z * C[6]; o[i + 2] = (x * C[8] + y * C[9] + z * C[10]) * m; };
@@ -156,7 +163,7 @@ export class Fighter {
     if (loose > 0) { const q = s === 'L' ? 'l' : 'q'; if (s === 'L' && W.one) this.spare(p, this.first ? 0 : dt, root, t1); else t1.set(g(q + 'x'), g(q + 'y'), g(q + 'z')).applyMatrix4(root); const own = g('fk') > .5; const d = own ? 0 : torso(t1, CI, HI, B, .030, t2); if (d > 0) t1.addScaledVector(t2, d); loc(A.tgt, 0, t1.x, t1.y, t1.z);
       { const T = A.tgt, SY = A.S0[1], SZ = A.S0[2], x = T[0], y = T[1] - SY, z = T[2] - SZ, l = Math.sqrt(x * x + y * y + z * z) || 1, w = .24 + .15 * THREE.MathUtils.smoothstep(-y / l, .25, .85); if (l < w && !W.one && !own) { const k = w / l; T[0] = x * k; T[1] = SY + y * k; T[2] = SZ + z * k; } } } // 下ろした手が肩に近すぎると、ひじが翼のように張り出すので、腕を伸ばす所まで下げる
     { const q = 'b' + s, x = g(q + 'x'), y = g(q + 'y'), z = g(q + 'z'), l = Math.sqrt(x * x + y * y + z * z); A.pw = Math.min(1, l); A.fix = g('fk') > .5 ? 1 : 0; A.fp = g('h' + s + 'p') * D; A.fg = g('h' + s + 'g') * D; if (l > .001) { const v = this._bv ||= V(); v.set(x / l, y / l, z / l).transformDirection(root); A.pull[0] = v.x * C[0] + v.y * C[1] + v.z * C[2]; A.pull[1] = v.x * C[4] + v.y * C[5] + v.z * C[6]; A.pull[2] = (v.x * C[8] + v.y * C[9] + v.z * C[10]) * m; } }
-    A.solve(this.first ? 0 : dt, this.first, loose); let bent = false; if (loose < .5 && !A.fix && (s === 'R' || W.dual || W.punch || g('gr') < .5)) { const q = this._o3 ||= [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 3; i++) { q[i] = A.L[i]; q[3 + i] = A.R[i]; } bent = A.limit(); } const lo = g(s === 'R' ? 'qo' : 'lo'); if (loose > .001) { const q = lo || (s === 'L' && W.id === 'sabre' ? Math.min(1, Math.abs(A.tgt[0] - .03) * 6) - 1 : 0), u = Math.min(Math.max(q + 1, 0), 4.999), i = u | 0, t = u - i, a = FREE[i], b = FREE[i + 1]; if (A.fix && s === 'L') { A.loosen(g('wLt') * D, g('wLe') * D, loose, g('wLd') * D); A.tau += (g('wLt') * D - A.tau) * loose; } else A.loosen(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, loose, a[2] + (b[2] - a[2]) * t); }
+    A.solve(this.first ? 0 : dt, this.first, loose); let bent = false; if (loose < .5 && !A.fix && (s === 'R' || W.dual || W.punch || g('gr') < .5)) { const q = this._o3 ||= [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 3; i++) { q[i] = A.L[i]; q[3 + i] = A.R[i]; } bent = A.limit(); bent = this.settle(A, q, bent, dt) || bent; } else A.cq = null; const lo = g(s === 'R' ? 'qo' : 'lo'); if (loose > .001) { const q = lo || (s === 'L' && W.id === 'sabre' ? Math.min(1, Math.abs(A.tgt[0] - .03) * 6) - 1 : 0), u = Math.min(Math.max(q + 1, 0), 4.999), i = u | 0, t = u - i, a = FREE[i], b = FREE[i + 1]; if (A.fix && s === 'L') { A.loosen(g('wLt') * D, g('wLe') * D, loose, g('wLd') * D); A.tau += (g('wLt') * D - A.tau) * loose; } else A.loosen(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, loose, a[2] + (b[2] - a[2]) * t); }
     const at = (v, o) => v.set(C[12] + o[0] * C[0] + o[1] * C[4] + o[2] * m * C[8], C[13] + o[0] * C[1] + o[1] * C[5] + o[2] * m * C[9], C[14] + o[0] * C[2] + o[1] * C[6] + o[2] * m * C[10]), to = (v, o) => v.set(o[0] * C[0] + o[1] * C[4] + o[2] * m * C[8], o[0] * C[1] + o[1] * C[5] + o[2] * m * C[9], o[0] * C[2] + o[1] * C[6] + o[2] * m * C[10]); // 胸の座標 → 世界
     const sh = at(this.shoulder[s], A.S), el = at(this.elbow[s], A.E), wr = at(this.wrist[s], A.W), pole = to(this.pole[s], A.n); this.reach[s] = A.gap; limb(B['ua' + s], sh, el, pole); limb(B['fa' + s], el, wr, pole); if (A.st > 1.0005) for (const k of ['ua', 'fa']) { const e = B[k + s].elements; e[0] *= A.st; e[1] *= A.st; e[2] *= A.st; }
     { // 上腕のねじれ：造形の向きから、いちばん短い回し方でその向きへ持っていったときとの差。前腕のねじれ：手の向きとの差

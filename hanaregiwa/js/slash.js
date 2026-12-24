@@ -3,9 +3,9 @@
 // 1) 傾き（lean）：真横に払う振りは、横から見ると刃が点になり、突きに見える。刃の通る面を、体の前後の軸のまわりに傾けて、画面に大きな弧を出す
 // 2) 時間の配り方（beat）：ためて止まる → 一瞬で振り抜く → 決めた形で止まる。アニメの斬撃と同じ、緩急の差を大きくする。重い武器ほど、振りの時間は長く、止まる時間も長い
 // 3) 間合いの合わせ方（fold）：近すぎるときは、体を引かずに、ひじをたたむ・柄を短く持つ
-import { K } from './keys.js?v=12250159';
-import { sin, cos, asin, atan2 } from './dm.js?v=12250159';
-import { bladeAxes, turnBy } from './duel.js?v=12250159';
+import { K } from './keys.js?v=12250211';
+import { sin, cos, asin, atan2 } from './dm.js?v=12250211';
+import { bladeAxes, turnBy } from './duel.js?v=12250211';
 const D = 3.141592653589793 / 180, { min, max, abs } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
 export const TILT = 46; // 真横の振りを、傾ける角度（度）
 // その動きの傾き（ラジアン。負なら、右が上がる＝右上から左下へ斬る）
@@ -26,9 +26,9 @@ const q0 = new Float64Array(80); function other(p, a, az) {
 export const leanAt = (t, m) => { const a = m.tw ?? m.hit * .5, last = m.hit + (m.more?.length ? m.more[m.more.length - 1][0] - m.hit : 0) + .30; return t < a ? ease(t / max(.05, a * .85)) : t < last ? 1 : 1 - ease((t - last) / .34); };
 /* ---- 時間の配り方 ---- m=もとの動き th=当たる時刻 hv=武器の重さの感じ 0〜1 */
 export function beat(m, th, hv) {
-  const tw = m.tw ?? m.hit * .6, K_ = m.keys, i1 = K_.findIndex(k => k.e === 'hit'), own = m.hit - tw, turn = (() => { let y0 = 0, y = 0, mx = 0; for (const k of K_) { if (k.y !== undefined) y = k.y; if (k.t <= tw + 1e-3) y0 = y; else if (k.t <= m.hit + 1e-3) mx = max(mx, abs(y - y0)); } return mx; })();
-  const S = clamp(.066 + .062 * hv, own * .3, own) , sw = min(th * .62, max(S, turn / 1700)), A = th - sw, still = K_.some((k, n) => n < i1 && abs(k.t - tw) < .045) && turn < 40 && A > .13, a1 = still ? A * .60 : A, tail = .10 + .06 * hv;
+  const K_ = m.keys, i1 = K_.findIndex(k => k.e === 'hit'), tw0 = m.tw ?? m.hit * .6, late = K_.find((k, n) => n < i1 && k.t > tw0 + 1e-3 && k.t < tw0 + .045 && k.t < m.hit - .04), tw = late ? late.t : tw0, /* 振りかぶりの形が、書いた時刻 tw より少しだけ遅い時は、その形まで進んでから、ためる。手前で止めると、振りかぶる前の形で武器が止まり、振りかぶりが一コマにつぶれる */ own = m.hit - tw, turn = (() => { let y0 = 0, y = 0, mx = 0; for (const k of K_) { if (k.y !== undefined) y = k.y; if (k.t <= tw + 1e-3) y0 = y; else if (k.t <= m.hit + 1e-3) mx = max(mx, abs(y - y0)); } return mx; })();
+  const s0 = .066 + .062 * hv, arm = clamp(((K_[i1]?.t ?? m.hit) - tw) / own, .3, 1), S = clamp(s0 / arm, own * .3, own), /* 手が当たりより先に着く技（蛇腹剣）は、手が振る間だけで、この長さを取る。全体で取ると、手の振りが一コマにつぶれる */ sw = min(th * .62, max(S, turn / 1700)), A = th - sw, still = K_.some((k, n) => n < i1 && abs(k.t - tw) < .045) && turn < 40 && A > .13, a1 = still ? A * .74 : A, tail = .10 + .06 * hv;
   const T = t => t <= tw ? t * a1 / tw : t <= m.hit ? A + (t - tw) * sw / own : t <= m.hit + .12 ? th + (t - m.hit) * .72 : th + .0864 + (t - m.hit - .12) + (m.more?.length ? 0 : tail) * min(1, (t - m.hit - .12) / .10), keys = K_.map(k => ({ ...k, t: T(k.t) }));
   if (still) { const j = keys.findIndex(k => k.t > a1 + 1e-4), q = K_.filter(k => k.t <= tw + 1e-3).reduce((o, k) => ({ ...o, ...k }), {}); keys.splice(j < 0 ? keys.length : j, 0, { t: A, ...(q.hy !== undefined ? { hy: q.hy - .014 } : {}), ...(q.sw !== undefined ? { sw: q.sw * 1.06 } : {}), ...(q.x !== undefined ? { x: q.x } : {}) }); } // ためている間も、わずかに沈みつづける
-  return [T, keys];
+  return [late ? t => t > tw0 + 1e-3 && t <= tw ? A : T(t) : T, keys]; // 音や効果は、ためではなく、振りはじめに合わせる
 }

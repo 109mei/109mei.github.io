@@ -1,10 +1,10 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=12250159';
-import { ARMS } from './arms.js?v=12250159';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12250159'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12250159'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=12250211';
+import { ARMS } from './arms.js?v=12250211';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12250211'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12250211'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
@@ -550,7 +550,7 @@ export function stretch(p, W, u, deg, set = 0) {
 }
 // 当たっていない刀が体を通り抜けないように、体の脇へ逃がす。刀を振る向きは変えず、切先だけを左右へ開く
 const Q0 = new Float64Array(N), k0 = pts(); const tilt = (p, a) => { const c = cos(p[K.kp] * D), n = sin(p[K.kp] * D); p[K.kw] += a * c * abs(c); p[K.kt] += a * n * abs(n); p[K.kz] += a * .0011; };
-const lift = (p, a) => { const to = (k, v) => p[k] += (v - p[k]) * a, full = k => abs(p[k]) > 200 ? 360 * Math.round(p[k] / 360) : 0, u = full(K.kp), v = full(K.kt), w = full(K.kw); to(K.kp, u + (p[K.kp] - u > 90 ? 97 : 83)); to(K.kt, v + clamp(p[K.kt] - v, -10, 10)); to(K.kw, w + clamp(p[K.kw] - w, -20, 20)); to(K.kx, clamp(p[K.kx], .34, .41)); to(K.ky, clamp(p[K.ky], 1.02, 1.24)); for (const k of [K.wx, K.wy, K.wz]) to(k, 0); }; // 刀を立てて、体の前に引き寄せる（0〜1）
+const lift = (p, a) => { const to = (k, v) => p[k] += (v - p[k]) * a, full = k => abs(p[k]) > 200 ? 360 * Math.round(p[k] / 360) : 0, v = full(K.kt), w = full(K.kw); { const d = wrap(90 - p[K.kp]), m = abs(d), k = clamp((178 - m) / 50, 0, 1); p[K.kp] += (d - (d < 0 ? -7 : 7)) * a * k * k * (3 - 2 * k); } /* 近い回り方で立てる。真下を向いている刃は、どちらへ起こすか決まらないので、起こさない（境目をまたいだコマで、刃が反対へ飛ぶため） */ to(K.kt, v + clamp(p[K.kt] - v, -10, 10)); to(K.kw, w + clamp(p[K.kw] - w, -20, 20)); to(K.kx, clamp(p[K.kx], .34, .41)); to(K.ky, clamp(p[K.ky], 1.02, 1.24)); for (const k of [K.wx, K.wy, K.wz]) to(k, 0); }; // 刀を立てて、体の前に引き寄せる（0〜1）
 // 刀だけの位置（体は動かさない）。p の構えを、q だけ開き、a だけ立てたとき、相手の頭・胴・袴（と自分の頭・胸）に入り込む深さ
 const VQ = new Float64Array(3); let long_ = 1; /* 伸びた刃も数えるか。蛇腹剣は、のびると真っすぐではなくなる（lash.js）ので、もとの長さだけを見る */ function depth(p, q, a, e, own, L, hk) {
   Q0.set(p); L += p[K.ex] * long_; if (q) tilt(Q0, q); if (a) lift(Q0, a); const c = cos(Q0[K.ry] * D), s = sin(Q0[K.ry] * D), x = Q0[K.kx], z = Q0[K.kz], bx = Q0[K.rx] + x * c - z * s, by = Q0[K.ky], bz = Q0[K.rz] + x * s + z * c, A = Q0[K.kp] * D, T = Q0[K.kt] * D, W = Q0[K.kw] * D, dx = cos(A), dz = sin(A) * sin(T); VQ[0] = dx * cos(W) - dz * sin(W); VQ[1] = sin(A) * cos(T); VQ[2] = dx * sin(W) + dz * cos(W); if (Q0[K.wx] || Q0[K.wy] || Q0[K.wz]) turnBy(Q0[K.wx], Q0[K.wy], Q0[K.wz], VQ);

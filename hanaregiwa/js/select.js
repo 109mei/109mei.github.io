@@ -1,8 +1,8 @@
 // キャラを選ぶ画面。左（縦長では上）に本人が構えて立ち、右（下）に顔の札と、その人の戦い方・間合い・特徴・技が出る。押すとすぐ替わり、「決定」で閉じる
-import { CAST, IDS } from './cast.js?v=12250159';
-import { MOVES, OWN } from './rules.js?v=12250159';
-import { tell, bars } from './info.js?v=12250159';
-import { mark, bead } from './ui.js?v=12250159';
+import { CAST, IDS } from './cast.js?v=12250211';
+import { MOVES, OWN } from './rules.js?v=12250211';
+import { tell, bars } from './info.js?v=12250211';
+import { mark, bead } from './ui.js?v=12250211';
 const $ = q => document.querySelector(q), ROW = [['k', 'atk'], ['t', 'atk'], ['f', 'atk'], ['g', 'ga'], ['s', 'ga'], ['z', 'ga']];
 // 顔の札。顔の絵（assets/face_名前.webp）は、まだ作っていない。それまでは、武器の紋章を出す。18人分そろったら FACES を true にする
 const FACES = false; export const face = id => FACES ? `<img src="assets/face_${id}.webp" alt="" loading="lazy">` : bead(CAST[id].arm);
