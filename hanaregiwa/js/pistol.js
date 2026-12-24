@@ -1,6 +1,6 @@
 // 短銃：左手で握る、火打ち石式の片手銃。撃つ技のあいだだけ、手の中に見える（pose の lo が 4 の形のとき）
 import * as THREE from 'three';
-import { solid, INK } from './blades.js?v=12250133';
+import { solid, INK } from './blades.js?v=12250136';
 let G = null; const shape = () => { // 原点は握りの真ん中。+X=銃口 +Y=親指の側（上）
   const at = (g, x, y, z = 0, rz = 0, rx = 0) => { if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y, z); return g; }, H = Math.PI / 2;
   const wood = [at(new THREE.CylinderGeometry(.0150, .0190, .100, 12), -.004, -.012, 0, -.28), at(new THREE.SphereGeometry(.0215, 14, 10), -.020, -.062), at(new THREE.CapsuleGeometry(.0155, .120, 6, 12), .084, .046, 0, H)];

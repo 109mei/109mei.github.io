@@ -1,19 +1,19 @@
 // 一合の動き。決まり（rules.js）が出した結果を、二人の体の動きにする。勝ち負けは、ここでは決めない
 // 場所は歩数で数える。1歩＝STEP。間0のとき、二人の体の芯は 1.80m 離れている
-import { KEYS, K } from './keys.js?v=12250133';
-import { ARMS } from './arms.js?v=12250133';
-import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250133';
-import { collapse, dodge, backstep, finish, flinch } from './ways.js?v=12250133';
-import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250133';
-import { REACTP, STANCEP, FEETP } from './pole.js?v=12250133';
-import { ACTS } from './acts.js?v=12250133';
-import { kick, clutch, toss } from './acts_lib.js?v=12250133';
-import { lure, guard, FAR as SPACE } from './guard.js?v=12250133';
-import { sin, cos, atan2, hypot } from './dm.js?v=12250133';
-import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250133';
-import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250133';
-import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250133';
-export * from './rules.js?v=12250133'; export { pose };
+import { KEYS, K } from './keys.js?v=12250136';
+import { ARMS } from './arms.js?v=12250136';
+import { RULE, MOVES, OWN, judge, isTech, isHit, typeOf, lifeOf, reachOf, netAt } from './rules.js?v=12250136';
+import { collapse, dodge, backstep, finish, flinch } from './ways.js?v=12250136';
+import { weave, sample, stand as pair_, view, plan, kin, pts, absorb, mirror, turnOver, RZ, spread, clear, stretch, pose, near, wrap, REACT, STANCE } from './duel.js?v=12250136';
+import { REACTP, STANCEP, FEETP } from './pole.js?v=12250136';
+import { ACTS } from './acts.js?v=12250136';
+import { kick, clutch, toss } from './acts_lib.js?v=12250136';
+import { lure, guard, FAR as SPACE } from './guard.js?v=12250136';
+import { sin, cos, atan2, hypot } from './dm.js?v=12250136';
+import { sz, scale, fitTo, SCALE, LEGS } from './size.js?v=12250136';
+import { tiltOf, lean, leanAt, beat } from './slash.js?v=12250136';
+import { track, ready, start as begin, form as shape, LEN } from './track.js?v=12250136';
+export * from './rules.js?v=12250136'; export { pose };
 const N = KEYS.length, D = 3.141592653589793 / 180, { min, max, abs, round, ceil } = Math, clamp = (x, a, b) => min(b, max(a, x)), ease = u => u * u * (3 - 2 * u);
 /* ---------- 場所 ---------- */
 const HALF = .56, BACK = .32; // HALF=壁を背にした人の、体の芯から壁まで  BACK=壁に背がつくとき

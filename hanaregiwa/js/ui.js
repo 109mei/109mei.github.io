@@ -1,7 +1,7 @@
 // 画面の部品：手札、体力と必殺ゲージ、短い言葉、題字、場面転換。動きは Anime.js
 import { animate, stagger } from 'animejs';
-import { SHAPE } from './motif.js?v=12250133';
-import { TYPES } from './moves.js?v=12250133';
+import { SHAPE } from './motif.js?v=12250136';
+import { TYPES } from './moves.js?v=12250136';
 export const still = { calm: false }, setCalm = v => { still.calm = v; document.body.classList.toggle('calm', v); };
 /* ---- 印と紋章 ---- 種類の印＝六角の金の台に一文字。紋章＝その人の柄（motif.js の形）を、金で打ち出したもの */
 export const mark = y => TYPES[y] ? `<i class="ty" data-y="${y}">${TYPES[y].m}</i>` : '';
@@ -14,7 +14,7 @@ export const bead = w => `<i class="bd" style="background-image:url(${emblem(w)}
 /* ---- 手札 ---- いつも同じ9枚。左=守る 中=攻める 右=必殺（スマホでは、上=必殺 中=攻める 下=守る）。
    絵は、その人がその技を出している一瞬（assets/card_武器.webp に9枚。tools/cards.py が書き出す）。左上=種類の印 右上=傷 その下=使うゲージ 下=名前 */
 const ROWS = [['tec', [6, 7, 8]], ['atk', [0, 1, 2]], ['def', [3, 4, 5]]], RN = { tec: '必殺', atk: '攻める', def: '守る' }, KEY = 'JKLASDUIO', role = s => s > 5 ? 'tec' : s > 2 ? 'def' : 'atk'; // KEY=キーボードで押すときの文字
-const got = new Set(), sheet = w => new URL(`../assets/card_${w}.webp?v=12250133`, import.meta.url).href;
+const got = new Set(), sheet = w => new URL(`../assets/card_${w}.webp?v=12250136`, import.meta.url).href;
 export const loadIcons = async arms => { await Promise.all([...new Set(arms)].filter(a => !got.has(a)).map(async a => { const im = new Image(); im.src = sheet(a); await im.decode(); got.add(a); })); };
 export const hearts = n => `<i class="ef life" role="img" aria-label="ダメージ${n}"><q>${n}</q></i>`, chips = (n, cls = 'ga') => `<i class="ct ${cls}" aria-hidden="true">${'<b></b>'.repeat(n)}</i>`;
 const EF = { life: n => `<q>${n}</q>`, fall: () => '<em>崩す</em>', ga: () => '<b></b>' }, SAY = { life: n => `、ダメージ${n}`, fall: () => '、決まると相手が崩れる', ga: () => '、決まると必殺ゲージがたまる' };
@@ -48,6 +48,8 @@ export class Words {
   clear() { for (const e of this.p) e.hidden = true; }
 }
 /* ---- 体力と必殺ゲージ ---- 二人とも同じ形・同じ色。体力は十、必殺ゲージは三つに区切る */
+// 斜めに傾けた棒（CSS の transform）を動かす。animate() は transform を書きかえて傾きを消すので、別の項目（scale・translate）で動かす
+const pop_ = (e, K, duration, easing) => e.animate?.(K, { duration, easing });
 export class Gauge {
   constructor(el) { this.el = el; el.innerHTML = `<div class="hd"><strong></strong><span class="won"><i></i><i></i></span><i class="ket" aria-label="決めた">OK</i></div><div class="lf" role="img"></div><div class="lo"><div class="tk" role="img"><small>必殺</small><span>${'<i></i>'.repeat(3)}</span></div><button type="button" class="ab" hidden></button></div><div class="sts"><b class="wl" hidden>壁際</b><b class="kz" hidden>崩れた</b><b class="og" role="img" aria-label="超必殺を出せる" hidden>超必殺</b></div>`; const q = s => el.querySelector(s); this.og = q('.og'); this.nm = q('strong'); this.lf = q('.lf'); this.kz = q('.kz'); this.tk = q('.tk'); this.fl = [...this.tk.querySelectorAll('i')]; this.wl = q('.wl'); this.ab = q('.ab'); this.lv = -1; this.n = 0; this.fa = false; }
   ket(on) { this.el.classList.toggle('done', on); if (on && !still.calm) animate(this.el.querySelector('.ket'), { scale: [1.8, 1], duration: 220, ease: 'outBack(2)' }); } muse(on) { this.el.classList.toggle('muse', on); } // オンライン：相手がもう決めた・まだ考えている
@@ -58,12 +60,12 @@ export class Gauge {
   stock(q, quick) { if (!this.o || q === this.q || q === undefined) return; const L = [...this.ab.querySelectorAll('span i')]; this.q = q; L.forEach((e, i) => { const on = i < q; if (on !== e.classList.contains('on')) { e.classList.toggle('on', on); if (on && !quick && !still.calm) animate(e, { scale: [2.6, 1], duration: 360, ease: 'outBack(2)' }); } }); this.ab.classList.toggle('full', this.o.max > 0 && q >= this.o.max); this.ab.setAttribute('aria-label', `${this.o.n}${this.o.max ? ` ${q}` : ''}。触れると説明`); }
   won(n) { [...this.el.querySelectorAll('.won i')].forEach((e, i) => { const on = i < n; if (on && !e.classList.contains('on') && !still.calm) animate(e, { scale: [3, 1], duration: 420, ease: 'outBack(2)' }); e.classList.toggle('on', on); }); }
   // 減った分は、いちど白く光ってから、赤く残って消える
-  life(n, quick) { const P = [...this.lf.children], a = this.n; this.n = n; this.lf.setAttribute('aria-label', `体力 ${n}`); this.el.classList.toggle('low', n <= 3); P.forEach((e, i) => { const off = i >= n; if (off === e.classList.contains('gone')) return; e.classList.toggle('gone', off); const s = e.firstChild; if (!off || quick || still.calm) return; s.style.opacity = 1; animate(s, { opacity: [1, 1, 0], scaleX: [1, 1, 0], delay: (i - n) * 40, duration: 620, ease: 'inQuad' }); }); if (n < a && !quick && !still.calm) animate(this.lf, { translateX: [0, -8, 7, -4, 0], translateY: [0, 3, -2, 0], duration: 260, ease: 'linear' }).then(() => { this.lf.style.transform = ''; }); }
+  life(n, quick) { const P = [...this.lf.children], a = this.n; this.n = n; this.lf.setAttribute('aria-label', `体力 ${n}`); this.el.classList.toggle('low', n <= 3); P.forEach((e, i) => { const off = i >= n; if (off === e.classList.contains('gone')) return; e.classList.toggle('gone', off); const s = e.firstChild; if (!off || quick || still.calm) return; s.style.opacity = 1; animate(s, { opacity: [1, 1, 0], scaleX: [1, 1, 0], delay: (i - n) * 40, duration: 620, ease: 'inQuad' }); }); if (n < a && !quick && !still.calm) pop_(this.lf, [{ translate: '0 0' }, { translate: '-8px 2px' }, { translate: '7px 0' }, { translate: '-4px -2px' }, { translate: '0 0' }], 260, 'linear'); }
   // fall=崩れている lv=必殺ゲージ ou=超必殺を出せる
   set(fall, lv, ou) {
     if (!!ou !== this.ou) { this.ou = !!ou; this.og.hidden = !this.ou; this.el.classList.toggle('brink', this.ou); if (this.ou && !still.calm) animate(this.og, { scale: [3, 1], opacity: [0, 1], duration: 360, ease: 'outBack(2)' }); }
     if (!!fall !== this.fa) { this.fa = !!fall; this.kz.hidden = !this.fa; if (this.fa && !still.calm) animate(this.kz, { scale: [2, 1], duration: 260, ease: 'outBack(2)' }); }
-    if (lv !== this.lv) { const up = lv > this.lv && this.lv >= 0; this.lv = lv; this.fl.forEach((e, i) => e.classList.toggle('on', i < lv)); this.tk.setAttribute('aria-label', `必殺ゲージ ${lv}`); if (up && !still.calm) animate(this.fl[lv - 1], { scaleY: [3, 1], scaleX: [1.3, 1], duration: 380, ease: 'outBack(2)' }); } }
+    if (lv !== this.lv) { const up = lv > this.lv && this.lv >= 0; this.lv = lv; this.fl.forEach((e, i) => e.classList.toggle('on', i < lv)); this.tk.setAttribute('aria-label', `必殺ゲージ ${lv}`); if (up && !still.calm) pop_(this.fl[lv - 1], [{ scale: '1.08 1.5' }, { scale: '1 1' }], 380, 'cubic-bezier(.34,1.7,.6,1)'); } }
 }
 /* ---- 大きな文字 ---- 一字ずつ、叩きつけるように現れる */
 export function write(el, text, o = {}) { el.setAttribute('aria-label', text); el.innerHTML = [...text].map(c => `<b aria-hidden="true">${c}</b>`).join(''); if (still.calm) return; animate(el.children, { scale: [2.6, 1], opacity: [0, 1], delay: stagger(o.gap ?? 60, { start: o.start ?? 0 }), duration: o.dur ?? 200, ease: 'outExpo' }); }

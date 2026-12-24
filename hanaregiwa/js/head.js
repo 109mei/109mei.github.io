@@ -2,12 +2,12 @@
 // 形は build/style.py が書き出す（髪の房と、顔の右半分の格子）。塗りの式は gl/face.js・gl/hair.js、人ごとの違いは looks_face.js、調べたことは docs/face.md
 import * as THREE from 'three';
 import { Fn, If, abs, attribute, buffer, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, distance, dot, exp, float, fwidth, instanceIndex, int, length, max, min, mix, modelWorldMatrix, normalize, screenUV, select, sin, smoothstep, step, storage, uintBitsToFloat, uniformArray, unpack4xU8, unpackSnorm4x8, unpackUnorm4x8, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared, gpu } from './shared.js?v=12250133';
-import { mat, num, v2, v3, v4 } from './tsl.js?v=12250133';
-import paint from './gl/toon.js?v=12250133';
-import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=12250133';
-import { strands } from './gl/hair.js?v=12250133';
-import { faceOf } from './looks_face.js?v=12250133';
+import { shared, gpu } from './shared.js?v=12250136';
+import { mat, num, v2, v3, v4 } from './tsl.js?v=12250136';
+import paint from './gl/toon.js?v=12250136';
+import { aa, eyes, faceLit, mouth, toHead } from './gl/face.js?v=12250136';
+import { strands } from './gl/hair.js?v=12250136';
+import { faceOf } from './looks_face.js?v=12250136';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), F = x => float(x), ss = (a, b, x) => a < b ? smoothstep(a, b, x) : F(1).sub(smoothstep(b, a, x)), sst = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clp = (x, a, b) => Math.min(b, Math.max(a, x));
 const HEAD = V(-.004, 1.53, 0), NECK = V(-.012, 1.44, 0); // 作ったときの体の、頭と首の骨の場所
 /* ---------- 形 ---------- a(名)=書き出した配列。j.head=[段,列]：顔の右半分の格子から、左半分・三角形・面の向き・骨の重みを作って、髪の網の後ろにつなぐ

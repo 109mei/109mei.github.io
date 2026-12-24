@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=12250133';
-import { ARMS } from './arms.js?v=12250133';
-import { MOVES, OWN, TYPES } from './moves.js?v=12250133';
-import { K, KEYS } from './keys.js?v=12250133';
-import { beat } from './fx.js?v=12250133';
-import { mark } from './ui.js?v=12250133';
+import { HUE, CAST } from './cast.js?v=12250136';
+import { ARMS } from './arms.js?v=12250136';
+import { MOVES, OWN, TYPES } from './moves.js?v=12250136';
+import { K, KEYS } from './keys.js?v=12250136';
+import { beat } from './fx.js?v=12250136';
+import { mark } from './ui.js?v=12250136';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
