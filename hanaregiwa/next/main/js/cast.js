@@ -1,4 +1,4 @@
-import { MOVES } from './moves.js?v=1224113722';
+import { MOVES } from './moves.js?v=1224114316';
 // キャラの名簿。人が変わると、武器・構え・技・特徴が全部変わる（中身は moves.js と acts_*.js）
 // easy=使いやすさ（3がやさしい） range=得意な間合い say=戦い方 good=得意 bad=苦手
 export const CAST = {

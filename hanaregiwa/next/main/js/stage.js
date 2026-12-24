@@ -2,19 +2,19 @@
 // 街の形と光は build/street.py が Blender で作り、看板からの照り返しまで計算して絵に焼いた物（assets/street*）。ここでは、またたき・動く光・ぬれた路面・見物人を足す。塗りの式は gl/stage.js
 import * as THREE from 'three';
 import { texture, uniformArray, vec4 } from 'three/tsl';
-import { shared, near } from './shared.js?v=1224113722';
-import { mat, num, v2, v4, col } from './tsl.js?v=1224113722';
-import { GFX, calm } from './gfx.js?v=1224113722';
-import { L } from './post.js?v=1224113722';
-import { STEP } from './fight.js?v=1224113722';
-import { Wave } from './wave.js?v=1224113722';
-import { crowd as crowdPaint, noise, road as roadPaint, sky as skyPaint, steam as steamPaint, street as streetPaint } from './gl/stage.js?v=1224113722';
+import { shared, near } from './shared.js?v=1224114316';
+import { mat, num, v2, v4, col } from './tsl.js?v=1224114316';
+import { GFX, calm } from './gfx.js?v=1224114316';
+import { L } from './post.js?v=1224114316';
+import { STEP } from './fight.js?v=1224114316';
+import { Wave } from './wave.js?v=1224114316';
+import { crowd as crowdPaint, noise, road as roadPaint, sky as skyPaint, steam as steamPaint, street as streetPaint } from './gl/stage.js?v=1224114316';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), rng = (s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(77031), { sin, cos, max, min, abs, floor, hypot } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const NEON = { pink: '#ff2f7d', cyan: '#19e3ff', amber: '#ffb01f', lime: '#b8ff3a', violet: '#8a5bff' };
 /* ---------- 読み込み ---------- 読み込みの表示のあいだに、並んで進む。間に合わなくても、塗りを先に作る所（post.warm の compileAsync）の前で待つ */
 const get = u => fetch(new URL(u, import.meta.url)).then(r => { if (!r.ok) throw new Error('街の絵を読めませんでした ' + u); return r; }), pic = u => get(u).then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
 const bin = u => get(u).then(r => r.arrayBuffer()).then(b => { const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), T = { int16: Int16Array, uint16: Uint16Array, uint8: Uint8Array, int8: Int8Array }, a = {}; for (const k in h.m) { const [o, t, w, c] = h.m[k]; a[k] = { v: new T[t](b, 4 + n + o, c), w }; } return { a, h }; });
-const files = Promise.all([bin('../assets/street.bin?v=1224113722'), GFX.fine ? pic('../assets/street.webp?v=1224113722') : pic('../assets/street_s.webp?v=1224113722'), pic('../assets/street_m.webp?v=1224113722'), pic('../assets/road.webp?v=1224113722'), pic('../assets/road_m.webp?v=1224113722'), bin('../assets/crowd.bin?v=1224113722')]); files.catch(() => { });
+const files = Promise.all([bin('../assets/street.bin?v=1224114316'), GFX.fine ? pic('../assets/street.webp?v=1224114316') : pic('../assets/street_s.webp?v=1224114316'), pic('../assets/street_m.webp?v=1224114316'), pic('../assets/road.webp?v=1224114316'), pic('../assets/road_m.webp?v=1224114316'), bin('../assets/crowd.bin?v=1224114316')]); files.catch(() => { });
 export function makeStage(R, scene, low, EDGE) {
   shared.uFog.value.set(.066, .030, .135, .016); shared.uHaze.value.set('#ff5fa0'); shared.uHaze2.value.set('#38e0ff'); shared.uBg.value.set(1, .97, .92); shared.uSun.value.set(.55, .45, -.75).normalize(); shared.uKey.value.set(-.30, .80, .56).normalize(); shared.uNight.value.set(.80, .80, 1.04);
   const wet = GFX.fine, black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true; const tx = (srgb, mip) => { const t = new THREE.Texture(); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = !!mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; if (mip) t.anisotropy = wet ? 8 : 4; return t; }, put = (t, im) => { t.image = im; t.needsUpdate = true; };

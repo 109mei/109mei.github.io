@@ -1,8 +1,8 @@
 // 舞台の塗り（TSL）：霧と散った光・街・空・見物人・湯気・ぬれた路面。形と焼いた光は stage.js が読み込む。U=外から書きかえる値と絵（stage.js が作る）
 import * as THREE from 'three';
 import { Fn, If, Loop, abs, atan, attribute, cameraPosition, cameraViewMatrix, clamp, cos, dot, exp, float, floor, fract, fwidth, int, interleavedGradientNoise, length, max, min, mix, mod, normalize, positionGeometry, pow, reflect, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from '../shared.js?v=1224113722';
-import { clip } from '../tsl.js?v=1224113722';
+import { shared } from '../shared.js?v=1224114316';
+import { clip } from '../tsl.js?v=1224114316';
 const { uTime: T, uDim, uImp, uBg, uHaze, uHaze2, uDep } = shared, lin = c => { const q = new THREE.Color(c); return vec3(q.r, q.g, q.b); }, inv = (a, b, x) => float(1).sub(smoothstep(a, b, x)), var_ = varyingProperty;
 /* ---------- ノイズの絵 ---------- 継ぎ目のない 256×256。毎回計算するより、ずっと軽く、遠くではひとりでにならされて、ちらつかない。R=雲のむら（はじめの粒が一辺8つ） G=細かい砂 B=なめらかな波（16） A=別のむら（6） */
 export const noise = rnd => {

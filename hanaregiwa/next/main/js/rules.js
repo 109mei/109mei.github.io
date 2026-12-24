@@ -3,8 +3,8 @@
 // 場所：左右に伸びる一本の線を、歩数で数える。room[i]＝その人の背中から壁までの歩数  d＝二人のあいだの歩数（0近い 1中くらい 2遠い 3とても遠い）。
 //       いつも room[0] + room[1] + d = cells。flip=1 なら、0番の人が右に立っている（入れ替わったとき）
 // 攻めは「踏み込んで（a）、届けば（r）、当たる」。両方が届くなら、先に当たるまでの時間（v＋踏み込み＋近すぎの遅れ）が短い方が勝つ
-import { MOVES, PASSIVE } from './moves.js?v=1224113722';
-import { sz } from './size.js?v=1224113722';
+import { MOVES, PASSIVE } from './moves.js?v=1224114316';
+import { sz } from './size.js?v=1224114316';
 export { MOVES, PASSIVE, sz };
 export const RULE = {
   life: 10, gauge: 3, cells: 6, last: 3, // last=この体力以下で、超必殺をゲージなしで1回だけ出せる

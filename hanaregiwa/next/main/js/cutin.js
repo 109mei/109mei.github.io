@@ -1,12 +1,12 @@
 // 割り込みの絵：顔の帯（剛撃は太い筆の帯、カウンターは細く開く目の帯）、決着で画面が斬れる絵、必殺の映像（film.js）の幕と筆の払い
 // 作り：main の描画のあとに、もう一枚の場面（this.sc）を画面へ重ねる。顔は、いま動いている本物の体を、別のカメラで別の絵に写したもの。塗りは gl/cuts.js（TSL）
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=1224113722';
-import { tex, DRAPE } from './motif.js?v=1224113722';
-import { near } from './shared.js?v=1224113722';
-import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224113722';
-import { beat } from './fx.js?v=1224113722';
-import { Film } from './film.js?v=1224113722';
+import { HUE } from './cast.js?v=1224114316';
+import { tex, DRAPE } from './motif.js?v=1224114316';
+import { near } from './shared.js?v=1224114316';
+import { bandMat, drapeMat, wipeMat, gashMat } from './gl/cuts.js?v=1224114316';
+import { beat } from './fx.js?v=1224114316';
+import { Film } from './film.js?v=1224114316';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), D = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), out = x => 1 - (1 - clamp(x)) ** 4;
 export class Cutin {
   constructor(R, shared, scene, back, F, who) {
@@ -25,10 +25,11 @@ export class Cutin {
   /* ---- 決着：画面が斬れる ---- i=斬った人 an=刃の走った向き（画面の上。rad） p=斬れた所。k=ずれの大きさ */
   gash(i, an, p, k = 1) { const h = HUE[this.who()[i]], q = this.gashes; q.t = 0; q.p = V().copy(p); q.an = an; q.u.a.set(h.band[1]); q.u.b.set(h.tone[1]); q.u.ink.set(h.band[2]); q.k = k; }
   get on() { return this.list.length > 0; }
+  get live() { return this.list.length > 0 || this.gashes.m.visible || this.wipe.m.visible; } // 仕上げのあとに重ねる絵が、いまあるか（顔の帯・画面が斬れる・筆の払い）
   /* ---- 顔の帯 ---- T=割れるまでの時間 y=高さ(-1〜1) half=太さ style=形（g 筆の帯・s 細く開く目の帯） */
   go(i, { T = .56, y = .12, half = .40, tilt = .10, zoom = 1, x = -.30, slot = 0, style = 'g' } = {}) { this.list = this.list.filter(q => q.slot !== slot); this.list.push({ i, T, y, half, tilt: style === 's' ? -.05 : tilt, zoom, x, slot, slit: style === 's' ? 1 : 0, t: 0, seed: Math.random() * 40 }); }
   skip() { for (const q of this.list) q.t = Math.max(q.t, q.T); }
-  clear() { this.mov.end(true); this.list.length = 0; this.gashes.t = this.wipe.t = 9; for (const s of this.slots) s.m.visible = false; }
+  clear() { this.mov.end(true); this.mov.drape.visible = false; /* はじめは、塗りを用意するために見えている */ this.list.length = 0; this.gashes.t = this.wipe.t = 9; for (const s of this.slots) s.m.visible = false; }
   // 顔の前に置くカメラ。頭の骨について動く
   aim(i, push) { const H = this.F[i].B.head, f = V(1, 0, 0).transformDirection(H), r = V(0, 0, 1).transformDirection(H), u = V(0, 1, 0).transformDirection(H), e = V(.075, .046, 0).applyMatrix4(H), sg = i ? -1 : 1, c = this.cam; u.lerp(V(0, 1, 0), .55).normalize(); c.position.copy(e).addScaledVector(f, .92 - push * .10).addScaledVector(r, sg * .52).addScaledVector(u, .015); c.up.copy(u); c.lookAt(e.x - f.x * .035, e.y + .004, e.z - f.z * .035); c.fov = 15.5; c.near = .3; c.far = 6; c.updateProjectionMatrix(); c.updateMatrixWorld(); return e; }
   update(dt) {
