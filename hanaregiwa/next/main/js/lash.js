@@ -1,6 +1,6 @@
 // 蛇腹剣の刃の道すじ：のびた刃（blades2.js の stretch）が、どこを通るかを決める。絵だけの計算で、当たりは fight.js が ex から出す
 // p の ex=のびた長さ（m） ec=通り方：0=手の動きに遅れてしなる -1=地面をはって、先で伸びあがる 1=自分のまわりの渦 2=相手に巻きつく（あいだの値は、その途中）
-import { K } from './keys.js?v=1224224332';
+import { K } from './keys.js?v=1224225504';
 const N = 20, { min, max, sin, cos, hypot, atan2, abs, exp, sqrt, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), ss = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
 const LOW = .030; // 地面に寝た刃の高さ
 export function lash(f, p, dt) {

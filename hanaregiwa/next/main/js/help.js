@@ -1,6 +1,6 @@
 // 遊び方。数は、決まり（rules.js の RULE）から書き出す
-import { RULE, LIFE, TYPES } from './fight.js?v=1224224332';
-import { chips, mark } from './ui.js?v=1224224332';
+import { RULE, LIFE, TYPES } from './fight.js?v=1224225504';
+import { chips, mark } from './ui.js?v=1224225504';
 export function helpHTML() {
   const ga = `<i class="ef ga"><q>＋</q>${chips(1, 'ga')}</i>`, row = (y, more = '') => `<li>${mark(y)}<div><b>${TYPES[y].n}</b><p>${TYPES[y].t}${more}</p></div></li>`, gd = (n, ef, note) => `<li class="def"><i class="ty" data-y="X">守</i><div><b>${n}</b>${ef}<p>${note}</p></div></li>`;
   return `<h2 id="dh">遊び方</h2>

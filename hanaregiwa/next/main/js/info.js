@@ -1,6 +1,6 @@
 // 札の詳しい説明。文は技の表（moves.js）から毎回作るので、数を変えても食い違わない
-import { TYPES, OWN, eff, cost, move } from './fight.js?v=1224224332';
-import { chips, mark, bead } from './ui.js?v=1224224332';
+import { TYPES, OWN, eff, cost, move } from './fight.js?v=1224225504';
+import { chips, mark, bead } from './ui.js?v=1224225504';
 // 技の表から、短い文を作る。m=いまの数（ためた分も入っている）
 export function tell(w, id, m = move(w, id)) {
   const L = []; if (!m) return L; const y = m.ty, T = TYPES[y];
