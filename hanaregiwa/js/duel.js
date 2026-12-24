@@ -1,10 +1,10 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=12250115';
-import { ARMS } from './arms.js?v=12250115';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12250115'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12250115'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=12250124';
+import { ARMS } from './arms.js?v=12250124';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=12250124'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=12250124'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
@@ -29,7 +29,7 @@ const ROUND = ['kp', 'kw', 'kt', 'kr', 'lp', 'lw', 'lt', 'lr', 'hp']; /* hp=宙�
 export const near = (p, a, o = 0, b = 0) => { for (const j of TURNS) { const d = p[o + j] - a[b + j]; if (d > 180 || d < -180) p[o + j] -= 360 * Math.round(d / 360); } return p; };
 export function weave(p0_, o, keys, vf) { // vf=足の速さの上限（m/秒）。書かなければ、歩くときの速さ。蹴りや、つま先で回る動きは速くする
   let p0 = p0_; for (const k of ROUND) if (abs(p0[K[k]]) > 180) { if (p0 === p0_) p0 = Float64Array.from(p0_); const q = keys.find(n => n[k] !== undefined)?.[k] ?? 0; p0[K[k]] = q + wrap(p0[K[k]] - q); }
-  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; cur.ex = cur.ec = cur.es = cur.bRx = cur.bRy = cur.bRz = cur.bLx = cur.bLy = cur.bLz = 0; /* 刃の伸びと通り方は、書いてある間だけ */ const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
+  const cur = {}, T = [0], P = [Float64Array.from(p0)], E = [0], R = [0]; for (const k of LOCAL) cur[k] = p0[K[k]]; cur.ex = cur.ec = cur.es = cur.bRx = cur.bRy = cur.bRz = cur.bLx = cur.bLy = cur.bLz = cur.hRp = cur.hRg = cur.hLp = cur.hLg = cur.wLt = cur.wLe = cur.wLd = cur.fk = P[0][K.fk] = 0; /* 刃の伸びと通り方は、書いてある間だけ */ const co = cos(o[2] * D), so = sin(o[2] * D); let x = (p0[K.rx] - o[0]) * co + (p0[K.rz] - o[1]) * so, z = -(p0[K.rx] - o[0]) * so + (p0[K.rz] - o[1]) * co, y = wrap(p0[K.ry] - o[2]);
   const d0 = o[2] + y - p0[K.ry]; if (abs(d0) > 1) { P[0][K.ry] += d0; } let fl = FL.map(i => p0[i]), fr = FR.map(i => p0[i]); for (const f of [fl, fr]) f[2] = o[2] + y + wrap(f[2] - o[2] - y); FL.forEach((i, j) => P[0][i] = fl[j]); FR.forEach((i, j) => P[0][i] = fr[j]);
   const ways = []; for (const { t, via, e, arc, arc2, x: X, z: Z, y: Yw, fl: a, fr: b, ...ch } of keys) { // arc=手が通る弧のふくらみ（まっすぐな線から、いちばん離れる量） arc2=左手の弧 via=途中の通り道
     if (via) { ways.push([t, ch]); continue; } if (t <= T[T.length - 1] + 1e-4) continue; Object.assign(cur, ch); if (X !== undefined) x = X; if (Z !== undefined) z = Z; if (Yw !== undefined) y = Yw; const rx = o[0] + x * co - z * so, rz = o[1] + x * so + z * co, ry = o[2] + y, c = cos(ry * D), s = sin(ry * D), w = f => [rx + f[0] * c - f[1] * s, rz + f[0] * s + f[1] * c, ry + (f[2] ?? 0), f[3] ?? 0, f[4] ?? 0];

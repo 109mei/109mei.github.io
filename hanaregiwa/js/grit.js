@@ -4,9 +4,9 @@
 // ・自分の番号の席にだけ書き、置き場は4本に収める。だから、WebGL 2 の端末でも同じ式が動く（three が「頂点の計算結果を書きもどす」仕組みで代わりをする。数を減らし、体との当たりは省く）
 import * as THREE from 'three';
 import { Fn, If, abs, cameraPosition, clamp, cos, cross, dot, exp, float, hash, instanceIndex, instancedArray, length, max, min, mix, mod, normalize, positionGeometry, select, sign, sin, smoothstep, sqrt, step, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { mat, clip } from './tsl.js?v=12250115';
-import { shared, gpu } from './shared.js?v=12250115';
-import { bounce } from './body.js?v=12250115';
+import { mat, clip } from './tsl.js?v=12250124';
+import { shared, gpu } from './shared.js?v=12250124';
+import { bounce } from './body.js?v=12250124';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = () => new THREE.Vector4(), E = 8, HOLE = 4; // E=1回の計算で受けつける、出す所の数 HOLE=吸いこむ所の数
 export const COUNT = { 1: 800, 2: 12000, 3: 65536 }; // 質の段（1=WebGL 2 2=スマホの WebGPU 3=パソコン）ごとの、置き場の数
 export class Grit {
