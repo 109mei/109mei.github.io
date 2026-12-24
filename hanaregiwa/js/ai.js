@@ -1,7 +1,7 @@
 // 相手の考え方。決まりを終わりまで解いた「勝ちやすさの表」（v11/rule7.c が書き出した assets/value.bin）で一手先の結果を見比べ、読み合いを解いて手を選ぶ
-import { judge, options, ORDER, LIFE, RULE, OWN, typeOf, netAt } from './fight.js?v=12250136';
+import { judge, options, ORDER, LIFE, RULE, OWN, typeOf, netAt } from './fight.js?v=12250153';
 export const LEVELS = [{ id: 'easy', name: 'やさしい', note: '同じ手をくり返しやすい', style: .9, heat: .9, slip: .22, row: .12 }, { id: 'normal', name: 'ふつう', note: 'まんべんなく出してくる', style: .55, heat: .22, slip: .10, row: .4 }, { id: 'hard', name: 'つよい', note: 'こちらの癖を読んでくる', style: 0, heat: .03, slip: 0, row: .6, read: .35 }]; // style=好みの手にかたよる割合 heat=迷いの大きさ slip=でたらめに出してしまう割合 row=同じ手が三度続いたときに読む強さ read=癖を読む強さ。釣り合いは v11/foe.mjs で、遊び方の違う三人に戦わせて測った
-let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=12250136', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
+let T = null; export const loadMind = async () => { try { const b = new Uint8Array(await (await fetch(new URL('../assets/value.bin?v=12250153', import.meta.url))).arrayBuffer()); if (b.length === 96000) T = b; } catch (e) { console.warn('相手の表を読めないので、簡単な考え方にします', e); } };
 // 左の人の勝ちやすさ 0〜1
 export function worth(s) {
   if (s.win === 2) return .5; if (s.win >= 0) return s.win ? 0 : 1; const f = s.fall[0] ? 1 : s.fall[1] ? 2 : 0;

@@ -1,10 +1,10 @@
 // 超必殺の幕：技を出す人の色と紋の大きな旗が、二人の後ろに広がる。カメラは動かさない。二人が見える所には、何も重ねない
 // 作り：いつもの場面の中で、二人のすぐ後ろに一枚の板を立てる。塗りは gl/cuts.js（TSL）。戦いの計算と時刻には触れない
 import * as THREE from 'three';
-import { HUE } from './cast.js?v=12250136';
-import { tex, DRAPE } from './motif.js?v=12250136';
-import { drapeMat } from './gl/cuts.js?v=12250136';
-import { beat } from './fx.js?v=12250136';
+import { HUE } from './cast.js?v=12250153';
+import { tex, DRAPE } from './motif.js?v=12250153';
+import { drapeMat } from './gl/cuts.js?v=12250153';
+import { beat } from './fx.js?v=12250153';
 const V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), D = Math.PI / 180, BACK = 1.75; // BACK=二人の線から、幕までの奥行き(m)
 export class Cutin {
   constructor(R, shared, scene, back, F, who) {

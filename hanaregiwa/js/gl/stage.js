@@ -1,9 +1,9 @@
 // 舞台の塗り（TSL）：夕暮れの闘技場。霧と散った光・石の壁と客席・空・観客・火・石舞台と砂地。形と焼いた光は stage.js が読み込む。U=外から書きかえる値と絵（stage.js が作る）
 import * as THREE from 'three';
 import { Fn, If, Loop, abs, atan, attribute, cross, dFdx, dFdy, cameraPosition, cameraViewMatrix, clamp, cos, dot, exp, float, floor, fract, fwidth, int, interleavedGradientNoise, length, max, min, mix, mod, normalize, positionGeometry, pow, reflect, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, textureSize, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { shared } from '../shared.js?v=12250136';
-import { clip } from '../tsl.js?v=12250136';
-import { castHard, castSoft, lampFog, lampLight, lampShine } from '../light.js?v=12250136';
+import { shared } from '../shared.js?v=12250153';
+import { clip } from '../tsl.js?v=12250153';
+import { castHard, castSoft, lampFog, lampLight, lampShine } from '../light.js?v=12250153';
 const { uTime: T, uDim, uImp, uBg } = shared, lin = c => { const q = new THREE.Color(c); return vec3(q.r, q.g, q.b); }, one = x => float(1).sub(x), inv = (a, b, x) => one(smoothstep(a, b, x)), var_ = varyingProperty, TAU = 6.2831853;
 const h11 = x => fract(sin(x.mul(127.1)).mul(43758.5453)), h21 = p => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453)), eyeR = () => vec3(cameraViewMatrix[0].x, cameraViewMatrix[1].x, cameraViewMatrix[2].x), eyeU = () => vec3(cameraViewMatrix[0].y, cameraViewMatrix[1].y, cameraViewMatrix[2].y); // 画面の右と上
 const WALL_ = .985; // 壁ぎわの帯の幅：立つ場所（壁から .56）と、一歩の半分

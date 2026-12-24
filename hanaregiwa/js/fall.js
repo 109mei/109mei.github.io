@@ -1,8 +1,8 @@
 // 倒れる体の物理。関節でつながった 20 個の点に、重さ・重力・地面のまさつをかけて動かし、1/120秒ごとの姿勢として書き出す
 // 立っている間は脚と背の筋力が支え、力が抜けるにつれて崩れる。刀は手がゆるむと離れ、地面で跳ねて止まる
-import { KEYS, K } from './keys.js?v=12250136';
-import { eul, mul, RZ, wrap } from './duel.js?v=12250136';
-import { ARMS } from './arms.js?v=12250136';
+import { KEYS, K } from './keys.js?v=12250153';
+import { eul, mul, RZ, wrap } from './duel.js?v=12250153';
+import { ARMS } from './arms.js?v=12250153';
 const N = KEYS.length, D = Math.PI / 180, { hypot, max, min, abs, sin, cos, atan2, asin, acos, sqrt, PI } = Math, clamp = (x, a, b) => min(b, max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // 0腰 1右股 2左股 3胸 4右肩 5左肩 6首 7頭 8右ひざ 9右足首 10右の指の付け根 11左ひざ 12左足首 13左の指の付け根 14右ひじ 15右手首 16左ひじ 17左手首 18鍔 19切先
 const W = [11, 5, 5, 15, 4, 4, 3, 5, 5, 2.4, 1, 5, 2.4, 1, 1.8, 1.2, 1.8, 1.2, .5, .22].map(m => 1 / m), RAD = [.120, .095, .095, .120, .078, .078, .060, .108, .060, .058, .014, .060, .058, .014, .044, .036, .044, .036, .014, .006];

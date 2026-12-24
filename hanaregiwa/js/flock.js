@@ -3,11 +3,11 @@
 // ・陣：必殺では、何百枚ものかけらが、その人だけの大きな形（翼・花・大蛇・稲妻…）を組み、ひと呼吸おいて弾ける。形は、番号 a・b（0〜1）から場所を出す式で書く
 import * as THREE from 'three';
 import { Discard, Fn, If, abs, cameraPosition, cameraViewMatrix, clamp, cos, cross, dot, exp, float, floor, fract, fwidth, hash, instanceIndex, instancedArray, int, length, max, min, mix, mod, normalize, positionGeometry, pow, select, sign, sin, smoothstep, sqrt, step, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { mat, clip } from './tsl.js?v=12250136';
-import { shared, gpu } from './shared.js?v=12250136';
-import { bounce } from './body.js?v=12250136';
-import { stamp, over } from './gl/marks.js?v=12250136';
-import { FLY } from './motif.js?v=12250136';
+import { mat, clip } from './tsl.js?v=12250153';
+import { shared, gpu } from './shared.js?v=12250153';
+import { bounce } from './body.js?v=12250153';
+import { stamp, over } from './gl/marks.js?v=12250153';
+import { FLY } from './motif.js?v=12250153';
 const V4 = () => new THREE.Vector4(), E = 8, HOLE = 6, TAU = 6.2831853, W = vec3(1, .995, .97), one = x => float(1).sub(x);
 export const SHEETS = { 1: 256, 2: 3000, 3: 12000 }; // 質の段ごとの、置き場の数
 /* ---------- 陣の形 ---------- a・b=0〜1（番号から決まる） s=±1 t=組み始めてからの秒。返り値 [場所, かけらの向き, 大きさの倍率（省くと1）]。横 x・上 y・手前 z（m。胸がまん中。z が負なら体のうしろ） */
