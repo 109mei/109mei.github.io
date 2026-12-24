@@ -1,10 +1,10 @@
 // 斬り合いの中身。「この手はあの手に勝つ」という表は持たない。
 // 二人の動きを今の体勢から別々に組み立て、1/240秒ずつ同時に動かして、刀と刀・刀と体・体と体が本当に当たったかで結果が決まる。
 // 画面・音・three.js は知らない。長さは m、角度は度、時間は秒
-import { KEYS, K } from './keys.js?v=1224213634';
-import { ARMS } from './arms.js?v=1224213634';
-import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224213634'; // どの端末でも同じ数になる計算
-import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224213634'; // 槍・薙刀の動き
+import { KEYS, K } from './keys.js?v=1224220010';
+import { ARMS } from './arms.js?v=1224220010';
+import { sin, cos, atan2, asin, acos, hypot, p2_, p3_, pow_ } from './dm.js?v=1224220010'; // どの端末でも同じ数になる計算
+import { ACTP, STANCEP, RESTP, FEETP, REACTP, LOCKP, ONEP, nidan, suso, movesP, riposteP, zoneP } from './pole.js?v=1224220010'; // 槍・薙刀の動き
 const N = KEYS.length, D = Math.PI / 180, { abs, min, max, sqrt } = Math, clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const wrap = a => ((a % 360) + 540) % 360 - 180;
 export const LEN = .715, HZ = 240, RZ = 120; // 計算の刻みと、記録の刻み
@@ -87,7 +87,7 @@ function arms_(tr, x, g, L, out) { // g=3 手 4 刃 5 刃の伸び・柄のす�
 const AHEAD = [[.022, .026], [.062, .034], [.036, .022]]; // [軽い武器, 重い武器での上乗せ]：体の進み・腰・胸が、刃より先に進んでいる時間（秒）
 function flow(tr, t, out) {
   const { T, P, E } = tr, hv = tr.hv, q = k => ahead(tr, t, AHEAD[k][0] + AHEAD[k][1] * hv); body_(tr, t + q(1), GI[1], out); body_(tr, t + q(2), GI[2], out);
-  if (tr.slam ??= E.includes('in')) { let i = 0; while (i < T.length - 2 && t >= T[i + 1]) i++; const u = (t - T[i]) / (T[i + 1] - T[i]), l = LEAD[E[i + 1]], w = l ? l(u) : -1; if (w >= 0) for (const j of ROOT) out[j] = P[i][j] + (P[i + 1][j] - P[i][j]) * w; else body_(tr, t, ROOT, out); } else body_(tr, t + q(0), ROOT, out); // 落ちる・ぶつかる動き（in）は、そのままの速さで
+  if (tr.slam ??= E.includes('in')) { let i = 0; while (i < T.length - 2 && t >= T[i + 1]) i++; const u = (t - T[i]) / (T[i + 1] - T[i]), l = LEAD[E[i + 1]], w = l ? l(u) : -1; if (w >= 0) for (const j of ROOT) out[j] = P[i][j] + (P[i + 1][j] - P[i][j]) * w; else body_(tr, t, ROOT, out); } else { body_(tr, t + q(0), ROOT, out); /* 体ごと回る技：向きまで先に進めると、当たる瞬間に背を向けてしまう。先に進める角度に限りをつける */ const n = T.length, x = clamp(t, 0, T[n - 1]); let i = 0; while (i < n - 2 && x >= T[i + 1]) i++; const w = abs(P[i + 1][K.ry] - P[i][K.ry]) / (T[i + 1] - T[i]), L = q(0); if (w * L > 12) { const y = out[K.ry]; body_(tr, t + L * 12 / (w * L), [K.ry], out); void y; } } // 落ちる・ぶつかる動き（in）は、そのままの速さで
   let H = 0; for (const h of tr.hits) if (t < T[h]) { H = h; break; } let lag = 0; if (H) { const t0 = T[H - 1], d = T[H] - t0, a = max(T[max(0, H - 2)], t0 - .12), z = clamp((t - a) / max(t0 - a, .35 * d), 0, 1), v = clamp((t - t0) / d, 0, 1); lag = (.022 + .026 * hv) * z * z * (3 - 2 * z) * pow_(1 - v, 1.5); }
   arms_(tr, t, 3, A3, out); arms_(tr, t - lag, 4, A4, out); arms_(tr, t, 5, A5, out); arms_(tr, t, 0, A0, out);
 }

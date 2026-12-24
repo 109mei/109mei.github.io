@@ -4,9 +4,9 @@
 // ・書きかえる変数を使わず、式だけでつなぐ（TSL は、使った所で計算されるため。途中で書きかえると、思わぬ値になる）
 import * as THREE from 'three';
 import { Discard, Fn, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dot, exp, float, floor, fract, fwidth, length, log, log2, max, min, mix, mod, normalize, positionGeometry, pow, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, uniformArray, userData, uv, varyingProperty, vec2, vec3, vec4, viewportTexture } from 'three/tsl';
-import { mat, clip, world, worldN, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224213634';
-import { shared } from '../shared.js?v=1224213634';
-import { COLS, ROWS, CELL, UNIT, SPREAD, KINDS } from '../motif.js?v=1224213634';
+import { mat, clip, world, worldN, AA as A, h21 as h, n21 as n } from '../tsl.js?v=1224220010';
+import { shared } from '../shared.js?v=1224220010';
+import { COLS, ROWS, CELL, UNIT, SPREAD, KINDS } from '../motif.js?v=1224220010';
 // 描きかけの画面の写し（うしろの絵をゆがませるため）。ひとつを使い回すので、写し取るのは、1回の描画に1度だけ
 const VIEW = viewportTexture(); export const behind = uv => VIEW.sample(uv).rgb;
 const TAU = 6.2831853, W = vec3(1.75, 1.70, 1.58), /* 白い芯は1より明るい＝仕上げで、まわりへにじむ */ V4 = k => userData(k, 'vec4'), C3 = k => userData(k, 'color');

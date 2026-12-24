@@ -8,12 +8,12 @@
 // ・画面いっぱいの反転は、剛撃・超必殺・決着だけ。1回につき明暗の行き来は1組まで（1秒に3回を超える点滅をしない）。真っ白は使わない
 import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
-import { HUE, CAST } from './cast.js?v=1224213634';
-import { ARMS } from './arms.js?v=1224213634';
-import { MOVES, OWN, TYPES } from './moves.js?v=1224213634';
-import { K, KEYS } from './keys.js?v=1224213634';
-import { beat } from './fx.js?v=1224213634';
-import { mark } from './ui.js?v=1224213634';
+import { HUE, CAST } from './cast.js?v=1224220010';
+import { ARMS } from './arms.js?v=1224220010';
+import { MOVES, OWN, TYPES } from './moves.js?v=1224220010';
+import { K, KEYS } from './keys.js?v=1224220010';
+import { beat } from './fx.js?v=1224220010';
+import { mark } from './ui.js?v=1224220010';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { min, max, abs, exp, sin, cos, PI } = Math, EMBER = [2.4, .85, .16], D = PI / 180, clamp = (x, a, b) => min(b, max(a, x));
 export function makeFire(M) { // M=main.js の持ち物。あとから入れ替わるもの（F・fx・cut…）は、使うたびに M から読む
   const { $, S, snd, side, pan, buzz, kick, hold, ramp, shock, lines, glint, wait, until, gusts, arms, skin, crest, swing, breathT, portrait, long } = M;
@@ -148,15 +148,16 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
   /* ---- 技の知らせ ---- 二人が見えている所には、何も重ねない。剛撃・カウンター＝体力ゲージの下のすみに、技の名の札。超必殺＝二人の後ろに、その人の旗。カメラは動かさず、斬られる所をはじめから終わりまで見せる */
   const tyOf = (i, m) => MOVES[arms()[i]]?.[m]?.ty || '', nameOf = (i, m) => MOVES[arms()[i]]?.[m]?.n || '';
   function skillCut(sp, r) {
-    const big = sp.filter(i => r.ids[i] === 'z'), calm = M.calm; r.shown = true; snd.hush(); snd.swish(1.2); for (const [k, i] of sp.entries()) { nameCut(k, i, nameOf(i, r.ids[i]), tyOf(i, r.ids[i])); const [t, ok, text] = verdict(r, i); r.ev.push({ t, type: 'mark', who: i, k, ok, text }); r.to = Math.max(r.to, t + .55); /* 技の結果を見届けるまで、次の手へ進まない */ }
+    const big = sp.filter(i => r.ids[i] === 'z'), calm = M.calm; r.shown = true; snd.hush(); snd.swish(1.2); for (const [k, i] of sp.entries()) { nameCut(k, i, nameOf(i, r.ids[i]), tyOf(i, r.ids[i]), MOVES[arms()[i]]?.[r.ids[i]]?.ru); const [t, ok, text] = verdict(r, i); r.ev.push({ t, type: 'mark', who: i, k, ok, text }); r.to = Math.max(r.to, t + .55); /* 技の結果を見届けるまで、次の手へ進まない */ }
     if (big.length) { snd.sting('ougi', 1); snd.voices('ooh', .5, .1); } else { snd.sting('glint', .8); snd.drop(.7, 1.1); } buzz(big.length ? [30, 30, 80, 20, 40] : [20, 30, 40]); for (const i of sp) glint(i);
     if (big.length && !calm) { banner(big.length > 1 && r.how[1] === 'hit' ? 1 : big[0], r); return; }
     if (!calm) { for (const i of sp) { M.fx.charge(i, M.F[i], false); M.fx.motes(chest(i), 40, V(side(i) * .3, .4, 0), { c: HUE[skin(i)].glow, j: .5 }); } ramp([[.16, .10], [.14, .5]]); } // ためる間だけ、時をゆるめる
   }
-  // 超必殺：カメラはそのまま。二人の後ろに、その人の旗が広がる。ためる間だけ時をゆるめ、技が終わると旗をしまう
+  // 超必殺：カメラはそのまま。闘技場が暗く沈み、その人の紋と光だけが残る。ためる間だけ時をゆるめる
   function banner(i, r) {
-    const h = due(r, i, .10), end = Math.max(h, r.hit || 0) + .80; M.gust = side(i) * 1.2; snd.swish(1); ramp([[.44, .04], [.16, .5]]); M.cut.open(i, side(i), () => S.clip !== r || S.t > end);
-    M.fx.petals(i, chest(i), 26, 1.1, V(side(i) * .3, .4, 0)); M.fx.motes(chest(i), 60, V(side(i) * .4, .3, 0), { c: HUE[skin(i)].glow, j: .6, life: 1.4 }); M.fx.motes(chest(i).setY(.5), 60, V(side(i) * .3, 1, 0), { c: EMBER, j: 1.1, life: 1.7, v: 1.8 }); M.fx.charge(i, M.F[i], true); wait(440).then(() => { if (S.clip === r) snd.slash(); });
+    const h = due(r, i, .10), end = Math.max(h, r.hit || 0) + .50, f = M.F[i], g = V(f.chestPos.x, 0, f.chestPos.z); M.gust = side(i) * 1.2; M.dusk = 1.5; snd.swish(1); ramp([[.44, .04], [.16, .5]]);
+    M.fx.crest(i, chest(i), 4.6, { at: 'back', dur: 1.5, spin: 1.1, hold: .7, big: 1.1 }); M.fx.crest(i, g, 3.6, { at: 'flat', dur: 1.5, spin: -1.4, hold: .7 }); M.fx.form(i, chest(i), { cam: M.cam, dir: side(i) * scr(), follow: f.chestPos, hold: 1.0, scale: 1.25 });
+    M.fx.petals(i, chest(i), 26, 1.1, V(side(i) * .3, .4, 0)); M.fx.motes(chest(i), 60, V(side(i) * .4, .3, 0), { c: HUE[skin(i)].glow, j: .6, life: 1.4 }); M.fx.motes(chest(i).setY(.5), 60, V(side(i) * .3, 1, 0), { c: EMBER, j: 1.1, life: 1.7, v: 1.8 }); M.fx.charge(i, M.F[i], true); void end; wait(440).then(() => { if (S.clip === r) snd.slash(); });
   }
   // 技が決まったか：いつ分かるか・決まったか・ひとこと
   function verdict(r, i) {
@@ -164,8 +165,8 @@ export function makeFire(M) { // M=main.js の持ち物。あとから入れ替�
     const no = U ? '崩された' : C ? r.how[j] === 'hit' ? tyOf(j, r.ids[j]) === 'N' ? '崩された' : 'つぶされた' : r.how[j] === 'whiff' ? '相手が届かなかった' : '相手が攻めてこなかった' : { parry: '弾かれた', evade: 'かわされた', away: '届かなかった', counter: '返された' }[r.how[j]] || (h === 'clash' ? '相打ち' : h === 'cut' ? '先に当てられた' : '外れた');
     return [e ? e.t : .62, ok, ok ? U ? y === 'W' ? '置いた' : 'ためた' : C ? 'カウンター成功！' : '命中！' : h === 'trap' ? '罠にかかった' : no];
   }
-  function nameCut(k, i, text, sub) { // 出した人の側の、ゲージの下。k=0・1（二人が同時に出したとき用）
-    const e = $('#cn' + k), n = e.n = (e.n || 0) + 1; e.hidden = false; e.className = 'cn c' + i; e.dataset.c = crest(i); e.style.cssText = `top:${Math.round($('#g' + i).getBoundingClientRect().bottom) + 8}px`; e.innerHTML = `${mark(sub)}<b>${text}</b><i hidden></i>`; e.setAttribute('aria-label', (TYPES[sub]?.n || '') + ' ' + text); if (M.calm) return; animate(e, { opacity: [0, 1], translateX: [i ? 60 : -60, 0], duration: 180, ease: 'outExpo' });
+  function nameCut(k, i, text, sub, ru) { // 出した人の側の、ゲージの下。k=0・1（二人が同時に出したとき用）
+    const e = $('#cn' + k), n = e.n = (e.n || 0) + 1; e.hidden = false; e.className = 'cn c' + i; e.dataset.c = crest(i); e.style.cssText = `top:${Math.round($('#g' + i).getBoundingClientRect().bottom) + 8}px`; e.innerHTML = `${ru ? `<small>${ru}</small>` : ''}${mark(sub)}<b>${text}</b><i hidden></i>`; e.setAttribute('aria-label', (TYPES[sub]?.n || '') + ' ' + text); if (M.calm) return; animate(e, { opacity: [0, 1], translateX: [i ? 60 : -60, 0], duration: 180, ease: 'outExpo' });
   }
   /* ---- 大きな合図 ---- ROUND・FIGHT・K.O.。K.O. は、一字ずつ違う傾きで叩きつけ、最後に少し沈む */
   const call = (text, T = .9, cls = '') => { const e = $('#call'), ko = cls === 'ko'; e.className = cls; e.innerHTML = [...text].map(c => c === ' ' ? '<i></i>' : `<b>${c}</b>`).join(''); e.setAttribute('aria-label', text); e.hidden = false; e.run?.cancel?.(); e.style.opacity = 1; const n = e.n = (e.n || 0) + 1, L = [...e.children]; if (!M.calm) { if (ko) L.forEach((b, k) => animate(b, { scale: [{ from: 3.4, to: .92, duration: 130, ease: 'inQuad' }, { to: 1, duration: 240, ease: 'outBack(3)' }], rotate: [[-26, 14, 22, -12][k % 4], 0], opacity: [0, 1], delay: k * 62, duration: 200, ease: 'outExpo' })); else animate(L, { scale: [2.6, 1], opacity: [0, 1], delay: stagger(28), duration: 190, ease: 'outExpo' }); } wait(T * 1000).then(() => { if (e.n !== n) return; if (M.calm) { e.hidden = true; return; } animate(e, { opacity: 0, scaleX: [1, 1.5], scaleY: [1, .2], duration: 170, ease: 'inQuad' }).then(() => { if (e.n === n) { e.hidden = true; e.style.transform = ''; } }); }); };

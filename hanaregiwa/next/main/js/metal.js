@@ -1,7 +1,7 @@
 // 武器の塗り（TSL）。どの武器も同じ塗りを使い回す（組み立ては一度だけ）：鋼（刃）・金具・輪郭。光る刃は beam.js。武器ごとの違いは、点の値（色・材質）と、その武器の印（mesh.userData.pal）で渡す
 import * as THREE from 'three';
 import { Fn, If, attribute, varying, vec2, vec3, vec4, float, uniform, texture, abs, clamp, cos, distance, dot, exp, dFdx, dFdy, floor, fract, fwidth, length, max, min, mix, mod, normalize, pow, reflect, select, sin, smoothstep, sqrt, int, step, uv, cameraPosition, cameraViewMatrix, modelWorldMatrix, positionGeometry, normalGeometry, Discard } from 'three/tsl';
-import { shared } from './shared.js?v=1224213634'; import { mat, col, num, AA, h21, n21, n31, air, clip, world, worldN } from './tsl.js?v=1224213634'; import { seen } from './around.js?v=1224213634'; import { castSharp, lampLight, lampShine } from './light.js?v=1224213634';
+import { shared } from './shared.js?v=1224220010'; import { mat, col, num, AA, h21, n21, n31, air, clip, world, worldN } from './tsl.js?v=1224220010'; import { seen } from './around.js?v=1224220010'; import { castSharp, lampLight, lampShine } from './light.js?v=1224220010';
 export const own = (v, f) => uniform(v).onObjectUpdate(({ object }) => f(object.userData.pal)); // 武器ごとの値
 /* ---- 速い振りで、刃だけを引きのばす ---- 動きと反対の側にある点だけを、来た道へずらす。遅いときは 0。Q＝「武器の座標で見て、点が少し前にいた所までの向き」を出す行列（makeSword の smear が毎コマ入れる）
    lat＝まん中の線からの横のずれ（smith.js の blade が入れる。端で±1、長さ方向に強弱つき）。影の形にも効くよう、点の位置（positionNode）の側で動かす

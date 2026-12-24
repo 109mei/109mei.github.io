@@ -5,17 +5,17 @@
 // 部品はすべて起動時に作り、使い回す（毎コマ、新しい物を作らない）。低い段（スマホ）では、粒の数を減らす
 // 塗りは gl/marks.js（TSL）、GPU で動く細かい粒は grit.js、形の絵と飛び方は motif.js
 import * as THREE from 'three';
-import { HUE, CAST } from './cast.js?v=1224213634';
-import { ARMS } from './arms.js?v=1224213634';
-import { shared, gpu } from './shared.js?v=1224213634';
-import { GFX } from './gfx.js?v=1224213634';
-import { feed } from './body.js?v=1224213634';
-import { Grit } from './grit.js?v=1224213634';
-import { Flock } from './flock.js?v=1224213634';
-import { Air } from './air.js?v=1224213634';
-import { Rock } from './rock.js?v=1224213634';
-import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224213634';
-import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224213634';
+import { HUE, CAST } from './cast.js?v=1224220010';
+import { ARMS } from './arms.js?v=1224220010';
+import { shared, gpu } from './shared.js?v=1224220010';
+import { GFX } from './gfx.js?v=1224220010';
+import { feed } from './body.js?v=1224220010';
+import { Grit } from './grit.js?v=1224220010';
+import { Flock } from './flock.js?v=1224220010';
+import { Air } from './air.js?v=1224220010';
+import { Rock } from './rock.js?v=1224220010';
+import { MARKS, plane, trailMat, dragMat, lanceMat, puffMat, bloodMat, stainMat, tones } from './gl/marks.js?v=1224220010';
+import { tex, FLY, RING, CROWN, NEUTRAL, STROKE, AIR } from './motif.js?v=1224220010';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = (a = 1, b = 0) => b + Math.random() * a, { min, max, abs, sin, cos, exp, sqrt, floor, round, sign, PI } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 export const T_ = { hot: 2, pink: 3, road: 4, guard: 5, dodge: 6, broke: 7, back: 8, gauge: 9, wall: 10, body: 11 }; // 色の番号（0・1は二人の色）
 export const MEAN = [ // [本体, 明るい所, 墨, にじむ光]  札や目盛りの色（index.html）とそろえる
@@ -117,15 +117,15 @@ export class FX {
   tint(i, T = .24) { if (this.calm || shared.lamps) return; /* 光の共有があるときは、そちらで照らす */ const g = this.glows[i] || this.glows[2]; this.tintC.setRGB(g[0], g[1], g[2]); this.tintK = 1; this.tintT = T; }
   /* ---- 斬撃の軌跡 ---- 帯の外のふちが刃先。古いほど細く、かすれて、人ごとの柄がふちに立つ */
   makeTrails() {
-    const H = 26, SUB = 5, n = (H - 1) * SUB + 1, MT = trailMat(this.tex), MW = dragMat(); this.trails = [0, 1, 0, 1].map((side, k) => { const p = new Float32Array(n * 6), q = new Float32Array(n * 8), r = new Float32Array(n * 4), ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(q, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('r', new THREE.BufferAttribute(r, 2).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
+    const H = 46, SUB = 3, n = (H - 1) * SUB + 1, MT = trailMat(this.tex), MW = dragMat(); this.trails = [0, 1, 0, 1].map((side, k) => { const p = new Float32Array(n * 6), q = new Float32Array(n * 8), r = new Float32Array(n * 4), ix = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(q, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('r', new THREE.BufferAttribute(r, 2).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
       const u = { p: V4(.2, side, 1, 1), o: V4(.8, .8, 0, 1), o2: V4(), o3: V4(), sweep: new THREE.Vector2(), ...tint3() }, mesh = (mt, z) => { const m = new THREE.Mesh(g, mt); m.userData = u; m.frustumCulled = false; m.renderOrder = z; m.visible = false; this.scene.add(m); return m; }, m = mesh(MT, 15), w = k < 2 ? mesh(MW, 14) : null; // w=うしろの絵をゆがませる帯
       return { m, w, u, H, SUB, N: n, n: 0, drag: 0, shed: 0, h: Array.from({ length: H }, () => ({ b: V(), d: V(), t: V(), L: 1, a: 9, k: 0, u: 0, s: 0 })), T: .2, ext: .06, W: .8, over: .05, side }; });
   }
   // これから振る一振りの、軌跡の作り。重い武器は太く長く残り、軽い武器は細い筋が何本も、すぐ消える。T=振り始めから当たって抜けるまでの秒（帯の長さを、当たる時間に合わせる）
-  swing(i, o = {}) { const { t = 1, id = '', T = .2 } = o, S = this.stk[i]; for (const j of [i, i + 2]) { const q = this.trails[j]; q.T = clamp(T * [.80, .95, 1.10][t], .11, .36) * (id ? 1.12 : 1) * S.T * (j > 1 && !S.both ? .85 : 1); q.W = S.w * [.86, 1, 1.12][t]; q.ext = [.05, .09, .14][t] + (id ? .07 : 0); q.u.o.set(q.W, S.hair * [1.12, 1, .82][t], S.cut || 0, S.edge * [1.2, 1, .85][t]); q.u.o3.x = S.kind || 0; q.over = S.over * [.7, 1, 1.35][t] + (id ? .06 : 0); q.drag = this.calm || this.low ? 0 : id === 'z' ? .060 : id === 'g' ? .046 : t > 1 ? .026 : 0; q.u.o2.x = q.drag; q.shed = this.calm || this.low ? 0 : id ? 5 : S.kind === 2 ? 3 : t > 1 ? 2 : 0; } } // drag=うしろの絵を引きずる量（強い技と重い武器だけ） shed=刃からこぼれる粒の数
+  swing(i, o = {}) { const { t = 1, id = '', T = .2 } = o, S = this.stk[i]; for (const j of [i, i + 2]) { const q = this.trails[j]; q.T = (clamp(T * [.80, .95, 1.10][t], .11, .30) + .12) * (id ? 1.12 : 1) * (.7 + .3 * S.T) * (j > 1 && !S.both ? .9 : 1); /* 振り抜いたあとも、弧が一拍残る */ q.W = S.w * [.86, 1, 1.12][t]; q.ext = [.10, .14, .18][t] + (id ? .08 : 0); q.u.o.set(q.W, S.hair * [1.12, 1, .82][t], S.cut || 0, S.edge * [1.2, 1, .85][t]); q.u.o3.x = S.kind || 0; q.over = S.over * [.7, 1, 1.35][t] + (id ? .06 : 0); q.drag = this.calm || this.low ? 0 : id === 'z' ? .060 : id === 'g' ? .046 : t > 1 ? .026 : 0; q.u.o2.x = q.drag; q.shed = this.calm || this.low ? 0 : id ? 5 : S.kind === 2 ? 3 : t > 1 ? 2 : 0; } } // drag=うしろの絵を引きずる量（強い技と重い武器だけ） shed=刃からこぼれる粒の数
   // 刃の通ったあとを1コマぶん足す。on=濃さ
-  trail(i, on, base, tip) {
-    const t = this.trails[i], h = t.h, l = t.n ? h[0] : null; if (l && l.t.distanceToSquared(tip) < 1e-7) return; const q = h[t.H - 1]; for (let k = t.H - 1; k > 0; k--) h[k] = h[k - 1]; h[0] = q; const s = l ? l.t.distanceTo(tip) : 0; q.b.copy(base); q.d.subVectors(tip, base); q.L = q.d.length() || 1; q.d.divideScalar(q.L); q.t.copy(tip); q.a = 0; q.k = on; q.u = (l ? l.u : 0) + s; const v = clamp(s / max(.004, this.dtg) / 17); q.s = l ? l.s + (v - l.s) * .6 : v; if (q.u > 400) for (const z of h) z.u -= 380; t.n = min(t.H, t.n + 1); if (i < 2) { const z = max(.004, this.dtg); if (l && on > .4 && s > .02) e1.subVectors(tip, l.t).divideScalar(z).clampLength(0, 14); else e1.set(0, 0, 0); this.grit.blade(i, base, tip, e1, 1); if (l && on > .5 && t.shed && s > .06) this.grit.put(e2.lerpVectors(base, tip, .82), round(t.shed * (.6 + s * 5)), e1.multiplyScalar(.05), { v: 1.6, sp: .8, j: .16, life: .42, w: .0065, g: 1.2, len: 1.5, sw: 3, c: this.glows[i], kind: 0 }); } // 漂う粒は、振られた刃にさらわれる。強い技では、刃からも粒がこぼれる
+  trail(i, on, base, tip, age = 0) { // age=この1コマの中で、もう過ぎた時間
+    const t = this.trails[i], h = t.h, l = t.n ? h[0] : null; if (l && l.t.distanceToSquared(tip) < 1e-7) return; const q = h[t.H - 1]; for (let k = t.H - 1; k > 0; k--) h[k] = h[k - 1]; h[0] = q; const s = l ? l.t.distanceTo(tip) : 0; q.b.copy(base); q.d.subVectors(tip, base); q.L = q.d.length() || 1; q.d.divideScalar(q.L); q.t.copy(tip); q.a = age; q.k = on; q.u = (l ? l.u : 0) + s; const v = clamp(s / max(.004, this.dtg) / 17); q.s = l ? l.s + (v - l.s) * .6 : v; if (q.u > 400) for (const z of h) z.u -= 380; t.n = min(t.H, t.n + 1); if (i < 2) { const z = max(.004, this.dtg); if (l && on > .4 && s > .02) e1.subVectors(tip, l.t).divideScalar(z).clampLength(0, 14); else e1.set(0, 0, 0); this.grit.blade(i, base, tip, e1, 1); if (l && on > .5 && t.shed && s > .06) this.grit.put(e2.lerpVectors(base, tip, .82), round(t.shed * (.6 + s * 5)), e1.multiplyScalar(.05), { v: 1.6, sp: .8, j: .16, life: .42, w: .0065, g: 1.2, len: 1.5, sw: 3, c: this.glows[i], kind: 0 }); } // 漂う粒は、振られた刃にさらわれる。強い技では、刃からも粒がこぼれる
     if (this.air && i < 2 && l && on > .5 && t.shed > 2 && (AIR[this.mot[i]]?.[3] || t.shed > 4) && s > .03) this.smoke(i, e3.lerpVectors(base, tip, .30), { to: e2.copy(tip), r: .085, v: [e1.x * 1.2, e1.y * 1.2, e1.z * 1.2], d: .34, hot: .62 }); // 強い技では、刃の通った所に、その人の煙や炎が残る
     if (i < 2 && this.stk[i].both) { const f = this.F_?.[i], W = f?.W, m = f?.sword?.matrix; if (W && m) this.trail(i + 2, on, e3.set(0, W.butt + W.blade, 0).applyMatrix4(m), e4_.set(0, W.butt, 0).applyMatrix4(m)); } // 両はしに刃のある武器は、軌跡も二本
   }
