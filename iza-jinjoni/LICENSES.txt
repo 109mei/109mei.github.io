@@ -1,13 +1,19 @@
 使わせてもらっているもの
 
-■ 音（すべて CC0 1.0 ＝ 著作権を放棄したもの。クレジットは義務ではないが、感謝をこめて記す）
+■ 音（CC0 1.0 ＝ 著作権を放棄したもの、または著作権の切れたもの。クレジットは義務ではないが、感謝をこめて記す）
 ・刀どうしが当たる音・刀を振る音・抜く音
     Medieval Sound Effects – Weapon Textures ／ Weapon Impacts（Ben Jaszczak・Brian Nelson、Still North Media）
     https://opengameart.org/content/medieval-sound-effects-weapon-textures ／ https://opengameart.org/node/146863 ／ 切り分けた物: https://github.com/blkpanfa/sidekick-sounds
 ・刀が鳴る余韻の一部　20 Sword Sound Effects（StarNinjas）　https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
 ・水の音　40 CC0 water / splash / slime SFX（rubberduck）　https://opengameart.org/content/40-cc0-water-splash-slime-sfx
 ・布・鍔・体に当たる音　RPG Audio ／ Impact Sounds（Kenney、www.kenney.nl）
-  これらを切り出し、音量をそろえ、重ねて使っている。澄んだ余韻・太鼓・拍子木・風は、この作品のために合成した音
+・曲の箏（ダン・チャインの録音から）・三味線（ストラムスティックの録音から）・太鼓・小鼓（ドラム・コンガ・クラベスなどの録音から）
+    VCSL ＝ Versilian Community Sample Library（Versilian Studios、CC0 1.0）　https://github.com/sgossner/VCSL
+・せせらぎ　Stream（gluckose、CC0 1.0）　https://freesound.org/people/gluckose/sounds/333987/
+・風　　　　Wind（felix.blume、CC0 1.0。編集 Porrumentzio）　https://freesound.org/people/felix.blume/sounds/217506/
+・秋の虫　　Crickets Chirping At Night（Lisa Redfern、著作権なし）　https://soundbible.com/2083-Crickets-Chirping-At-Night.html
+    この 3 つは Blanket（https://github.com/rafaelmardojai/blanket）に入っている物を使った
+  これらを切り出し、音程と音量をそろえ、重ねて使っている。曲の旋律・尺八・りん・寺の鐘・ふくろう・蛙・鈴虫・澄んだ余韻・拍子木は、この作品のために作った（音は合成）
 
 ■ 書体
 ・佑字 粛・佑字 朴（Yuji Syuku / Yuji Boku）— SIL Open Font License 1.1。使う文字だけを抜き出して埋め込んでいる
