@@ -1,7 +1,7 @@
 {
  "name": "ふにゃっ隊",
  "short_name": "ふにゃっ隊",
- "description": "銃を作って青い仲間を増やして赤い大群を撃ちまくるゲーム。友だちと対戦もできます",
+ "description": "青い仲間に銃を配って赤い大群を撃ちまくるゲーム。友だちと対戦もできます",
  "lang": "ja",
  "start_url": "./",
  "scope": "./",
@@ -10,7 +10,9 @@
  "background_color": "#0f1826",
  "theme_color": "#0f1826",
  "icons": [
-  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-mask-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+  { "src": "icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

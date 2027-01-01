@@ -37,7 +37,8 @@
 ## 中身
 
 - `index.html` … ゲーム本体（これ1つで動く）
-- `og.jpg`・`icon-*.png`・`manifest.webmanifest` … リンクの絵とホーム画面のアイコン
+- `share*.jpg`・`icon-*.png`・`manifest.webmanifest` … リンクの絵とホーム画面のアイコン（`og.jpg` は前の版のリンクのために残した同じ絵）
+- `vs/`・`duo/`・`fr/` … 友だちに送る誘いのリンク。LINEなどで対戦やフレンドの絵が出るように置いてあります。開くとすぐゲームに移ります
 - `LICENSES.txt` … 使わせてもらっている書体と部品
 
 作ったもの: Vite・TypeScript・Three.js・React・Anime.js。キャラ・建物・アイコン・曲・効果音はすべてコードで作っています。
