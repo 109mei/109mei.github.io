@@ -2,7 +2,7 @@
 
 銃を作って青い仲間を増やして赤い大群を撃ちまくるスマホ縦画面のゲームです。終わりはありません。何日生き残れるかを競います。
 
-遊ぶ: https://109mei.github.io/funyattai/
+遊ぶ: https://109mei.github.io/funyattai/play/
 
 ## 遊び方
 
@@ -36,7 +36,8 @@
 
 ## 中身
 
-- `index.html` … ゲーム本体（これ1つで動く）
+- `play/index.html` … ゲーム本体（これ1つで動く）
+- `index.html` … 前の住所。開くと `play/` に移る
 - `share*.jpg`・`icon-*.png`・`manifest.webmanifest` … リンクの絵とホーム画面のアイコン（`og.jpg` は前の版のリンクのために残した同じ絵）
 - `vs/`・`duo/`・`fr/` … 友だちに送る誘いのリンク。LINEなどで対戦やフレンドの絵が出るように置いてあります。開くとすぐゲームに移ります
 - `LICENSES.txt` … 使わせてもらっている書体と部品
